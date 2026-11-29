@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/main/java/net/minecraft/world/lighting/**'
       - 'src/main/java/net/minecraft/world/lighting/starlight/**'
+      - 'src/test/java/net/minecraft/world/lighting/starlight/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle/**'
