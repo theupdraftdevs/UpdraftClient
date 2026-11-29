@@ -145,12 +145,15 @@ public abstract class LevelBasedGraph {
             int queueLevel = this.updates.getLastPolledLevel();
             int encoded = this.propagationLevels.get(position);
 
+            // Every poll consumes budget, including stale entries. Otherwise a
+            // large cancelled/rescheduled backlog can monopolize one tick.
+            --toUpdateCount;
+
             // A later schedule/cancel may have superseded this queue entry.
             if (encoded == -1 || (encoded & 15) != queueLevel) {
                 continue;
             }
 
-            --toUpdateCount;
             int currentLevel = MathHelper.clamp(this.getLevel(position), 0, this.levelCount - 1);
             int targetLevel = encoded >>> 4;
             this.propagationLevels.remove(position);
