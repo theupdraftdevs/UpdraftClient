@@ -67,14 +67,16 @@ val starlightQueueTest = sourceSets.create("starlightQueueTest") {
 	java.setSrcDirs(listOf("src/main/java", "src/test/java"))
 	java.include(
 		"net/minecraft/world/lighting/starlight/StarlightLightQueue.java",
-		"net/minecraft/world/lighting/starlight/StarlightLightQueueTest.java"
+		"net/minecraft/world/lighting/starlight/StarlightLightQueueTest.java",
+		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagator.java",
+		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagatorTest.java"
 	)
 }
 
 tasks.register<JavaExec>("testStarlightLightQueue") {
 	group = "verification"
-	description = "Runs deterministic regression tests for StarlightLightQueue."
+	description = "Runs dependency-free regression tests for the Starlight queue and increase kernel."
 	dependsOn(starlightQueueTest.classesTaskName)
 	classpath = starlightQueueTest.runtimeClasspath
-	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightQueueTest")
+	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightPropagatorTest")
 }
