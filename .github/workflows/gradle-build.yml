@@ -44,6 +44,7 @@ jobs:
       - name: Compile desktop and TeaVM targets
         run: >-
           ./gradlew
+          :testStarlightLightQueue
           :target_lwjgl_desktop:build
           :target_teavm_javascript:build
           :target_teavm_wasm_gc:build
