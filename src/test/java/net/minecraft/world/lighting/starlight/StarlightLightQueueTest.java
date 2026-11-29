@@ -15,6 +15,7 @@ public final class StarlightLightQueueTest {
     public static void main(String[] args) {
         testPriorityAndFifo();
         testGrowthAndDuplicates();
+        testWrappedGrowthWithSmallCapacity();
         testClearAndReuse();
         testInvalidLevels();
         testEmptyPollAndClearState();
@@ -46,6 +47,21 @@ public final class StarlightLightQueueTest {
             assertEntry(queue, i, 7);
         }
         assertTrue(queue.isEmpty(), "grown queue should be empty");
+    }
+
+
+    private static void testWrappedGrowthWithSmallCapacity() {
+        StarlightLightQueue queue = new StarlightLightQueue(2);
+        queue.enqueue(6, 10L);
+        queue.enqueue(6, 11L);
+        assertEntry(queue, 10L, 6);
+        queue.enqueue(6, 12L);
+        queue.enqueue(6, 13L); // Forces growth while the ring is wrapped.
+
+        assertEntry(queue, 11L, 6);
+        assertEntry(queue, 12L, 6);
+        assertEntry(queue, 13L, 6);
+        assertTrue(queue.isEmpty(), "wrapped growth should preserve FIFO order");
     }
 
     private static void testClearAndReuse() {
