@@ -18,8 +18,8 @@ public class ServerList {
    private final Minecraft mc;
    private final List<ServerData> servers = Lists.newArrayList();
 
-   private static final String WTUFF = "§c§lTUFFNET";
-   private static final String TUFFIP = "wss://tuffest.org";
+   private static final String WTUFF = "§b§lUpdraft";
+   private static final String TUFFIP = "wss://play.updraftnetwork.org";
 
    public ServerList(Minecraft mcIn) {
       this.mc = mcIn;
