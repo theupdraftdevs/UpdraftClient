@@ -24,7 +24,7 @@ public abstract class LevelBasedGraph {
         }
 
         this.levelCount = levelCount;
-        this.updates = new StarlightLightQueue();
+        this.updates = new StarlightLightQueue(Math.max(1, (expectedQueueSize + levelCount - 1) / levelCount));
         this.propagationLevels = new Long2IntOpenHashMap(expectedPositionCount, 0.5F) {
             protected void rehash(int newSize) {
                 if (newSize > expectedPositionCount) {
