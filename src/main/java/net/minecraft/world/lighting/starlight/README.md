@@ -24,8 +24,13 @@ output parity and both TeaVM builds have been verified.
 - The graph's primitive position map is authoritative. It records both the
   pending target level and queue bucket, allowing stale duplicate entries to
   be discarded safely after reschedules and cancellations.
-- `StarlightBlockLightEngine` is a separate block-light engine with the
-  Minecraft 1.14 opacity, emission, and adjacent voxel-shape edge rules.
+- `StarlightBlockLightEngine` is a separate block-light adapter that still
+  follows the vanilla 1.14 propagation rules; it is not yet the optimized
+  Starlight algorithm.
+- `StarlightBlockLightPropagator` is the first isolated Starlight-style
+  increase kernel. It uses a level-bucket queue and caller-supplied opacity,
+  neighbour, and face-occlusion access. It is deliberately not wired into the
+  Minecraft engine yet.
 - The engine uses the existing `BlockLightStorage`, `LightDataMap`, and
   `NibbleArray` path, preserving copy-on-write snapshots and packet layout.
 - The original `BlockLightEngine` remains available as a vanilla reference.
@@ -33,7 +38,14 @@ output parity and both TeaVM builds have been verified.
 
 ## Validation still required before runtime replacement
 
-Run the desktop, TeaVM JavaScript, and TeaVM WASM-GC builds. Then compare the
+The isolated increase kernel currently has dependency-free tests for open-air
+falloff, opaque obstacles, attenuating blocks, preserving brighter existing
+light, and invalid source levels. Its grid harness does not model Minecraft
+voxel shapes, chunks, or section storage.
+
+Next implement and test light decreases (including alternate-source recovery)
+and then build a Minecraft-backed parity harness. Run the desktop, TeaVM
+JavaScript, and TeaVM WASM-GC builds. Then compare the
 new engine against the vanilla reference for emitter placement/removal,
 opaque and attenuating blocks, partial voxel shapes, all six directions,
 section boundaries, chunk boundaries, and unloaded-neighbor behavior.
