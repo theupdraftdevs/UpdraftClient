@@ -136,8 +136,18 @@ public final class StarlightBlockLightPropagatorTest {
 
             int[] expected = solveLinearReference(grid, emissions, length);
             for (int x = 0; x < length; ++x) {
-                assertEquals(expected[x], grid.getLight(grid.pos(x, 0, 0)),
-                        "random decrease trial " + trial + " at x=" + x);
+                int actual = grid.getLight(grid.pos(x, 0, 0));
+                if (expected[x] != actual) {
+                    StringBuilder details = new StringBuilder();
+                    for (int i = 0; i < length; ++i) {
+                        if (i > 0) details.append(',');
+                        details.append(emissions[i]).append('/').append(grid.getOpacity(grid.pos(i, 0, 0)))
+                                .append('/').append(grid.getLight(grid.pos(i, 0, 0)));
+                    }
+                    throw new AssertionError("random decrease trial " + trial + " at x=" + x
+                            + ": expected " + expected[x] + " but got " + actual
+                            + " (emission/opacity/actual by x: " + details + ")");
+                }
             }
         }
     }
