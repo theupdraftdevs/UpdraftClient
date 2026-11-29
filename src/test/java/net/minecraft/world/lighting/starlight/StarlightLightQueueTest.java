@@ -1,0 +1,96 @@
+package net.minecraft.world.lighting.starlight;
+
+import java.util.ArrayDeque;
+import java.util.Random;
+
+/**
+ * Dependency-free regression tests for the primitive light work queue.
+ * Run through the testStarlightLightQueue Gradle task.
+ */
+public final class StarlightLightQueueTest {
+    private StarlightLightQueueTest() {
+    }
+
+    public static void main(String[] args) {
+        testPriorityAndFifo();
+        testGrowthAndDuplicates();
+        testClearAndReuse();
+        testAgainstReferenceQueue();
+        System.out.println("StarlightLightQueue: all tests passed");
+    }
+
+    private static void testPriorityAndFifo() {
+        StarlightLightQueue queue = new StarlightLightQueue();
+        queue.enqueue(9, 90L);
+        queue.enqueue(2, 20L);
+        queue.enqueue(2, 21L);
+        queue.enqueue(15, 150L);
+
+        assertEntry(queue, 20L, 2);
+        assertEntry(queue, 21L, 2);
+        assertEntry(queue, 90L, 9);
+        assertEntry(queue, 150L, 15);
+        assertTrue(queue.isEmpty(), "queue should be empty");
+    }
+
+    private static void testGrowthAndDuplicates() {
+        StarlightLightQueue queue = new StarlightLightQueue();
+        for (int i = 0; i < 4096; ++i) {
+            queue.enqueue(7, i);
+        }
+        for (int i = 0; i < 4096; ++i) {
+            assertEntry(queue, i, 7);
+        }
+        assertTrue(queue.isEmpty(), "grown queue should be empty");
+    }
+
+    private static void testClearAndReuse() {
+        StarlightLightQueue queue = new StarlightLightQueue();
+        queue.enqueue(0, 1L);
+        queue.enqueue(4, 2L);
+        queue.clear();
+        assertTrue(queue.isEmpty(), "clear should empty queue");
+        queue.enqueue(3, 99L);
+        assertEntry(queue, 99L, 3);
+        assertTrue(queue.isEmpty(), "reused queue should be empty");
+    }
+
+    private static void testAgainstReferenceQueue() {
+        StarlightLightQueue queue = new StarlightLightQueue();
+        @SuppressWarnings("unchecked")
+        ArrayDeque<Long>[] reference = new ArrayDeque[StarlightLightQueue.LEVEL_COUNT];
+        for (int i = 0; i < reference.length; ++i) {
+            reference[i] = new ArrayDeque<Long>();
+        }
+
+        Random random = new Random(0x51A71L);
+        for (int i = 0; i < 12000; ++i) {
+            int level = random.nextInt(StarlightLightQueue.LEVEL_COUNT);
+            long position = random.nextLong();
+            queue.enqueue(level, position);
+            reference[level].addLast(position);
+        }
+
+        for (int expectedLevel = 0; expectedLevel < reference.length; ++expectedLevel) {
+            while (!reference[expectedLevel].isEmpty()) {
+                long expectedPosition = reference[expectedLevel].removeFirst();
+                assertEntry(queue, expectedPosition, expectedLevel);
+            }
+        }
+        assertTrue(queue.isEmpty(), "reference comparison should drain queue");
+    }
+
+    private static void assertEntry(StarlightLightQueue queue, long position, int level) {
+        long actual = queue.poll();
+        if (actual != position || queue.getLastPolledLevel() != level) {
+            throw new AssertionError("Expected (" + level + ", " + position + ") but got ("
+                    + queue.getLastPolledLevel() + ", " + actual + ")");
+        }
+    }
+
+    private static void assertTrue(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}
