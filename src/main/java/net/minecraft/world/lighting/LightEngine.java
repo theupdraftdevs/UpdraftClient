@@ -26,7 +26,7 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
     protected final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
     private final long[] recentPositions = new long[2];
     private final IBlockReader[] recentChunks = new IBlockReader[2];
-    int pendingOpacity;
+    protected int pendingOpacity;
 
     public LightEngine(IChunkLightProvider chunkLightProvider, LightType lightTypeIn, S storageIn) {
         super(16, 256, 8192);
