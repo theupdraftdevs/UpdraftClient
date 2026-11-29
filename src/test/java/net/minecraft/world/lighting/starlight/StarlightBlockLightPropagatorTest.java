@@ -2,6 +2,7 @@ package net.minecraft.world.lighting.starlight;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 
 /** Dependency-free tests for the isolated block-light increase kernel. */
 public final class StarlightBlockLightPropagatorTest {
@@ -18,6 +19,7 @@ public final class StarlightBlockLightPropagatorTest {
         testInvalidSourceLevel();
         testSourceRemoval();
         testAlternateSourceRestoration();
+        testRandomizedDecreaseAgainstReference();
         System.out.println("StarlightBlockLightPropagator: all tests passed");
     }
 
@@ -86,6 +88,90 @@ public final class StarlightBlockLightPropagatorTest {
         assertEquals(11, grid.getLight(grid.pos(4, 4, 4)), "light restored from alternate source");
     }
 
+    /**
+     * Compares randomized source decreases with an independent 1D fixed-point
+     * solver. Restricting connectivity to a line keeps the reference simple
+     * while still exercising overlapping emitters and different opacities.
+     */
+    private static void testRandomizedDecreaseAgainstReference() {
+        Random random = new Random(0x51A7L);
+        final int length = 32;
+
+        for (int trial = 0; trial < 200; ++trial) {
+            Grid grid = new Grid();
+            grid.linearOnly = true;
+            StarlightBlockLightPropagator propagator = new StarlightBlockLightPropagator();
+            int[] emissions = new int[length];
+
+            for (int x = 0; x < length; ++x) {
+                int opacity = random.nextInt(8) == 0 ? 15 : random.nextInt(5);
+                grid.setOpacity(grid.pos(x, 0, 0), opacity);
+            }
+
+            int sourceCount = 2 + random.nextInt(4);
+            for (int i = 0; i < sourceCount; ++i) {
+                int x = random.nextInt(length);
+                int emission = 5 + random.nextInt(11);
+                emissions[x] = Math.max(emissions[x], emission);
+            }
+
+            for (int x = 0; x < length; ++x) {
+                if (emissions[x] > 0) {
+                    long source = grid.pos(x, 0, 0);
+                    grid.setEmission(source, emissions[x]);
+                    propagator.propagateIncrease(grid, source, emissions[x]);
+                }
+            }
+
+            int selected;
+            do {
+                selected = random.nextInt(length);
+            } while (emissions[selected] == 0);
+
+            long changedPosition = grid.pos(selected, 0, 0);
+            int oldLight = grid.getLight(changedPosition);
+            emissions[selected] = random.nextInt(emissions[selected]);
+            grid.setEmission(changedPosition, emissions[selected]);
+            propagator.propagateDecrease(grid, changedPosition, oldLight);
+
+            int[] expected = solveLinearReference(grid, emissions, length);
+            for (int x = 0; x < length; ++x) {
+                assertEquals(expected[x], grid.getLight(grid.pos(x, 0, 0)),
+                        "random decrease trial " + trial + " at x=" + x);
+            }
+        }
+    }
+
+    private static int[] solveLinearReference(Grid grid, int[] emissions, int length) {
+        int[] light = new int[length];
+        System.arraycopy(emissions, 0, light, 0, length);
+        boolean changed;
+        do {
+            changed = false;
+            for (int x = 0; x < length; ++x) {
+                if (light[x] <= 1) {
+                    continue;
+                }
+                for (int direction = -1; direction <= 1; direction += 2) {
+                    int neighbor = x + direction;
+                    if (neighbor < 0 || neighbor >= length) {
+                        continue;
+                    }
+                    int opacity = grid.getOpacity(grid.pos(neighbor, 0, 0));
+                    if (opacity >= 15) {
+                        continue;
+                    }
+                    int candidate = light[x] - Math.max(1, opacity);
+                    if (candidate > light[neighbor]) {
+                        light[neighbor] = candidate;
+                        changed = true;
+                    }
+                }
+            }
+        } while (changed);
+        return light;
+    }
+
     private static void testInvalidSourceLevel() {
         final Grid grid = new Grid();
         try {
@@ -100,6 +186,7 @@ public final class StarlightBlockLightPropagatorTest {
         private final Map<Long, Integer> lights = new HashMap<Long, Integer>();
         private final Map<Long, Integer> opacities = new HashMap<Long, Integer>();
         private final Map<Long, Integer> emissions = new HashMap<Long, Integer>();
+        private boolean linearOnly;
 
         long pos(int x, int y, int z) {
             return ((long) (x + COORDINATE_OFFSET) << 42)
@@ -151,7 +238,7 @@ public final class StarlightBlockLightPropagatorTest {
         }
 
         public boolean canPropagate(long fromPosition, long toPosition, int direction) {
-            return true;
+            return !this.linearOnly || direction == 0 || direction == 1;
         }
     }
 
