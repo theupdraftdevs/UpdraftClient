@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FocusableGui;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.IGuiEventListener;
+import net.minecraft.client.gui.theme.ClientTheme;
 import net.minecraft.client.gui.IRenderable;
 import net.minecraft.client.gui.widget.Widget;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -198,18 +199,7 @@ public abstract class Screen extends FocusableGui implements IRenderable {
 
             this.blitOffset = 300;
             this.itemRenderer.zLevel = 300.0F;
-            int l = -267386864;
-            this.fillGradient(l1 - 3, i2 - 4, l1 + i + 3, i2 - 3, -267386864, -267386864);
-            this.fillGradient(l1 - 3, i2 + k + 3, l1 + i + 3, i2 + k + 4, -267386864, -267386864);
-            this.fillGradient(l1 - 3, i2 - 3, l1 + i + 3, i2 + k + 3, -267386864, -267386864);
-            this.fillGradient(l1 - 4, i2 - 3, l1 - 3, i2 + k + 3, -267386864, -267386864);
-            this.fillGradient(l1 + i + 3, i2 - 3, l1 + i + 4, i2 + k + 3, -267386864, -267386864);
-            int i1 = 1347420415;
-            int j1 = 1344798847;
-            this.fillGradient(l1 - 3, i2 - 3 + 1, l1 - 3 + 1, i2 + k + 3 - 1, 1347420415, 1344798847);
-            this.fillGradient(l1 + i + 2, i2 - 3 + 1, l1 + i + 3, i2 + k + 3 - 1, 1347420415, 1344798847);
-            this.fillGradient(l1 - 3, i2 - 3, l1 + i + 3, i2 - 3 + 1, 1347420415, 1347420415);
-            this.fillGradient(l1 - 3, i2 + k + 2, l1 + i + 3, i2 + k + 3, 1344798847, 1344798847);
+            ClientTheme.renderPanel(l1 - 3, i2 - 4, i + 6, k + 8);
 
             for (int k1 = 0; k1 < p_renderTooltip_1_.size(); ++k1) {
                 String s1 = p_renderTooltip_1_.get(k1);
@@ -517,7 +507,7 @@ public abstract class Screen extends FocusableGui implements IRenderable {
                 tessellator.draw();
                 GlStateManager.enableAlphaTest();
             } else {
-                this.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
+                ClientTheme.renderDim(this.width, this.height);
             }
 
             loc = (ingame && net.lax1dude.eaglercraft.PauseMenuCustomizeState.icon_watermark_pause != null)
@@ -543,20 +533,7 @@ public abstract class Screen extends FocusableGui implements IRenderable {
     }
 
     public void renderDirtBackground(int p_renderDirtBackground_1_) {
-        GlStateManager.disableLighting();
-        GlStateManager.disableFog();
-        GlStateManager.enableTexture();
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder bufferbuilder = tessellator.getBuffer();
-        this.mc.getTextureManager().bindTexture(BACKGROUND_LOCATION);
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-        float f = 32.0F;
-        bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-        bufferbuilder.pos(0.0D, (double) this.height, 0.0D).tex(0.0D, (double) ((float) this.height / 32.0F + (float) p_renderDirtBackground_1_)).color(64, 64, 64, 255).endVertex();
-        bufferbuilder.pos((double) this.width, (double) this.height, 0.0D).tex((double) ((float) this.width / 32.0F), (double) ((float) this.height / 32.0F + (float) p_renderDirtBackground_1_)).color(64, 64, 64, 255).endVertex();
-        bufferbuilder.pos((double) this.width, 0.0D, 0.0D).tex((double) ((float) this.width / 32.0F), (double) p_renderDirtBackground_1_).color(64, 64, 64, 255).endVertex();
-        bufferbuilder.pos(0.0D, 0.0D, 0.0D).tex(0.0D, (double) p_renderDirtBackground_1_).color(64, 64, 64, 255).endVertex();
-        tessellator.draw();
+        ClientTheme.renderBackdrop(this.width, this.height);
     }
 
     public boolean isPauseScreen() {

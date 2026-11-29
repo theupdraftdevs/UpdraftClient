@@ -60,6 +60,18 @@ public class MainMenuScreen extends Screen {
     private MainMenuScreen.WarningDisplay openGLWarning1;
     private static final ResourceLocation MINECRAFT_TITLE_TEXTURES = new ResourceLocation("textures/gui/title/minecraft.png");
     private static final ResourceLocation MINECRAFT_TITLE_EDITION = new ResourceLocation("textures/gui/title/edition.png");
+
+    // The title artwork is a 1024x256 canvas with a lot of transparent padding.
+    // These bounds (in texels) are the opaque area of minecraft.png and edition.png,
+    // used to draw the logo at its real aspect ratio instead of the vanilla atlas rects.
+    private static final float TITLE_V0 = 0.0F;
+    private static final float TITLE_V1 = 176.0F / 256.0F;
+    private static final float TITLE_LOGO_U0 = 54.0F / 1024.0F;
+    private static final float TITLE_LOGO_U1 = 970.0F / 1024.0F;
+    private static final float TITLE_CLIENT_U0 = 138.0F / 1024.0F;
+    private static final float TITLE_CLIENT_U1 = 886.0F / 1024.0F;
+    private static final float TITLE_LOGO_ASPECT = (970.0F - 54.0F) / 176.0F;
+    private static final float TITLE_CLIENT_ASPECT = (886.0F - 138.0F) / 176.0F;
     private boolean hasCheckedForRealmsNotification;
     private int widthCopyright;
     private int widthCopyrightRest;
@@ -254,6 +266,12 @@ public class MainMenuScreen extends Screen {
 
     }
 
+    /** Draws a cropped, scaled region of a title texture. */
+    private void blitTitleCrop(ResourceLocation texture, int x, int y, int width, int height, float u0, float v0, float u1, float v1) {
+        this.mc.getTextureManager().bindTexture(texture);
+        innerBlit(x, x + width, y, y + height, this.blitOffset, u0, u1, v0, v1);
+    }
+
     private void forkOnGithub() {
         EagRuntime.openLink("https://github.com/Eagler-Versions/eaglercraft-1.14-workspace");
     }
@@ -271,6 +289,7 @@ public class MainMenuScreen extends Screen {
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
 
         this.panorama.render(p_render_3_, MathHelper.clamp(f, 0.0F, 1.0F));
+        net.minecraft.client.gui.theme.ClientTheme.renderDim(this.width, this.height);
         int i = 274;
         int j = this.width / 2 - 137;
         int k = 30;
@@ -282,21 +301,17 @@ public class MainMenuScreen extends Screen {
         float f1 = this.showFadeInAnimation ? MathHelper.clamp(f - 1.0F, 0.0F, 1.0F) : 1.0F;
         int l = MathHelper.ceil(f1 * 255.0F) << 24;
         if ((l & -67108864) != 0) {
-            this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_TEXTURES);
             GlStateManager.color4f(1.0F, 1.0F, 1.0F, f1);
-            if (this.showTitleWronglySpelled) {
-                this.blit(j + 0, 30, 0, 0, 99, 44);
-                this.blit(j + 99, 30, 129, 0, 27, 44);
-                this.blit(j + 99 + 26, 30, 126, 0, 3, 44);
-                this.blit(j + 99 + 26 + 3, 30, 99, 0, 26, 44);
-                this.blit(j + 155, 30, 0, 45, 155, 44);
-            } else {
-                this.blit(j + 0, 30, 0, 0, 155, 44);
-                this.blit(j + 155, 30, 0, 45, 155, 44);
-            }
-
-            this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_EDITION);
-            blit(j + 88, 67, 0.0F, 0.0F, 98, 14, 128, 16);
+            int logoHeight = 44;
+            int logoWidth = Math.round(logoHeight * TITLE_LOGO_ASPECT);
+            int clientHeight = 26;
+            int clientWidth = Math.round(clientHeight * TITLE_CLIENT_ASPECT);
+            int logoX = this.width / 2 - logoWidth / 2;
+            int logoY = 30;
+            blitTitleCrop(MINECRAFT_TITLE_TEXTURES, logoX, logoY, logoWidth, logoHeight,
+                    TITLE_LOGO_U0, TITLE_V0, TITLE_LOGO_U1, TITLE_V1);
+            blitTitleCrop(MINECRAFT_TITLE_EDITION, this.width / 2 - clientWidth / 2, logoY + logoHeight + 4,
+                    clientWidth, clientHeight, TITLE_CLIENT_U0, TITLE_V0, TITLE_CLIENT_U1, TITLE_V1);
             if (this.splashText != null) {
                 GlStateManager.pushMatrix();
                 GlStateManager.translatef((float) (this.width / 2 + 90), 70.0F, 0.0F);

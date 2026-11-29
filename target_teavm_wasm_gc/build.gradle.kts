@@ -66,6 +66,32 @@ tasks.withType<JavaCompile> {
 	options.encoding = "UTF-8"
 }
 
+// Compiles the bootstrap JS (normally done by CompileBootstrapJS.sh) so that
+// makeMainWasmClientBundle can run the whole pipeline in one go.
+val compileBootstrapJS by tasks.registering(JavaExec::class) {
+	group = "eaglercraft build"
+	description = "Compiles the WASM-GC bootstrap JS using the Closure Compiler"
+
+	val srcFolder = "../src/wasm-gc-teavm-bootstrap/js"
+	val outFile = file("javascript_dist/bootstrap.js")
+
+	inputs.files(fileTree(srcFolder))
+	outputs.file(outFile)
+
+	classpath = files(file("buildtools/closure-compiler.jar"))
+	mainClass.set("com.google.javascript.jscomp.CommandLineRunner")
+	args = listOf(
+		"--compilation_level", "ADVANCED_OPTIMIZATIONS",
+		"--assume_function_wrapper",
+		"--emit_use_strict",
+		"--isolation_mode", "IIFE",
+		"--js", "$srcFolder/externs.js", "$srcFolder/main.js",
+		"--js_output_file", outFile.absolutePath
+	)
+
+	doFirst { outFile.parentFile.mkdirs() }
+}
+
 eaglercraftBuild {
 	suites {
 		wasm("main") {
@@ -113,3 +139,4 @@ eaglercraftBuild {
 		}
 	}
 }
+

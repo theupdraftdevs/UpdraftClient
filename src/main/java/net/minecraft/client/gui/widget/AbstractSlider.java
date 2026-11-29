@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.GameSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.client.gui.theme.ClientTheme;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.api.distmarker.Dist;
@@ -42,11 +43,7 @@ public abstract class AbstractSlider extends Widget {
          }
       }
 
-      p_renderBg_1_.getTextureManager().bindTexture(WIDGETS_LOCATION);
-      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-      int i = (this.isHovered() ? 2 : 1) * 20;
-      this.blit(this.x + (int)(this.value * (double)(this.width - 8)), this.y, 0, 46 + i, 4, 20);
-      this.blit(this.x + (int)(this.value * (double)(this.width - 8)) + 4, this.y, 196, 46 + i, 4, 20);
+      ClientTheme.renderSliderHandle(this.x, this.y, this.width, this.height, this.value, this.isHovered(), this.alpha);
    }
 
    public void onClick(double p_onClick_1_, double p_onClick_3_) {

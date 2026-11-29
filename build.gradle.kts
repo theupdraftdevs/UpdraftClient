@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.compile.JavaCompile
+
 plugins {
 	id("java")
 }
@@ -7,6 +9,12 @@ allprojects {
 
 	repositories {
 		mavenCentral()
+	}
+
+	// Source files contain non-ASCII literals (e.g. '\u00a7'), so always compile as UTF-8
+	// regardless of the platform default charset.
+	tasks.withType<JavaCompile> {
+		options.encoding = "UTF-8"
 	}
 
 	plugins.withId("java") {

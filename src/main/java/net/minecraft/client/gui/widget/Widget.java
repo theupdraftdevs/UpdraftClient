@@ -9,6 +9,7 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.IRenderable;
 import net.minecraft.client.gui.chat.NarratorChatListener;
+import net.minecraft.client.gui.theme.ClientTheme;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvents;
@@ -103,23 +104,11 @@ public abstract class Widget extends AbstractGui implements IRenderable, IGuiEve
         Minecraft minecraft = Minecraft.getInstance();
         FontRenderer fontrenderer = minecraft.fontRenderer;
         GlStateManager.disableDepthTest();
-        minecraft.getTextureManager().bindTexture(WIDGETS_LOCATION);
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, this.alpha);
-        int i = this.getYImage(this.isHovered());
-        GlStateManager.enableBlend();
-        GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        this.blit(this.x, this.y, 0, 46 + i * 20, this.width / 2, this.height);
-        this.blit(this.x + this.width / 2, this.y, 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height);
+        ClientTheme.renderButton(this.x, this.y, this.width, this.height, this.isHovered(), this.active, this.alpha);
         this.renderBg(minecraft, p_renderButton_1_, p_renderButton_2_);
-        int j = 14737632;
-        if (!this.active) {
-            j = 10526880;
-        } else if (this.isHovered()) {
-            j = 16777120;
-        }
-
-        this.drawCenteredString(fontrenderer, this.message, this.x + this.width / 2, this.y + (this.height - 8) / 2, j | MathHelper.ceil(this.alpha * 255.0F) << 24);
+        int j = ClientTheme.buttonTextColor(this.isHovered(), this.active);
+        this.drawCenteredString(fontrenderer, this.message, this.x + this.width / 2, this.y + (this.height - 8) / 2,
+                (j & 0xFFFFFF) | MathHelper.ceil(this.alpha * 255.0F) << 24);
     }
 
     protected void renderBg(Minecraft p_renderBg_1_, int p_renderBg_2_, int p_renderBg_3_) {
