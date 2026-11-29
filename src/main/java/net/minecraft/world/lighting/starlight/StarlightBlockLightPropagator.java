@@ -102,6 +102,13 @@ public final class StarlightBlockLightPropagator {
             }
         }
 
+        // Invalidation can clear the changed position when a neighbouring
+        // dependent node is processed. Restore its own emission explicitly;
+        // level-one light is not expanded by the increase queue.
+        if (newEmission > access.getLight(sourcePosition)) {
+            access.setLight(sourcePosition, newEmission);
+        }
+
         // Refill from every surviving boundary source, plus the changed
         // position itself if it still emits light.
         for (int i = 0; i < refillSize; ++i) {
