@@ -28,8 +28,10 @@ output parity and both TeaVM builds have been verified.
   follows the vanilla 1.14 propagation rules; it is not yet the optimized
   Starlight algorithm.
 - `StarlightBlockLightPropagator` is the first isolated Starlight-style
-  increase kernel. It uses a level-bucket queue and caller-supplied opacity,
-  neighbour, and face-occlusion access. It is deliberately not wired into the
+  increase/decrease kernel. Decreases invalidate dependent light and then
+  refill from surviving boundary sources, allowing alternate emitters to
+  restore illumination. The kernel uses caller-supplied opacity, neighbour,
+  emission, and face-occlusion access. It is deliberately not wired into the
   Minecraft engine yet.
 - The engine uses the existing `BlockLightStorage`, `LightDataMap`, and
   `NibbleArray` path, preserving copy-on-write snapshots and packet layout.
@@ -43,8 +45,9 @@ falloff, opaque obstacles, attenuating blocks, preserving brighter existing
 light, and invalid source levels. Its grid harness does not model Minecraft
 voxel shapes, chunks, or section storage.
 
-Next implement and test light decreases (including alternate-source recovery)
-and then build a Minecraft-backed parity harness. Run the desktop, TeaVM
+The isolated tests now also cover complete source removal and restoration
+from a second emitter. The grid harness is still deliberately simplified;
+next build a Minecraft-backed parity harness. Run the desktop, TeaVM
 JavaScript, and TeaVM WASM-GC builds. Then compare the
 new engine against the vanilla reference for emitter placement/removal,
 opaque and attenuating blocks, partial voxel shapes, all six directions,
