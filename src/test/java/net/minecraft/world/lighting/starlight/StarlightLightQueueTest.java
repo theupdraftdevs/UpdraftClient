@@ -16,6 +16,7 @@ public final class StarlightLightQueueTest {
         testGrowthAndDuplicates();
         testClearAndReuse();
         testInvalidLevels();
+        testEmptyPollAndClearState();
         testAgainstReferenceQueue();
         testInterleavedOperations();
         System.out.println("StarlightLightQueue: all tests passed");
@@ -128,6 +129,27 @@ public final class StarlightLightQueueTest {
             return;
         }
         throw new AssertionError(message);
+    }
+
+    private static void testEmptyPollAndClearState() {
+        final StarlightLightQueue queue = new StarlightLightQueue();
+        assertThrows(new Runnable() {
+            public void run() {
+                queue.poll();
+            }
+        }, "polling an empty queue should fail");
+
+        queue.enqueue(5, 123L);
+        assertEntry(queue, 123L, 5);
+        queue.clear();
+        if (queue.getLastPolledLevel() != -1) {
+            throw new AssertionError("clear should reset the last polled level");
+        }
+        assertThrows(new Runnable() {
+            public void run() {
+                queue.poll();
+            }
+        }, "polling after clear should fail");
     }
 
     private static void testAgainstReferenceQueue() {
