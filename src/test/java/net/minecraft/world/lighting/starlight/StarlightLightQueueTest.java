@@ -15,7 +15,9 @@ public final class StarlightLightQueueTest {
         testPriorityAndFifo();
         testGrowthAndDuplicates();
         testClearAndReuse();
+        testInvalidLevels();
         testAgainstReferenceQueue();
+        testInterleavedOperations();
         System.out.println("StarlightLightQueue: all tests passed");
     }
 
@@ -53,6 +55,79 @@ public final class StarlightLightQueueTest {
         queue.enqueue(3, 99L);
         assertEntry(queue, 99L, 3);
         assertTrue(queue.isEmpty(), "reused queue should be empty");
+    }
+
+    private static void testInvalidLevels() {
+        StarlightLightQueue queue = new StarlightLightQueue();
+        assertThrows(new Runnable() {
+            public void run() {
+                queue.enqueue(-1, 1L);
+            }
+        }, "negative level should be rejected");
+        assertThrows(new Runnable() {
+            public void run() {
+                queue.enqueue(16, 1L);
+            }
+        }, "level above 15 should be rejected");
+        assertTrue(queue.isEmpty(), "invalid enqueues must not change the queue");
+    }
+
+    private static void testInterleavedOperations() {
+        StarlightLightQueue queue = new StarlightLightQueue();
+        @SuppressWarnings("unchecked")
+        ArrayDeque<Long>[] reference = new ArrayDeque[StarlightLightQueue.LEVEL_COUNT];
+        for (int i = 0; i < reference.length; ++i) {
+            reference[i] = new ArrayDeque<Long>();
+        }
+
+        Random random = new Random(0xC1AC1E);
+        for (int i = 0; i < 30000; ++i) {
+            boolean shouldPoll = random.nextInt(3) == 0;
+            if (shouldPoll && hasEntries(reference)) {
+                int expectedLevel = firstNonEmptyLevel(reference);
+                long expectedPosition = reference[expectedLevel].removeFirst();
+                assertEntry(queue, expectedPosition, expectedLevel);
+            } else {
+                int level = random.nextInt(StarlightLightQueue.LEVEL_COUNT);
+                long position = random.nextLong();
+                queue.enqueue(level, position);
+                reference[level].addLast(position);
+            }
+        }
+
+        for (int expectedLevel = 0; expectedLevel < reference.length; ++expectedLevel) {
+            while (!reference[expectedLevel].isEmpty()) {
+                assertEntry(queue, reference[expectedLevel].removeFirst(), expectedLevel);
+            }
+        }
+        assertTrue(queue.isEmpty(), "interleaved comparison should drain queue");
+    }
+
+    private static boolean hasEntries(ArrayDeque<Long>[] reference) {
+        for (ArrayDeque<Long> bucket : reference) {
+            if (!bucket.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int firstNonEmptyLevel(ArrayDeque<Long>[] reference) {
+        for (int i = 0; i < reference.length; ++i) {
+            if (!reference[i].isEmpty()) {
+                return i;
+            }
+        }
+        throw new AssertionError("reference queue is empty");
+    }
+
+    private static void assertThrows(Runnable action, String message) {
+        try {
+            action.run();
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        throw new AssertionError(message);
     }
 
     private static void testAgainstReferenceQueue() {
