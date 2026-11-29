@@ -5,7 +5,7 @@ import java.util.Map;
 
 /** Dependency-free tests for the isolated block-light increase kernel. */
 public final class StarlightBlockLightPropagatorTest {
-    private static final int SIZE = 9;
+    private static final int COORDINATE_OFFSET = 1 << 20;
 
     private StarlightBlockLightPropagatorTest() {
     }
@@ -43,7 +43,7 @@ public final class StarlightBlockLightPropagatorTest {
         grid.setOpacity(grid.pos(5, 4, 4), 3);
         new StarlightBlockLightPropagator().propagateIncrease(grid, grid.pos(4, 4, 4), 15);
         assertEquals(12, grid.getLight(grid.pos(5, 4, 4)), "opacity three");
-        assertEquals(13, grid.getLight(grid.pos(6, 4, 4)), "light takes brighter route around attenuating block");
+        assertEquals(11, grid.getLight(grid.pos(6, 4, 4)), "light after attenuating block");
     }
 
     private static void testDoesNotLowerExistingLight() {
@@ -68,7 +68,9 @@ public final class StarlightBlockLightPropagatorTest {
         private final Map<Long, Integer> opacities = new HashMap<Long, Integer>();
 
         long pos(int x, int y, int z) {
-            return ((long) x << 32) | ((long) y << 16) | z;
+            return ((long) (x + COORDINATE_OFFSET) << 42)
+                    | ((long) (y + COORDINATE_OFFSET) << 21)
+                    | (z + COORDINATE_OFFSET);
         }
 
         public int getLight(long position) {
@@ -90,9 +92,9 @@ public final class StarlightBlockLightPropagatorTest {
         }
 
         public long getNeighbor(long position, int direction) {
-            int x = (int) (position >> 32);
-            int y = (int) ((position >> 16) & 0xffff);
-            int z = (int) (position & 0xffff);
+            int x = (int) ((position >> 42) & 0x1fffff) - COORDINATE_OFFSET;
+            int y = (int) ((position >> 21) & 0x1fffff) - COORDINATE_OFFSET;
+            int z = (int) (position & 0x1fffff) - COORDINATE_OFFSET;
             switch (direction) {
                 case 0: --x; break;
                 case 1: ++x; break;
