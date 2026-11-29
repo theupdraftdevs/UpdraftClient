@@ -123,12 +123,19 @@ public final class StarlightBlockLightPropagatorTest {
                 }
             }
 
+            int[] initialExpected = solveLinearReference(grid, emissions, length);
+            for (int x = 0; x < length; ++x) {
+                assertEquals(initialExpected[x], grid.getLight(grid.pos(x, 0, 0)),
+                        "random increase trial " + trial + " at x=" + x);
+            }
+
             int selected;
             do {
                 selected = random.nextInt(length);
             } while (emissions[selected] == 0);
 
             long changedPosition = grid.pos(selected, 0, 0);
+            int oldEmission = emissions[selected];
             int oldLight = grid.getLight(changedPosition);
             emissions[selected] = random.nextInt(emissions[selected]);
             grid.setEmission(changedPosition, emissions[selected]);
@@ -146,7 +153,9 @@ public final class StarlightBlockLightPropagatorTest {
                     }
                     throw new AssertionError("random decrease trial " + trial + " at x=" + x
                             + ": expected " + expected[x] + " but got " + actual
-                            + " (emission/opacity/actual by x: " + details + ")");
+                            + " (selected=" + selected + ", oldEmission=" + oldEmission
+                            + ", oldLight=" + oldLight
+                            + ", emission/opacity/actual by x: " + details + ")");
                 }
             }
         }
