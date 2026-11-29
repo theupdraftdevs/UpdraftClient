@@ -78,5 +78,5 @@ tasks.register<JavaExec>("testStarlightLightQueue") {
 	description = "Runs dependency-free regression tests for the Starlight queue and increase kernel."
 	dependsOn(starlightQueueTest.classesTaskName)
 	classpath = starlightQueueTest.runtimeClasspath
-	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightPropagatorTest")
+	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightingTestSuite")
 }
