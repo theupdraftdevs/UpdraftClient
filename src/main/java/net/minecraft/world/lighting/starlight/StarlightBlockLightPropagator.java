@@ -1,5 +1,9 @@
 package net.minecraft.world.lighting.starlight;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Isolated Starlight-style block-light propagation kernel.
  *
@@ -58,75 +62,59 @@ public final class StarlightBlockLightPropagator {
         }
 
         queue.clear();
-        long[] refillSeeds = new long[16];
-        int refillSize = 0;
-
+        Set<Long> visited = new HashSet<Long>();
+        ArrayList<Long> emitters = new ArrayList<Long>();
         int newEmission = access.getEmission(sourcePosition);
         checkLight(newEmission);
-        access.setLight(sourcePosition, newEmission);
+
+        // Rebuild the previously lit connected component. This deliberately
+        // favors correctness in the prototype over the more complex selective
+        // invalidation used by the final optimized engine.
+        visited.add(sourcePosition);
+        access.setLight(sourcePosition, 0);
+        if (newEmission > 0) {
+            emitters.add(sourcePosition);
+        }
         queue.enqueue(15 - oldLight, sourcePosition);
 
         int processed = 0;
         while (!queue.isEmpty()) {
             long position = queue.poll();
-            int previousLight = 15 - queue.getLastPolledLevel();
             ++processed;
-
-            // Another path may already have restored this position.
-            if (access.getLight(position) >= previousLight) {
-                continue;
-            }
 
             for (int direction = 0; direction < 6; ++direction) {
                 long neighbor = access.getNeighbor(position, direction);
-                if (!access.canPropagate(position, neighbor, direction)) {
+                if (!access.canPropagate(position, neighbor, direction)
+                        || visited.contains(neighbor)) {
                     continue;
                 }
 
                 int neighborLight = access.getLight(neighbor);
-                if (neighborLight == 0) {
+                int neighborEmission = access.getEmission(neighbor);
+                checkLight(neighborEmission);
+                if (neighborLight == 0 && neighborEmission == 0) {
                     continue;
                 }
 
-                int neighborEmission = access.getEmission(neighbor);
-                checkLight(neighborEmission);
-                if (neighborLight < previousLight) {
-                    if (neighborEmission == 0) {
-                        access.setLight(neighbor, 0);
-                        queue.enqueue(15 - neighborLight, neighbor);
-                        continue;
-                    }
-                    // Keep the emitter, but discard any extra light that came
-                    // from the source currently being invalidated.
-                    access.setLight(neighbor, neighborEmission);
+                visited.add(neighbor);
+                access.setLight(neighbor, 0);
+                if (neighborEmission > 0) {
+                    emitters.add(neighbor);
                 }
-                if (refillSize == refillSeeds.length) {
-                    long[] grown = new long[refillSeeds.length << 1];
-                    System.arraycopy(refillSeeds, 0, grown, 0, refillSize);
-                    refillSeeds = grown;
-                }
-                refillSeeds[refillSize++] = neighbor;
+                int queueLight = Math.max(neighborLight, neighborEmission);
+                queue.enqueue(15 - queueLight, neighbor);
             }
         }
 
-        // Invalidation can clear the changed position when a neighbouring
-        // dependent node is processed. Restore its own emission explicitly;
-        // level-one light is not expanded by the increase queue.
-        if (newEmission > access.getLight(sourcePosition)) {
-            access.setLight(sourcePosition, newEmission);
-        }
-
-        // Refill from every surviving boundary source, plus the changed
-        // position itself if it still emits light.
-        for (int i = 0; i < refillSize; ++i) {
-            long seed = refillSeeds[i];
-            int light = access.getLight(seed);
-            if (light > 0) {
-                queue.enqueue(15 - light, seed);
+        // Restore every emitter found in the affected component, then let the
+        // normal increase pass rebuild the strongest remaining light field.
+        for (int i = 0; i < emitters.size(); ++i) {
+            long emitter = emitters.get(i);
+            int emission = access.getEmission(emitter);
+            if (emission > 0) {
+                access.setLight(emitter, emission);
+                queue.enqueue(15 - emission, emitter);
             }
-        }
-        if (newEmission > 0) {
-            queue.enqueue(15 - newEmission, sourcePosition);
         }
 
         processed += drainIncreaseQueue(access);
