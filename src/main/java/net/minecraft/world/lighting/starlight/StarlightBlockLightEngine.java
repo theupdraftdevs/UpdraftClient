@@ -16,9 +16,9 @@ import net.minecraft.world.lighting.LightEngine;
 /**
  * Starlight-oriented block-light engine for Minecraft 1.14.
  *
- * This first runtime-independent implementation deliberately preserves the
- * vanilla 1.14 edge rules. The scheduler is supplied by the queue-backed
- * LevelBasedGraph; storage remains the existing copy-on-write block storage.
+ * This first implementation deliberately preserves the vanilla 1.14 edge
+ * rules. It uses the queue-backed LevelBasedGraph scheduler and the existing
+ * copy-on-write block-light storage.
  */
 public final class StarlightBlockLightEngine extends LightEngine<BlockLightStorage.StorageMap, BlockLightStorage> {
     private static final Direction[] DIRECTIONS = Direction.values();
