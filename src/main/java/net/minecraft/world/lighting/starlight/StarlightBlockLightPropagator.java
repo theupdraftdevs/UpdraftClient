@@ -1,22 +1,14 @@
 package net.minecraft.world.lighting.starlight;
 
 /**
- * Minimal Starlight-style light-increase propagator.
+ * Isolated Starlight-style block-light propagation kernel.
  *
- * This is an isolated algorithm prototype: it deliberately knows nothing
- * about Minecraft chunks, block states, voxel shapes, or section storage.
- * The caller supplies those rules through Access. It is not wired into the
- * live Minecraft lighting engine yet.
+ * Minecraft-specific chunk, block-state, voxel-shape, and storage rules are
+ * supplied by Access. This prototype is not wired into the live game engine.
  */
 public final class StarlightBlockLightPropagator {
     private final StarlightLightQueue queue = new StarlightLightQueue();
 
-    /**
-     * World access required by the propagation kernel.
-     *
-     * Positions are packed into longs by the caller. Direction indices are
-     * stable within this API: 0..5 represent the six axis neighbours.
-     */
     public interface Access {
         int getLight(long position);
 
@@ -24,38 +16,116 @@ public final class StarlightBlockLightPropagator {
 
         int getOpacity(long position);
 
+        int getEmission(long position);
+
         long getNeighbor(long position, int direction);
 
         boolean canPropagate(long fromPosition, long toPosition, int direction);
     }
 
     /**
-     * Raises light at a source and propagates the increase using a
-     * highest-light-first bucket queue. Opacity and face-occlusion rules are
-     * supplied by Access so Minecraft-specific geometry stays outside the
-     * core algorithm.
+     * Raises light from a source. The bucket queue processes brighter light
+     * first; stale entries are ignored when a brighter route supersedes them.
      *
      * @return number of queue entries processed
      */
     public int propagateIncrease(Access access, long sourcePosition, int sourceLight) {
-        if (sourceLight < 0 || sourceLight > 15) {
-            throw new IllegalArgumentException("Light must be between 0 and 15");
-        }
+        checkLight(sourceLight);
         if (sourceLight == 0 || access.getLight(sourcePosition) >= sourceLight) {
             return 0;
         }
 
         access.setLight(sourcePosition, sourceLight);
         queue.enqueue(15 - sourceLight, sourcePosition);
-        int processed = 0;
+        return drainIncreaseQueue(access);
+    }
 
+    /**
+     * Removes or lowers a light source and repairs the affected light field.
+     *
+     * The first pass invalidates lower-level light that may have depended on
+     * the changed source. Unaffected boundary light sources are then queued
+     * for an increase pass, which restores illumination from alternate paths.
+     * Duplicate boundary seeds are harmless and are discarded when stale.
+     *
+     * @param oldLight the light level held by the changed position before the
+     *                 caller changed its block/emission state
+     * @return total invalidation and refill queue entries processed
+     */
+    public int propagateDecrease(Access access, long sourcePosition, int oldLight) {
+        if (oldLight < 1 || oldLight > 15) {
+            throw new IllegalArgumentException("Old light must be between 1 and 15");
+        }
+
+        queue.clear();
+        long[] refillSeeds = new long[16];
+        int refillSize = 0;
+
+        int newEmission = access.getEmission(sourcePosition);
+        checkLight(newEmission);
+        access.setLight(sourcePosition, newEmission);
+        queue.enqueue(15 - oldLight, sourcePosition);
+
+        int processed = 0;
         while (!queue.isEmpty()) {
             long position = queue.poll();
-            int queuedDistance = queue.getLastPolledLevel();
-            int light = 15 - queuedDistance;
+            int previousLight = 15 - queue.getLastPolledLevel();
             ++processed;
 
-            // A brighter route may have superseded this entry.
+            // Another path may already have restored this position.
+            if (access.getLight(position) >= previousLight) {
+                continue;
+            }
+
+            for (int direction = 0; direction < 6; ++direction) {
+                long neighbor = access.getNeighbor(position, direction);
+                if (!access.canPropagate(position, neighbor, direction)) {
+                    continue;
+                }
+
+                int neighborLight = access.getLight(neighbor);
+                if (neighborLight == 0) {
+                    continue;
+                }
+
+                if (neighborLight < previousLight) {
+                    access.setLight(neighbor, 0);
+                    queue.enqueue(15 - neighborLight, neighbor);
+                } else {
+                    if (refillSize == refillSeeds.length) {
+                        long[] grown = new long[refillSeeds.length << 1];
+                        System.arraycopy(refillSeeds, 0, grown, 0, refillSize);
+                        refillSeeds = grown;
+                    }
+                    refillSeeds[refillSize++] = neighbor;
+                }
+            }
+        }
+
+        // Refill from every surviving boundary source, plus the changed
+        // position itself if it still emits light.
+        for (int i = 0; i < refillSize; ++i) {
+            long seed = refillSeeds[i];
+            int light = access.getLight(seed);
+            if (light > 0) {
+                queue.enqueue(15 - light, seed);
+            }
+        }
+        if (newEmission > 0) {
+            queue.enqueue(15 - newEmission, sourcePosition);
+        }
+
+        processed += drainIncreaseQueue(access);
+        return processed;
+    }
+
+    private int drainIncreaseQueue(Access access) {
+        int processed = 0;
+        while (!queue.isEmpty()) {
+            long position = queue.poll();
+            int light = 15 - queue.getLastPolledLevel();
+            ++processed;
+
             if (access.getLight(position) != light || light <= 1) {
                 continue;
             }
@@ -78,11 +148,16 @@ public final class StarlightBlockLightPropagator {
                 }
             }
         }
-
         return processed;
     }
 
-    /** Clears any pending work so this instance can be safely reused. */
+    private static void checkLight(int light) {
+        if (light < 0 || light > 15) {
+            throw new IllegalArgumentException("Light must be between 0 and 15");
+        }
+    }
+
+    /** Clears pending work so this instance can be reused. */
     public void clear() {
         this.queue.clear();
     }
