@@ -81,7 +81,7 @@ public final class StarlightBlockLightPropagatorTest {
         grid.setEmission(left, 0);
         propagator.propagateDecrease(grid, left, 15);
 
-        assertEquals(0, grid.getLight(left), "removed left source");
+        assertEquals(7, grid.getLight(left), "remaining source still reaches removed source position");
         assertEquals(15, grid.getLight(right), "remaining right source");
         assertEquals(11, grid.getLight(grid.pos(4, 4, 4)), "light restored from alternate source");
     }
