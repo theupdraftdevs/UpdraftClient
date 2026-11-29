@@ -1,103 +1,66 @@
 package net.minecraft.world.lighting;
 
-import it.unimi.dsi.fastutil.longs.Long2ByteFunction;
-import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.lighting.starlight.StarlightLightQueue;
 
+/**
+ * Level-based propagation graph backed by the Starlight bucket queue.
+ *
+ * The primitive position map is authoritative: its value stores the target
+ * level and queue bucket. Rescheduled and cancelled entries remain in the
+ * queue as stale entries and are discarded when polled. This avoids removing
+ * positions from sixteen separate hash-set buckets.
+ */
 public abstract class LevelBasedGraph {
     private final int levelCount;
-    private final LongLinkedOpenHashSet[] updatesByLevel;
-    private final Long2ByteFunction propagationLevels;
-    private int minLevelToUpdate;
+    private final StarlightLightQueue updates;
+    private final Long2IntOpenHashMap propagationLevels;
     private volatile boolean needsUpdate;
 
-    protected LevelBasedGraph(int levelCount, final int p_i51298_2_, final int p_i51298_3_) {
-        if (levelCount >= 254) {
-            throw new IllegalArgumentException("Level count must be < 254.");
-        } else {
-            this.levelCount = levelCount;
-            this.updatesByLevel = new LongLinkedOpenHashSet[levelCount];
-
-            for (int i = 0; i < levelCount; ++i) {
-                this.updatesByLevel[i] = new LongLinkedOpenHashSet(p_i51298_2_, 0.5F) {
-                    protected void rehash(int p_rehash_1_) {
-                        if (p_rehash_1_ > p_i51298_2_) {
-                            super.rehash(p_rehash_1_);
-                        }
-
-                    }
-                };
-            }
-
-            this.propagationLevels = new Long2ByteOpenHashMap(p_i51298_3_, 0.5F) {
-                protected void rehash(int p_rehash_1_) {
-                    if (p_rehash_1_ > p_i51298_3_) {
-                        super.rehash(p_rehash_1_);
-                    }
-
-                }
-            };
-            this.propagationLevels.defaultReturnValue((byte) -1);
-            this.minLevelToUpdate = levelCount;
+    protected LevelBasedGraph(int levelCount, final int expectedQueueSize, final int expectedPositionCount) {
+        if (levelCount <= 0 || levelCount > StarlightLightQueue.LEVEL_COUNT) {
+            throw new IllegalArgumentException("Level count must be between 1 and 16.");
         }
+
+        this.levelCount = levelCount;
+        this.updates = new StarlightLightQueue();
+        this.propagationLevels = new Long2IntOpenHashMap(expectedPositionCount, 0.5F) {
+            protected void rehash(int newSize) {
+                if (newSize > expectedPositionCount) {
+                    super.rehash(newSize);
+                }
+            }
+        };
+        this.propagationLevels.defaultReturnValue(-1);
     }
 
     private int minLevel(int level1, int level2) {
-        int i = level1;
-        if (level1 > level2) {
-            i = level2;
-        }
-
-        if (i > this.levelCount - 1) {
-            i = this.levelCount - 1;
-        }
-
-        return i;
-    }
-
-    private void updateMinLevel(int maxLevel) {
-        int i = this.minLevelToUpdate;
-        this.minLevelToUpdate = maxLevel;
-
-        for (int j = i + 1; j < maxLevel; ++j) {
-            if (!this.updatesByLevel[j].isEmpty()) {
-                this.minLevelToUpdate = j;
-                break;
-            }
-        }
-
+        return Math.min(Math.min(level1, level2), this.levelCount - 1);
     }
 
     protected void cancelUpdate(long positionIn) {
-        int i = this.propagationLevels.get(positionIn) & 255;
-        if (i != 255) {
-            int j = this.getLevel(positionIn);
-            int k = this.minLevel(j, i);
-            this.removeToUpdate(positionIn, k, this.levelCount, true);
-            this.needsUpdate = this.minLevelToUpdate < this.levelCount;
+        int encoded = this.propagationLevels.get(positionIn);
+        if (encoded != -1) {
+            int targetLevel = encoded >>> 4;
+            int currentLevel = this.getLevel(positionIn);
+            this.removeToUpdate(positionIn, this.minLevel(currentLevel, targetLevel), this.levelCount, true);
+            this.refreshPendingState();
         }
     }
 
-    private void removeToUpdate(long pos, int level, int maxLevel, boolean removeAll) {
+    private void removeToUpdate(long position, int level, int maxLevel, boolean removeAll) {
+        // Queue entries cannot be removed cheaply. Removing the map entry
+        // invalidates every queued copy of this position.
         if (removeAll) {
-            this.propagationLevels.remove(pos);
+            this.propagationLevels.remove(position);
         }
-
-        this.updatesByLevel[level].remove(pos);
-        if (this.updatesByLevel[level].isEmpty() && this.minLevelToUpdate == level) {
-            this.updateMinLevel(maxLevel);
-        }
-
     }
 
-    private void addToUpdate(long pos, int levelToSet, int updateLevel) {
-        this.propagationLevels.put(pos, (byte) levelToSet);
-        this.updatesByLevel[updateLevel].add(pos);
-        if (this.minLevelToUpdate > updateLevel) {
-            this.minLevelToUpdate = updateLevel;
-        }
-
+    private void addToUpdate(long position, int targetLevel, int queueLevel) {
+        int encoded = (targetLevel << 4) | queueLevel;
+        this.propagationLevels.put(position, encoded);
+        this.updates.enqueue(queueLevel, position);
     }
 
     protected void scheduleUpdate(long worldPos) {
@@ -105,65 +68,71 @@ public abstract class LevelBasedGraph {
     }
 
     protected void scheduleUpdate(long fromPos, long toPos, int newLevel, boolean isDecreasing) {
-        this.propagateLevel(fromPos, toPos, newLevel, this.getLevel(toPos), this.propagationLevels.get(toPos) & 255, isDecreasing);
-        this.needsUpdate = this.minLevelToUpdate < this.levelCount;
+        int encoded = this.propagationLevels.get(toPos);
+        int pendingLevel = encoded == -1 ? 255 : encoded >>> 4;
+        this.propagateLevel(fromPos, toPos, newLevel, this.getLevel(toPos), pendingLevel, isDecreasing);
+        this.refreshPendingState();
     }
 
-    private void propagateLevel(long fromPos, long toPos, int newLevel, int previousLevel, int propagationLevel, boolean isDecreasing) {
-        if (!this.isRoot(toPos)) {
-            newLevel = MathHelper.clamp(newLevel, 0, this.levelCount - 1);
-            previousLevel = MathHelper.clamp(previousLevel, 0, this.levelCount - 1);
-            boolean flag;
-            if (propagationLevel == 255) {
-                flag = true;
-                propagationLevel = previousLevel;
-            } else {
-                flag = false;
+    private void propagateLevel(long fromPos, long toPos, int newLevel, int previousLevel,
+                                int pendingLevel, boolean isDecreasing) {
+        if (this.isRoot(toPos)) {
+            return;
+        }
+
+        newLevel = MathHelper.clamp(newLevel, 0, this.levelCount - 1);
+        previousLevel = MathHelper.clamp(previousLevel, 0, this.levelCount - 1);
+
+        boolean hasPendingUpdate;
+        if (pendingLevel == 255) {
+            hasPendingUpdate = false;
+            pendingLevel = previousLevel;
+        } else {
+            hasPendingUpdate = true;
+        }
+
+        int nextLevel;
+        if (isDecreasing) {
+            nextLevel = Math.min(pendingLevel, newLevel);
+        } else {
+            nextLevel = MathHelper.clamp(this.computeLevel(toPos, fromPos, newLevel), 0, this.levelCount - 1);
+        }
+
+        int oldQueueLevel = this.minLevel(previousLevel, pendingLevel);
+        if (previousLevel != nextLevel) {
+            int newQueueLevel = this.minLevel(previousLevel, nextLevel);
+            if (oldQueueLevel != newQueueLevel && hasPendingUpdate) {
+                this.removeToUpdate(toPos, oldQueueLevel, newQueueLevel, false);
             }
-
-            int i;
-            if (isDecreasing) {
-                i = Math.min(propagationLevel, newLevel);
-            } else {
-                i = MathHelper.clamp(this.computeLevel(toPos, fromPos, newLevel), 0, this.levelCount - 1);
-            }
-
-            int j = this.minLevel(previousLevel, propagationLevel);
-            if (previousLevel != i) {
-                int k = this.minLevel(previousLevel, i);
-                if (j != k && !flag) {
-                    this.removeToUpdate(toPos, j, k, false);
-                }
-
-                this.addToUpdate(toPos, i, k);
-            } else if (!flag) {
-                this.removeToUpdate(toPos, j, this.levelCount, true);
-            }
-
+            this.addToUpdate(toPos, nextLevel, newQueueLevel);
+        } else if (hasPendingUpdate) {
+            this.removeToUpdate(toPos, oldQueueLevel, this.levelCount, true);
         }
     }
 
     protected final void propagateLevel(long fromPos, long toPos, int sourceLevel, boolean isDecreasing) {
-        int i = this.propagationLevels.get(toPos) & 255;
-        int j = MathHelper.clamp(this.getEdgeLevel(fromPos, toPos, sourceLevel), 0, this.levelCount - 1);
+        int encoded = this.propagationLevels.get(toPos);
+        int pendingLevel = encoded == -1 ? 255 : encoded >>> 4;
+        int edgeLevel = MathHelper.clamp(this.getEdgeLevel(fromPos, toPos, sourceLevel), 0, this.levelCount - 1);
+
         if (isDecreasing) {
-            this.propagateLevel(fromPos, toPos, j, this.getLevel(toPos), i, true);
+            this.propagateLevel(fromPos, toPos, edgeLevel, this.getLevel(toPos), pendingLevel, true);
         } else {
-            int k;
-            boolean flag;
-            if (i == 255) {
-                flag = true;
-                k = MathHelper.clamp(this.getLevel(toPos), 0, this.levelCount - 1);
+            int comparisonLevel;
+            boolean hadPendingUpdate;
+            if (pendingLevel == 255) {
+                hadPendingUpdate = false;
+                comparisonLevel = MathHelper.clamp(this.getLevel(toPos), 0, this.levelCount - 1);
             } else {
-                k = i;
-                flag = false;
+                comparisonLevel = pendingLevel;
+                hadPendingUpdate = true;
             }
 
-            if (j == k) {
-                this.propagateLevel(fromPos, toPos, this.levelCount - 1, flag ? k : this.getLevel(toPos), i, false);
+            if (edgeLevel == comparisonLevel) {
+                this.propagateLevel(fromPos, toPos, this.levelCount - 1,
+                        hadPendingUpdate ? comparisonLevel : this.getLevel(toPos), pendingLevel, false);
             }
         }
-
     }
 
     protected final boolean needsUpdate() {
@@ -171,31 +140,41 @@ public abstract class LevelBasedGraph {
     }
 
     protected final int processUpdates(int toUpdateCount) {
-        if (this.minLevelToUpdate >= this.levelCount) {
-            return toUpdateCount;
-        } else {
-            while (this.minLevelToUpdate < this.levelCount && toUpdateCount > 0) {
-                --toUpdateCount;
-                LongLinkedOpenHashSet longlinkedopenhashset = this.updatesByLevel[this.minLevelToUpdate];
-                long i = longlinkedopenhashset.removeFirstLong();
-                int j = MathHelper.clamp(this.getLevel(i), 0, this.levelCount - 1);
-                if (longlinkedopenhashset.isEmpty()) {
-                    this.updateMinLevel(this.levelCount);
-                }
+        while (toUpdateCount > 0 && !this.updates.isEmpty()) {
+            long position = this.updates.poll();
+            int queueLevel = this.updates.getLastPolledLevel();
+            int encoded = this.propagationLevels.get(position);
 
-                int k = this.propagationLevels.remove(i) & 255;
-                if (k < j) {
-                    this.setLevel(i, k);
-                    this.notifyNeighbors(i, k, true);
-                } else if (k > j) {
-                    this.addToUpdate(i, k, this.minLevel(this.levelCount - 1, k));
-                    this.setLevel(i, this.levelCount - 1);
-                    this.notifyNeighbors(i, j, false);
-                }
+            // A later schedule/cancel may have superseded this queue entry.
+            if (encoded == -1 || (encoded & 15) != queueLevel) {
+                continue;
             }
 
-            this.needsUpdate = this.minLevelToUpdate < this.levelCount;
-            return toUpdateCount;
+            --toUpdateCount;
+            int currentLevel = MathHelper.clamp(this.getLevel(position), 0, this.levelCount - 1);
+            int targetLevel = encoded >>> 4;
+            this.propagationLevels.remove(position);
+
+            if (targetLevel < currentLevel) {
+                this.setLevel(position, targetLevel);
+                this.notifyNeighbors(position, targetLevel, true);
+            } else if (targetLevel > currentLevel) {
+                this.addToUpdate(position, targetLevel, this.minLevel(this.levelCount - 1, targetLevel));
+                this.setLevel(position, this.levelCount - 1);
+                this.notifyNeighbors(position, currentLevel, false);
+            }
+        }
+
+        this.refreshPendingState();
+        return toUpdateCount;
+    }
+
+    private void refreshPendingState() {
+        this.needsUpdate = !this.propagationLevels.isEmpty();
+        if (!this.needsUpdate) {
+            // Drop cancelled/rescheduled duplicates so they cannot accumulate
+            // indefinitely while the graph is idle.
+            this.updates.clear();
         }
     }
 

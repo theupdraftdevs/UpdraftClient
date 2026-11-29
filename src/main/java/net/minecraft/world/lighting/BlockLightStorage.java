@@ -8,7 +8,7 @@ import net.minecraft.world.chunk.IChunkLightProvider;
 import net.minecraft.world.chunk.NibbleArray;
 
 public class BlockLightStorage extends SectionLightStorage<BlockLightStorage.StorageMap> {
-    protected BlockLightStorage(IChunkLightProvider p_i51300_1_) {
+    public BlockLightStorage(IChunkLightProvider p_i51300_1_) {
         super(LightType.BLOCK, p_i51300_1_, new BlockLightStorage.StorageMap(new Long2ObjectOpenHashMap<>()));
     }
 

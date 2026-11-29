@@ -1,9 +1,9 @@
 # Starlight-inspired lighting rewrite
 
-This package is the isolated implementation area for the Minecraft 1.14
-lighting rewrite. It is intentionally not wired into `WorldLightManager`
-yet. Vanilla remains active until the replacement passes light-output parity
-checks.
+This package contains the first executable block-light implementation for the
+Minecraft 1.14 client. The original vanilla block-light engine remains in the
+codebase as a reference implementation; the new engine is kept separate until
+output parity and both TeaVM builds have been verified.
 
 ## Compatibility boundaries
 
@@ -17,29 +17,27 @@ checks.
 - Keep source Java compatible with the project's Java 11 target and avoid
   desktop-only APIs so both TeaVM targets can compile it.
 
-## First milestone: block light
+## Implemented in this milestone
 
-1. Build a deterministic, allocation-conscious work scheduler.
-2. Implement block-light increase and decrease propagation while preserving
-   opacity and adjacent voxel-shape occlusion rules.
-3. Keep the existing section and packet storage contracts at the integration
-   boundary.
-4. Compare generated light values against the current vanilla engine across
-   emitters, opaque blocks, partial shapes, section edges, and chunk edges.
-5. Only switch the block-light engine after parity is demonstrated.
+- `StarlightLightQueue` is now the work queue used by `LevelBasedGraph`.
+  It stores packed block positions in sixteen level buckets.
+- The graph's primitive position map is authoritative. It records both the
+  pending target level and queue bucket, allowing stale duplicate entries to
+  be discarded safely after reschedules and cancellations.
+- `StarlightBlockLightEngine` is a separate block-light engine with the
+  Minecraft 1.14 opacity, emission, and adjacent voxel-shape edge rules.
+- The engine uses the existing `BlockLightStorage`, `LightDataMap`, and
+  `NibbleArray` path, preserving copy-on-write snapshots and packet layout.
+- The original `BlockLightEngine` remains available as a vanilla reference.
+  `WorldLightManager` has not been switched yet.
 
-Skylight is a separate milestone. Its direct-sky and vertical-column rules
-must not be replaced with the generic block-light algorithm.
+## Validation still required before runtime replacement
 
-## Current foundation
+Run the desktop, TeaVM JavaScript, and TeaVM WASM-GC builds. Then compare the
+new engine against the vanilla reference for emitter placement/removal,
+opaque and attenuating blocks, partial voxel shapes, all six directions,
+section boundaries, chunk boundaries, and unloaded-neighbor behavior.
+Do not enable the new engine in `WorldLightManager` until these checks pass.
 
-- `StarlightLightQueue`: primitive packed-position buckets for sixteen light
-  levels. Duplicate work entries are allowed; consumers validate current
-  state when processing them.
-- `StarlightSection`: a dirty-tracked wrapper around the existing
-  `NibbleArray`.
-- `StarlightLightStorage`: a primitive-keyed working set for section data.
-  It does not replace the published `LightDataMap` or packet data.
-
-These classes are groundwork only. They are not currently used by the
-runtime lighting path.
+Skylight remains a separate milestone. Its direct-sky and vertical-column
+rules must not be replaced with the generic block-light algorithm.
