@@ -90,20 +90,22 @@ public final class StarlightBlockLightPropagator {
 
                 int neighborEmission = access.getEmission(neighbor);
                 checkLight(neighborEmission);
-                if (neighborLight < previousLight && neighborEmission == 0) {
-                    access.setLight(neighbor, 0);
-                    queue.enqueue(15 - neighborLight, neighbor);
-                } else {
-                    if (neighborEmission > neighborLight) {
-                        access.setLight(neighbor, neighborEmission);
+                if (neighborLight < previousLight) {
+                    if (neighborEmission == 0) {
+                        access.setLight(neighbor, 0);
+                        queue.enqueue(15 - neighborLight, neighbor);
+                        continue;
                     }
-                    if (refillSize == refillSeeds.length) {
-                        long[] grown = new long[refillSeeds.length << 1];
-                        System.arraycopy(refillSeeds, 0, grown, 0, refillSize);
-                        refillSeeds = grown;
-                    }
-                    refillSeeds[refillSize++] = neighbor;
+                    // Keep the emitter, but discard any extra light that came
+                    // from the source currently being invalidated.
+                    access.setLight(neighbor, neighborEmission);
                 }
+                if (refillSize == refillSeeds.length) {
+                    long[] grown = new long[refillSeeds.length << 1];
+                    System.arraycopy(refillSeeds, 0, grown, 0, refillSize);
+                    refillSeeds = grown;
+                }
+                refillSeeds[refillSize++] = neighbor;
             }
         }
 
