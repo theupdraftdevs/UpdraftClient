@@ -16,6 +16,8 @@ public final class StarlightLightQueueTest {
         testPriorityAndFifo();
         testGrowthAndDuplicates();
         testWrappedGrowthWithSmallCapacity();
+        testSmallCapacityStress();
+        testInitialCapacityValidation();
         testClearAndReuse();
         testInvalidLevels();
         testEmptyPollAndClearState();
@@ -62,6 +64,61 @@ public final class StarlightLightQueueTest {
         assertEntry(queue, 12L, 6);
         assertEntry(queue, 13L, 6);
         assertTrue(queue.isEmpty(), "wrapped growth should preserve FIFO order");
+    }
+
+
+    private static void testSmallCapacityStress() {
+        StarlightLightQueue queue = new StarlightLightQueue(3);
+        @SuppressWarnings("unchecked")
+        ArrayDeque<Long>[] reference = new ArrayDeque[StarlightLightQueue.LEVEL_COUNT];
+        for (int i = 0; i < reference.length; ++i) {
+            reference[i] = new ArrayDeque<Long>();
+        }
+
+        Random random = new Random(0x57A2L);
+        for (int i = 0; i < 50000; ++i) {
+            boolean shouldPoll = random.nextInt(2) == 0;
+            if (shouldPoll && hasEntries(reference)) {
+                int expectedLevel = firstNonEmptyLevel(reference);
+                long expectedPosition = reference[expectedLevel].removeFirst();
+                assertEntry(queue, expectedPosition, expectedLevel);
+            } else {
+                int level = random.nextInt(StarlightLightQueue.LEVEL_COUNT);
+                long position = random.nextLong();
+                queue.enqueue(level, position);
+                reference[level].addLast(position);
+            }
+
+            int expectedSize = 0;
+            for (ArrayDeque<Long> bucket : reference) {
+                expectedSize += bucket.size();
+            }
+            if (queue.size() != expectedSize) {
+                throw new AssertionError("queue size mismatch: expected " + expectedSize
+                        + " but got " + queue.size());
+            }
+        }
+
+        for (int level = 0; level < reference.length; ++level) {
+            while (!reference[level].isEmpty()) {
+                assertEntry(queue, reference[level].removeFirst(), level);
+            }
+        }
+        assertTrue(queue.isEmpty(), "small-capacity stress should drain queue");
+        assertTrue(queue.size() == 0, "drained queue size should be zero");
+    }
+
+    private static void testInitialCapacityValidation() {
+        assertThrows(new Runnable() {
+            public void run() {
+                new StarlightLightQueue(0);
+            }
+        }, "zero initial capacity should be rejected");
+        assertThrows(new Runnable() {
+            public void run() {
+                new StarlightLightQueue(-1);
+            }
+        }, "negative initial capacity should be rejected");
     }
 
     private static void testClearAndReuse() {
