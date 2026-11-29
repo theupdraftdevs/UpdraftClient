@@ -69,13 +69,14 @@ val starlightQueueTest = sourceSets.create("starlightQueueTest") {
 		"net/minecraft/world/lighting/starlight/StarlightLightQueue.java",
 		"net/minecraft/world/lighting/starlight/StarlightLightQueueTest.java",
 		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagator.java",
-		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagatorTest.java"
+		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagatorTest.java",
+		"net/minecraft/world/lighting/starlight/StarlightLightingTestSuite.java"
 	)
 }
 
 tasks.register<JavaExec>("testStarlightLightQueue") {
 	group = "verification"
-	description = "Runs dependency-free regression tests for the Starlight queue and increase kernel."
+	description = "Runs dependency-free regression tests for the Starlight queue and block-light propagator."
 	dependsOn(starlightQueueTest.classesTaskName)
 	classpath = starlightQueueTest.runtimeClasspath
 	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightingTestSuite")
