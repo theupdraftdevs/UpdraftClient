@@ -21,8 +21,19 @@ public final class StarlightLightQueue {
     private int lastPolledLevel = -1;
 
     public StarlightLightQueue() {
+        this(64);
+    }
+
+    /**
+     * Creates a queue with the requested initial capacity in each level
+     * bucket. Buckets grow independently when they become full.
+     */
+    public StarlightLightQueue(int initialBucketCapacity) {
+        if (initialBucketCapacity <= 0) {
+            throw new IllegalArgumentException("Initial bucket capacity must be positive");
+        }
         for (int level = 0; level < LEVEL_COUNT; ++level) {
-            this.positions[level] = new long[64];
+            this.positions[level] = new long[initialBucketCapacity];
         }
     }
 
