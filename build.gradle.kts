@@ -60,11 +60,21 @@ tasks.withType<Jar> {
 }
 
 
-// Dependency-free regression harness for the primitive Starlight work queue.
+// Compile only the queue and its dependency-free harness. The root source set
+// includes platform-specific game sources that are not valid in a plain javac
+// invocation, so this test source set intentionally stays isolated from main.
+val starlightQueueTest = sourceSets.create("starlightQueueTest") {
+	java.setSrcDirs(listOf("src/main/java", "src/test/java"))
+	java.include(
+		"net/minecraft/world/lighting/starlight/StarlightLightQueue.java",
+		"net/minecraft/world/lighting/starlight/StarlightLightQueueTest.java"
+	)
+}
+
 tasks.register<JavaExec>("testStarlightLightQueue") {
 	group = "verification"
 	description = "Runs deterministic regression tests for StarlightLightQueue."
-	dependsOn(tasks.named("testClasses"))
-	classpath = sourceSets["main"].runtimeClasspath + sourceSets["test"].runtimeClasspath
+	dependsOn(starlightQueueTest.classesTaskName)
+	classpath = starlightQueueTest.runtimeClasspath
 	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightQueueTest")
 }
