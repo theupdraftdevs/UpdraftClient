@@ -88,10 +88,15 @@ public final class StarlightBlockLightPropagator {
                     continue;
                 }
 
-                if (neighborLight < previousLight) {
+                int neighborEmission = access.getEmission(neighbor);
+                checkLight(neighborEmission);
+                if (neighborLight < previousLight && neighborEmission == 0) {
                     access.setLight(neighbor, 0);
                     queue.enqueue(15 - neighborLight, neighbor);
                 } else {
+                    if (neighborEmission > neighborLight) {
+                        access.setLight(neighbor, neighborEmission);
+                    }
                     if (refillSize == refillSeeds.length) {
                         long[] grown = new long[refillSeeds.length << 1];
                         System.arraycopy(refillSeeds, 0, grown, 0, refillSize);
