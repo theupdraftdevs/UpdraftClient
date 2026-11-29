@@ -58,3 +58,13 @@ tasks.withType<Jar> {
 		}
 	}
 }
+
+
+// Dependency-free regression harness for the primitive Starlight work queue.
+tasks.register<JavaExec>("testStarlightLightQueue") {
+	group = "verification"
+	description = "Runs deterministic regression tests for StarlightLightQueue."
+	dependsOn(tasks.named("testClasses"))
+	classpath = sourceSets["main"].runtimeClasspath + sourceSets["test"].runtimeClasspath
+	mainClass.set("net.minecraft.world.lighting.starlight.StarlightLightQueueTest")
+}
