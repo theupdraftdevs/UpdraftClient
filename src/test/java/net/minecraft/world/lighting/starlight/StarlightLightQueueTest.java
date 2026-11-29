@@ -2,6 +2,7 @@ package net.minecraft.world.lighting.starlight;
 
 import java.util.ArrayDeque;
 import java.util.Random;
+import java.util.NoSuchElementException;
 
 /**
  * Dependency-free regression tests for the primitive light work queue.
@@ -122,6 +123,15 @@ public final class StarlightLightQueueTest {
         throw new AssertionError("reference queue is empty");
     }
 
+    private static void assertNoSuchElement(Runnable action, String message) {
+        try {
+            action.run();
+        } catch (NoSuchElementException expected) {
+            return;
+        }
+        throw new AssertionError(message);
+    }
+
     private static void assertThrows(Runnable action, String message) {
         try {
             action.run();
@@ -133,7 +143,7 @@ public final class StarlightLightQueueTest {
 
     private static void testEmptyPollAndClearState() {
         final StarlightLightQueue queue = new StarlightLightQueue();
-        assertThrows(new Runnable() {
+        assertNoSuchElement(new Runnable() {
             public void run() {
                 queue.poll();
             }
@@ -145,7 +155,7 @@ public final class StarlightLightQueueTest {
         if (queue.getLastPolledLevel() != -1) {
             throw new AssertionError("clear should reset the last polled level");
         }
-        assertThrows(new Runnable() {
+        assertNoSuchElement(new Runnable() {
             public void run() {
                 queue.poll();
             }
