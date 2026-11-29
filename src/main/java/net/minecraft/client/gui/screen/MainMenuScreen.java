@@ -28,7 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SharedConstants;
 import net.minecraft.util.StringUtils;
-;import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.TranslationTextComponent;
@@ -60,22 +60,9 @@ public class MainMenuScreen extends Screen {
     private MainMenuScreen.WarningDisplay openGLWarning1;
     private static final ResourceLocation MINECRAFT_TITLE_TEXTURES = new ResourceLocation("textures/gui/title/minecraft.png");
     private static final ResourceLocation MINECRAFT_TITLE_EDITION = new ResourceLocation("textures/gui/title/edition.png");
-
-    // The title artwork is a 1024x256 canvas with a lot of transparent padding.
-    // These bounds (in texels) are the opaque area of minecraft.png and edition.png,
-    // used to draw the logo at its real aspect ratio instead of the vanilla atlas rects.
-    private static final float TITLE_V0 = 0.0F;
-    private static final float TITLE_V1 = 176.0F / 256.0F;
-    private static final float TITLE_LOGO_U0 = 54.0F / 1024.0F;
-    private static final float TITLE_LOGO_U1 = 970.0F / 1024.0F;
-    private static final float TITLE_CLIENT_U0 = 138.0F / 1024.0F;
-    private static final float TITLE_CLIENT_U1 = 886.0F / 1024.0F;
-    private static final float TITLE_LOGO_ASPECT = (970.0F - 54.0F) / 176.0F;
-    private static final float TITLE_CLIENT_ASPECT = (886.0F - 138.0F) / 176.0F;
     private boolean hasCheckedForRealmsNotification;
     private int widthCopyright;
     private int widthCopyrightRest;
-    private final RenderSkybox panorama = new RenderSkybox(PANORAMA_RESOURCES);
     private final boolean showFadeInAnimation;
     private long firstRenderTime;
 
@@ -241,8 +228,8 @@ public class MainMenuScreen extends Screen {
         this.addButton(new Button(this.width / 2 - 100, yIn + rowHeightIn * 1, 200, 20, I18n.format("menu.multiplayer"), (p_213086_1_) -> {
             this.mc.displayGuiScreen(new MultiplayerScreen(this));
         }));
-        this.addButton(new Button(this.width / 2 - 100, yIn + rowHeightIn * 2, 200, 20, I18n.format("Fork On Github"), (p_213095_1_) -> {
-            this.forkOnGithub();
+        this.addButton(new Button(this.width / 2 - 100, yIn + rowHeightIn * 2, 200, 20, I18n.format("Join the Discord"), (p_213095_1_) -> {
+            this.joindiscord();
         }));
     }
 
@@ -266,14 +253,8 @@ public class MainMenuScreen extends Screen {
 
     }
 
-    /** Draws a cropped, scaled region of a title texture. */
-    private void blitTitleCrop(ResourceLocation texture, int x, int y, int width, int height, float u0, float v0, float u1, float v1) {
-        this.mc.getTextureManager().bindTexture(texture);
-        innerBlit(x, x + width, y, y + height, this.blitOffset, u0, u1, v0, v1);
-    }
-
-    private void forkOnGithub() {
-        EagRuntime.openLink("https://github.com/Eagler-Versions/eaglercraft-1.14-workspace");
+    private void joindiscord() {
+        EagRuntime.openLink("https://dsc.gg/updraft");
     }
 
     public void render(int p_render_1_, int p_render_2_, float p_render_3_) {
@@ -288,7 +269,7 @@ public class MainMenuScreen extends Screen {
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
 
-        this.panorama.render(p_render_3_, MathHelper.clamp(f, 0.0F, 1.0F));
+        net.minecraft.client.gui.theme.LoadingBackground.renderCover(this.width, this.height, MathHelper.clamp(f, 0.0F, 1.0F));
         net.minecraft.client.gui.theme.ClientTheme.renderDim(this.width, this.height);
         int i = 274;
         int j = this.width / 2 - 137;
@@ -302,16 +283,7 @@ public class MainMenuScreen extends Screen {
         int l = MathHelper.ceil(f1 * 255.0F) << 24;
         if ((l & -67108864) != 0) {
             GlStateManager.color4f(1.0F, 1.0F, 1.0F, f1);
-            int logoHeight = 44;
-            int logoWidth = Math.round(logoHeight * TITLE_LOGO_ASPECT);
-            int clientHeight = 26;
-            int clientWidth = Math.round(clientHeight * TITLE_CLIENT_ASPECT);
-            int logoX = this.width / 2 - logoWidth / 2;
-            int logoY = 30;
-            blitTitleCrop(MINECRAFT_TITLE_TEXTURES, logoX, logoY, logoWidth, logoHeight,
-                    TITLE_LOGO_U0, TITLE_V0, TITLE_LOGO_U1, TITLE_V1);
-            blitTitleCrop(MINECRAFT_TITLE_EDITION, this.width / 2 - clientWidth / 2, logoY + logoHeight + 4,
-                    clientWidth, clientHeight, TITLE_CLIENT_U0, TITLE_V0, TITLE_CLIENT_U1, TITLE_V1);
+            net.minecraft.client.gui.TitleLogo.drawLockup(this.width / 2, 26);
             if (this.splashText != null) {
                 GlStateManager.pushMatrix();
                 GlStateManager.translatef((float) (this.width / 2 + 90), 70.0F, 0.0F);
@@ -323,7 +295,7 @@ public class MainMenuScreen extends Screen {
                 GlStateManager.popMatrix();
             }
 
-            String s = "Minecraft " + SharedConstants.getVersion().getName();
+            String s = "Updraft Client" + "BETA";
             String s1 = EaglercraftVersion.projectForkName + " (" + EaglercraftVersion.projectForkVersion + ")";
             if (this.mc.isDemo()) {
                 s = s + " Demo";
@@ -354,7 +326,7 @@ public class MainMenuScreen extends Screen {
 
             this.drawString(this.font, s1, 2, this.height - 10, 16777215 | l);
             this.drawString(this.font, s, 2, this.height - 20, 16777215 | l);
-            this.drawString(this.font, "Copyright Mojang AB. Do not distribute!", this.widthCopyrightRest, this.height - 10, 16777215 | l);
+            this.drawString(this.font, "Presented by UpdraftStudios", this.widthCopyrightRest, this.height - 10, 16777215 | l);
             if (p_render_1_ > this.widthCopyrightRest && p_render_1_ < this.widthCopyrightRest + this.widthCopyright && p_render_2_ > this.height - 10 && p_render_2_ < this.height) {
                 fill(this.widthCopyrightRest, this.height - 1, this.widthCopyrightRest + this.widthCopyright, this.height, 16777215 | l);
             }

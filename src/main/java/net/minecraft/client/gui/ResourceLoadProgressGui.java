@@ -17,6 +17,10 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class ResourceLoadProgressGui extends LoadingGui {
    private static final ResourceLocation MOJANG_LOGO_TEXTURE = new ResourceLocation("textures/gui/title/mojang.png");
+   private static final int LOGO_TEXTURE_WIDTH = 1020;
+   private static final int LOGO_TEXTURE_HEIGHT = 190;
+   private static final int PROGRESS_BAR_HEIGHT = 10;
+   private static final int LOGO_TO_BAR_GAP = 16;
    private final Minecraft mc;
    private final IAsyncReloader asyncReloader;
    private final Runnable completedCallback;
@@ -34,6 +38,7 @@ public class ResourceLoadProgressGui extends LoadingGui {
 
    public static void loadLogoTexture(Minecraft mc) {
       mc.getTextureManager().loadTexture(MOJANG_LOGO_TEXTURE, new ResourceLoadProgressGui.MojangLogoTexture());
+      net.minecraft.client.gui.theme.LoadingBackground.loadTexture(mc);
    }
 
    public void render(int p_render_1_, int p_render_2_, float p_render_3_) {
@@ -52,32 +57,47 @@ public class ResourceLoadProgressGui extends LoadingGui {
             this.mc.currentScreen.render(0, 0, p_render_3_);
          }
 
-         int l = MathHelper.ceil((1.0F - MathHelper.clamp(f - 1.0F, 0.0F, 1.0F)) * 255.0F);
-         fill(0, 0, i, j, 16777215 | l << 24);
          f2 = 1.0F - MathHelper.clamp(f - 1.0F, 0.0F, 1.0F);
       } else if (this.reloading) {
          if (this.mc.currentScreen != null && f1 < 1.0F) {
             this.mc.currentScreen.render(p_render_1_, p_render_2_, p_render_3_);
          }
 
-         int j1 = MathHelper.ceil(MathHelper.clamp((double)f1, 0.15D, 1.0D) * 255.0D);
-         fill(0, 0, i, j, 16777215 | j1 << 24);
          f2 = MathHelper.clamp(f1, 0.0F, 1.0F);
       } else {
-         fill(0, 0, i, j, -1);
          f2 = 1.0F;
       }
 
-      int k1 = (this.mc.mainWindow.getScaledWidth() - 256) / 2;
-      int i1 = (this.mc.mainWindow.getScaledHeight() - 256) / 2;
-      this.mc.getTextureManager().bindTexture(MOJANG_LOGO_TEXTURE);
-      GlStateManager.enableBlend();
-      GlStateManager.color4f(1.0F, 1.0F, 1.0F, f2);
-      this.blit(k1, i1, 0, 0, 256, 256);
+      if (f2 > 0.0F) {
+         net.minecraft.client.gui.theme.LoadingBackground.renderCover(i, j, f2);
+      }
+
+      int logoHeight = MathHelper.clamp((int) ((float) j * 0.18F), 24, 72);
+      int logoWidth = logoHeight * LOGO_TEXTURE_WIDTH / LOGO_TEXTURE_HEIGHT;
+      if (logoWidth > i - 40) {
+         logoWidth = i - 40;
+         logoHeight = logoWidth * LOGO_TEXTURE_HEIGHT / LOGO_TEXTURE_WIDTH;
+      }
+      int barWidth = Math.min(300, Math.max(120, i - 80));
+      int groupTop = (j - (logoHeight + LOGO_TO_BAR_GAP + PROGRESS_BAR_HEIGHT)) / 2;
+      int logoX = (i - logoWidth) / 2;
+      int logoY = groupTop;
+      int barX = (i - barWidth) / 2;
+      int barY = groupTop + logoHeight + LOGO_TO_BAR_GAP;
+
+      if (f2 > 0.0F) {
+         this.mc.getTextureManager().bindTexture(MOJANG_LOGO_TEXTURE);
+         GlStateManager.enableBlend();
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, f2);
+         innerBlit(logoX, logoX + logoWidth, logoY, logoY + logoHeight, 0, 0.0F, 1.0F, 0.0F, 1.0F);
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+      }
+
       float f3 = this.asyncReloader.estimateExecutionSpeed();
       this.field_212978_f = this.field_212978_f * 0.95F + f3 * 0.050000012F;
       if (f < 1.0F) {
-         this.func_212972_a(i / 2 - 150, j / 4 * 3, i / 2 + 150, j / 4 * 3 + 10, this.field_212978_f, 1.0F - MathHelper.clamp(f, 0.0F, 1.0F));
+         net.minecraft.client.gui.theme.ClientTheme.renderProgressBar(barX, barY, barWidth, PROGRESS_BAR_HEIGHT,
+                 this.field_212978_f, 1.0F - MathHelper.clamp(f, 0.0F, 1.0F));
       }
 
       if (f >= 2.0F) {
@@ -95,12 +115,7 @@ public class ResourceLoadProgressGui extends LoadingGui {
 
    }
 
-   private void func_212972_a(int left, int top, int right, int bottom, float progress, float colormod) {
-      int i = MathHelper.ceil((float)(right - left - 2) * progress);
-      fill(left - 1, top - 1, right + 1, bottom + 1, -16777216 | Math.round((1.0F - colormod) * 255.0F) << 16 | Math.round((1.0F - colormod) * 255.0F) << 8 | Math.round((1.0F - colormod) * 255.0F));
-      fill(left, top, right, bottom, -1);
-      fill(left + 1, top + 1, left + i, bottom - 1, -16777216 | (int)MathHelper.lerp(1.0F - colormod, 226.0F, 255.0F) << 16 | (int)MathHelper.lerp(1.0F - colormod, 40.0F, 255.0F) << 8 | (int)MathHelper.lerp(1.0F - colormod, 55.0F, 255.0F));
-   }
+
 
    public boolean isPauseScreen() {
       return true;

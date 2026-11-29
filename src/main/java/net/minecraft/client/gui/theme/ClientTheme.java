@@ -37,8 +37,7 @@ public final class ClientTheme {
     public static final int TEXT_DISABLED = 0xFF4C5A63;
 
     private static final int BACKDROP_BANDS = 16;
-    private static final int GRID_STEP = 16;
-    private static final int GRID_COLOR = 0x14FFFFFF;
+    private static final int SHEEN_BANDS = 10;
     private static final int GLOW_LAYERS = 3;
 
     private ClientTheme() {
@@ -50,6 +49,8 @@ public final class ClientTheme {
 
     /**
      * Replaces the scrolling dirt texture on every screen without a world.
+     * Translucent on purpose: whatever sits behind the screen (panorama, world)
+     * still shows through, with a glossy sheen over the top third.
      */
     public static void renderBackdrop(int width, int height) {
         begin();
@@ -57,16 +58,22 @@ public final class ClientTheme {
         for (int i = 0; i < BACKDROP_BANDS; ++i) {
             int y0 = i * height / BACKDROP_BANDS;
             int y1 = (i + 1) * height / BACKDROP_BANDS;
-            rect(0, y0, width, y1, lerp(BACKDROP_TOP, BACKDROP_BOTTOM, i / (float) (BACKDROP_BANDS - 1)));
+            rect(0, y0, width, y1,
+                    withAlpha(lerp(BACKDROP_TOP, BACKDROP_BOTTOM, i / (float) (BACKDROP_BANDS - 1)), 0.72F));
         }
 
-        // faint pixel grid keeps the stepped gradient from looking flat
-        for (int x = 0; x < width; x += GRID_STEP) {
-            rect(x, 0, x + 1, height, GRID_COLOR);
+        // stepped sheen: a glass-like highlight that dies out down the screen
+        int sheenHeight = height / 3;
+        for (int i = 0; i < SHEEN_BANDS; ++i) {
+            int y0 = i * sheenHeight / SHEEN_BANDS;
+            int y1 = (i + 1) * sheenHeight / SHEEN_BANDS;
+            float fade = 1.0F - i / (float) SHEEN_BANDS;
+            rect(0, y0, width, y1, withAlpha(0xFFFFFF, 0.045F * fade * fade));
         }
-        for (int y = 0; y < height; y += GRID_STEP) {
-            rect(0, y, width, y + 1, GRID_COLOR);
-        }
+
+        // bright lip along the top and a soft reflection at the bottom
+        rect(0, 0, width, 1, withAlpha(0xFFFFFF, 0.22F));
+        rect(0, height - 2, width, height, withAlpha(0xFFFFFF, 0.07F));
 
         // stepped halo behind the center column where menu buttons sit
         int cx = width / 2;
@@ -137,6 +144,25 @@ public final class ClientTheme {
             rect(x + 1, y + height - 4, x + 2, y + height - 1, c);
             rect(x + width - 4, y + height - 2, x + width - 1, y + height - 1, c);
             rect(x + width - 2, y + height - 4, x + width - 1, y + height - 1, c);
+        }
+        end();
+    }
+
+    /**
+     * Loading bar: accent fill over a dark well, with the same glow as panels.
+     */
+    public static void renderProgressBar(int x, int y, int width, int height, float progress, float alpha) {
+        float clamped = progress < 0.0F ? 0.0F : (progress > 1.0F ? 1.0F : progress);
+        int filled = (int) ((width - 2) * clamped);
+
+        begin();
+        glowFrame(x, y, width, height, ACCENT, GLOW_LAYERS, (int) (170.0F * alpha));
+        rect(x, y, x + width, y + height, withAlpha(0xCC05090C, alpha));
+        outline(x, y, width, height, withAlpha(BUTTON_BORDER, alpha));
+        if (filled > 0) {
+            rect(x + 1, y + 1, x + 1 + filled, y + height - 1, withAlpha(ACCENT, alpha));
+            // 1px gloss on top of the fill
+            rect(x + 1, y + 1, x + 1 + filled, y + 2, withAlpha(0xFFFFFF, alpha * 0.55F));
         }
         end();
     }

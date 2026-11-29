@@ -161,13 +161,9 @@ public class WinGameScreen extends Screen {
         float f = -this.time * this.scrollSpeed;
         GlStateManager.pushMatrix();
         GlStateManager.translatef(0.0F, f, 0.0F);
-        this.mc.getTextureManager().bindTexture(MINECRAFT_LOGO);
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableAlphaTest();
-        this.blit(j, k, 0, 0, 155, 44);
-        this.blit(j + 155, k, 0, 45, 155, 44);
-        this.mc.getTextureManager().bindTexture(field_194401_g);
-        blit(j + 88, k + 37, 0.0F, 0.0F, 98, 14, 128, 16);
+        net.minecraft.client.gui.TitleLogo.drawLockup(this.width / 2, k);
         GlStateManager.disableAlphaTest();
         int l = k + 100;
 
