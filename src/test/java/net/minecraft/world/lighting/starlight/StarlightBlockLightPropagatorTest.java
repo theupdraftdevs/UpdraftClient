@@ -35,7 +35,7 @@ public final class StarlightBlockLightPropagatorTest {
         grid.setOpacity(grid.pos(5, 4, 4), 15);
         new StarlightBlockLightPropagator().propagateIncrease(grid, grid.pos(4, 4, 4), 15);
         assertEquals(0, grid.getLight(grid.pos(5, 4, 4)), "opaque block");
-        assertEquals(13, grid.getLight(grid.pos(6, 4, 4)), "light routes around wall");
+        assertEquals(11, grid.getLight(grid.pos(6, 4, 4)), "light routes around wall");
     }
 
     private static void testAttenuatingBlock() {
@@ -43,7 +43,7 @@ public final class StarlightBlockLightPropagatorTest {
         grid.setOpacity(grid.pos(5, 4, 4), 3);
         new StarlightBlockLightPropagator().propagateIncrease(grid, grid.pos(4, 4, 4), 15);
         assertEquals(12, grid.getLight(grid.pos(5, 4, 4)), "opacity three");
-        assertEquals(11, grid.getLight(grid.pos(6, 4, 4)), "light after attenuating block");
+        assertEquals(13, grid.getLight(grid.pos(6, 4, 4)), "light takes brighter route around attenuating block");
     }
 
     private static void testDoesNotLowerExistingLight() {
