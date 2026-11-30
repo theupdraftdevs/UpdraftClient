@@ -194,6 +194,7 @@ public class GameSettings {
     public boolean modLowFire = false;
     public boolean modLowShield = false;
     public boolean modWaypoints = false;
+    public boolean modZoom = true;
     public boolean shaders = false;
     public boolean shadersAODisable = false;
     public EaglerDeferredConfig deferredShaderConf = new EaglerDeferredConfig();
@@ -386,6 +387,9 @@ public class GameSettings {
                 }
                 if ("modWaypoints".equals(s1)){
                     this.modWaypoints = "true".equals(s2);
+                }
+                if ("modZoom".equals(s1)){
+                    this.modZoom = "true".equals(s2);
                 }
 
                if ("enableFNAWSkins".equals(s1)) {
@@ -793,6 +797,7 @@ if ("maxFps".equals(s1)) {
           printwriter.println("modLowFire:" + this.modLowFire);
           printwriter.println("modLowShield:" + this.modLowShield);
           printwriter.println("modWaypoints:" + this.modWaypoints);
+          printwriter.println("modZoom:" + this.modZoom);
           printwriter.println("enableFNAWSkins:" + this.enableFNAWSkins);
          printwriter.println("autoSuggestions:" + AbstractOption.AUTO_SUGGEST_COMMANDS.get(this));
          printwriter.println("chatColors:" + AbstractOption.CHAT_COLOR.get(this));
