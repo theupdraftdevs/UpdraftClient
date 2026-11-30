@@ -146,13 +146,15 @@ public class ModsScreen extends Screen {
 
         modules.add(Module.live("Freelook", "Look around without rotating your player", MOVEMENT,
                 () -> this.settings.modFreelook, value -> this.settings.modFreelook = value));
-        modules.add(Module.planned("Zoomify", "Configurable zoom and smooth transitions", MOVEMENT));
+        modules.add(Module.live("Zoom", "Smooth hold-to-zoom on the C key", MOVEMENT,
+                () -> this.settings.modZoom, value -> this.settings.modZoom = value));
 
         modules.add(Module.live("Waypoints", "Saves and displays position waypoints", WORLD,
                 () -> this.settings.modWaypoints, value -> this.settings.modWaypoints = value));
         modules.add(Module.live("Combat Hitboxes", "Renders combat entity hitboxes", WORLD,
                 () -> this.settings.modCombatHitboxes, value -> this.settings.modCombatHitboxes = value));
-        modules.add(Module.planned("Block Waypoints", "Waypoints attached to selected block positions", WORLD));
+        modules.add(Module.live("Block Waypoints", "Press B while looking at a block to save its exact position", WORLD,
+                () -> this.settings.modWaypoints, value -> this.settings.modWaypoints = value));
         modules.add(Module.planned("Litematica Schematics", "Schematic placement and rendering", WORLD));
         modules.add(Module.planned("Via Entities", "Entity compatibility support", WORLD));
         modules.add(Module.planned("Trident", "Trident-focused client improvements", WORLD));
