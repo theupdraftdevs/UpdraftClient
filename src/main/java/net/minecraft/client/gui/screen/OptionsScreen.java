@@ -44,6 +44,10 @@ public class OptionsScreen extends Screen {
    protected void init() {
       int i = 0;
 
+      this.addButton(new Button(5, 5, 60, 20, "Mods", (button) -> {
+         this.mc.displayGuiScreen(new ModsScreen(this, this.settings));
+      }));
+
       for(AbstractOption abstractoption : SCREEN_OPTIONS) {
          int j = this.width / 2 - 155 + i % 2 * 160;
          int k = this.height / 6 - 12 + 24 * (i >> 1);

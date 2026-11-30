@@ -12,16 +12,17 @@ import java.util.NoSuchElementException;
 public final class StarlightLightQueue {
     public static final int LEVEL_COUNT = 16;
 
-    private final long[][] positions = new long[LEVEL_COUNT][];
-    private final int[] heads = new int[LEVEL_COUNT];
-    private final int[] sizes = new int[LEVEL_COUNT];
+    private final long[][] positions;
+    private final int[] heads;
+    private final int[] sizes;
+    private final int levelCount;
 
     private int size;
-    private int minimumLevel = LEVEL_COUNT;
+    private int minimumLevel;
     private int lastPolledLevel = -1;
 
     public StarlightLightQueue() {
-        this(64);
+        this(LEVEL_COUNT, 64);
     }
 
     /**
@@ -29,17 +30,34 @@ public final class StarlightLightQueue {
      * bucket. Buckets grow independently when they become full.
      */
     public StarlightLightQueue(int initialBucketCapacity) {
+        this(LEVEL_COUNT, initialBucketCapacity);
+    }
+
+    /**
+     * Creates a queue with the requested number of level buckets. Callers
+     * that use more than the sixteen light levels (for example chunk-ticket
+     * distance graphs) must use this constructor.
+     */
+    public StarlightLightQueue(int levelCount, int initialBucketCapacity) {
+        if (levelCount <= 0) {
+            throw new IllegalArgumentException("Level count must be positive");
+        }
         if (initialBucketCapacity <= 0) {
             throw new IllegalArgumentException("Initial bucket capacity must be positive");
         }
-        for (int level = 0; level < LEVEL_COUNT; ++level) {
+        this.levelCount = levelCount;
+        this.positions = new long[levelCount][];
+        this.heads = new int[levelCount];
+        this.sizes = new int[levelCount];
+        this.minimumLevel = levelCount;
+        for (int level = 0; level < levelCount; ++level) {
             this.positions[level] = new long[initialBucketCapacity];
         }
     }
 
     public void enqueue(int level, long packedPosition) {
-        if (level < 0 || level >= LEVEL_COUNT) {
-            throw new IllegalArgumentException("Light level must be between 0 and 15: " + level);
+        if (level < 0 || level >= this.levelCount) {
+            throw new IllegalArgumentException("Level must be between 0 and " + (this.levelCount - 1) + ": " + level);
         }
 
         this.ensureCapacity(level);
@@ -61,7 +79,7 @@ public final class StarlightLightQueue {
             throw new NoSuchElementException("The Starlight light queue is empty");
         }
 
-        while (this.minimumLevel < LEVEL_COUNT && this.sizes[this.minimumLevel] == 0) {
+        while (this.minimumLevel < this.levelCount && this.sizes[this.minimumLevel] == 0) {
             ++this.minimumLevel;
         }
 
@@ -76,9 +94,9 @@ public final class StarlightLightQueue {
         if (this.sizes[level] == 0) {
             this.heads[level] = 0;
             if (this.size == 0) {
-                this.minimumLevel = LEVEL_COUNT;
+                this.minimumLevel = this.levelCount;
             } else {
-                while (this.minimumLevel < LEVEL_COUNT && this.sizes[this.minimumLevel] == 0) {
+                while (this.minimumLevel < this.levelCount && this.sizes[this.minimumLevel] == 0) {
                     ++this.minimumLevel;
                 }
             }
@@ -100,12 +118,12 @@ public final class StarlightLightQueue {
     }
 
     public void clear() {
-        for (int level = 0; level < LEVEL_COUNT; ++level) {
+        for (int level = 0; level < this.levelCount; ++level) {
             this.heads[level] = 0;
             this.sizes[level] = 0;
         }
         this.size = 0;
-        this.minimumLevel = LEVEL_COUNT;
+        this.minimumLevel = this.levelCount;
         this.lastPolledLevel = -1;
     }
 

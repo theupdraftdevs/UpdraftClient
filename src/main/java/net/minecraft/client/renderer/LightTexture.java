@@ -184,6 +184,12 @@ public class LightTexture implements AutoCloseable {
                             f12 = 0.0F;
                         }
 
+                        if (this.client.gameSettings.modFullbright) {
+                            f10 = 1.0F;
+                            f11 = 1.0F;
+                            f12 = 1.0F;
+                        }
+
                         int k = 255;
                         int l = (int) (f10 * 255.0F);
                         int i1 = (int) (f11 * 255.0F);

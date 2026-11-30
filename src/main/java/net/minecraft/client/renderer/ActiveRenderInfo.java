@@ -31,6 +31,8 @@ public class ActiveRenderInfo {
    private boolean thirdPersonReverse;
    private float height;
    private float previousHeight;
+   private float yawOffset;
+   private float pitchOffset;
 
    public void update(IBlockReader worldIn, Entity renderViewEntity, boolean thirdPersonIn, boolean thirdPersonReverseIn, float partialTicks) {
       this.valid = true;
@@ -38,7 +40,7 @@ public class ActiveRenderInfo {
       this.renderViewEntity = renderViewEntity;
       this.thirdPerson = thirdPersonIn;
       this.thirdPersonReverse = thirdPersonReverseIn;
-      this.setDirection(renderViewEntity.getYaw(partialTicks), renderViewEntity.getPitch(partialTicks));
+      this.setDirection(renderViewEntity.getYaw(partialTicks) + this.yawOffset, MathHelper.clamp(renderViewEntity.getPitch(partialTicks) + this.pitchOffset, -90.0F, 90.0F));
       this.setPosition(MathHelper.lerp((double)partialTicks, renderViewEntity.prevPosX, renderViewEntity.posX), MathHelper.lerp((double)partialTicks, renderViewEntity.prevPosY, renderViewEntity.posY) + (double)MathHelper.lerp(partialTicks, this.previousHeight, this.height), MathHelper.lerp((double)partialTicks, renderViewEntity.prevPosZ, renderViewEntity.posZ));
       if (thirdPersonIn) {
          if (thirdPersonReverseIn) {
@@ -167,6 +169,11 @@ public class ActiveRenderInfo {
 
    public final Vec3d getUpDirection() {
       return this.up;
+   }
+
+   public void setRotationOffsets(float yawOffsetIn, float pitchOffsetIn) {
+      this.yawOffset = yawOffsetIn;
+      this.pitchOffset = pitchOffsetIn;
    }
 
    public void clear() {

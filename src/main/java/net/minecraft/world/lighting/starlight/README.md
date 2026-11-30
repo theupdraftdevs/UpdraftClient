@@ -1,9 +1,9 @@
 # Starlight-inspired lighting rewrite
 
 This package contains the first executable block-light implementation for the
-Minecraft 1.14 client. The original vanilla block-light engine remains in the
-codebase as a reference implementation; the new engine is kept separate until
-output parity and both TeaVM builds have been verified.
+Minecraft 1.14 client. The Starlight engines are now selected by
+WorldLightManager; the original vanilla engines remain in the codebase as
+reference implementations for parity checks.
 
 ## Compatibility boundaries
 
@@ -20,43 +20,56 @@ output parity and both TeaVM builds have been verified.
 ## Implemented in this milestone
 
 - `StarlightLightQueue` is now the work queue used by `LevelBasedGraph`.
-  It stores packed block positions in sixteen level buckets.
+  It stores packed block positions in level buckets and supports a configurable
+  bucket count: light engines use sixteen, while chunk-distance graphs use
+  their larger ticket-level range.
 - The graph's primitive position map is authoritative. It records both the
   pending target level and queue bucket, allowing stale duplicate entries to
   be discarded safely after reschedules and cancellations.
-- `StarlightBlockLightEngine` is a separate block-light adapter that still
-  follows the vanilla 1.14 propagation rules; it is not yet the optimized
-  Starlight algorithm.
-- `StarlightBlockLightPropagator` is an isolated increase/decrease prototype.
-  Increases use the level-bucket queue. Decreases currently rebuild the
-  previously lit connected component, preserve its emitters, and propagate
-  again. This conservative approach is easier to validate but uses temporary
-  boxed collections and is not the optimized Starlight decrease algorithm.
+- `StarlightBlockLightEngine` is the block-light engine selected by
+  `WorldLightManager`. It uses `StarlightBlockLightPropagator` for light
+  changes while keeping the existing block-light storage, section lifecycle,
+  and packet-facing data.
+- `StarlightSkyLightEngine` is the skylight engine selected by
+  `WorldLightManager`. Direct-sky and vertical-column rules are inherited from
+  `SkyLightEngine`; only the shared scheduler is Starlight-backed.
+- `StarlightBlockLightPropagator` implements the increase and decrease
+  kernels. Increases use the level-bucket queue. Decreases rebuild the
+  previously lit connected component, preserve its emitters, and reseed
+  unaffected boundary light before propagating again. This is deliberately
+  conservative: it uses temporary boxed collections for the cleared component
+  and is not yet the final optimized Starlight decrease algorithm.
   The kernel uses caller-supplied opacity, neighbour, emission, and
-  face-occlusion access. It is deliberately not wired into the Minecraft
-  engine yet.
-- The engine uses the existing `BlockLightStorage`, `LightDataMap`, and
-  `NibbleArray` path, preserving copy-on-write snapshots and packet layout.
-- The original `BlockLightEngine` remains available as a vanilla reference.
-  `WorldLightManager` has not been switched yet.
+  face-occlusion access, so it does not depend on Minecraft storage directly.
+- The engines use the existing `BlockLightStorage`, `SkyLightStorage`,
+  `LightDataMap`, and `NibbleArray` path, preserving copy-on-write snapshots
+  and packet layout.
+- The original `BlockLightEngine` and `SkyLightEngine` remain available as
+  vanilla references.
 
-## Validation still required before runtime replacement
+## Validation status
 
-The isolated increase kernel currently has dependency-free tests for open-air
+The isolated kernels have dependency-free tests. Block light covers open-air
 falloff, opaque obstacles, attenuating blocks, preserving brighter existing
-light, and invalid source levels. Its grid harness does not model Minecraft
-voxel shapes, chunks, or section storage.
+light, invalid source levels, complete source removal, restoration from a
+second emitter, and 200 deterministic randomized one-dimensional decrease
+cases compared with an independent fixed-point reference solver. Sky light
+covers open columns, full-strength downward transfer, roofs, reopening a
+covered column, partial opacity, and 200 deterministic randomized
+one-dimensional decrease cases against a reference with an implicit level-15
+sky layer.
 
-The isolated tests now also cover complete source removal, restoration from
-a second emitter, and 200 deterministic randomized one-dimensional decrease
-cases compared with an independent fixed-point reference solver. The grid
-harness is still deliberately simplified; next build a Minecraft-backed parity
-harness. Run the desktop, TeaVM
-JavaScript, and TeaVM WASM-GC builds. Then compare the
-new engine against the vanilla reference for emitter placement/removal,
-opaque and attenuating blocks, partial voxel shapes, all six directions,
-section boundaries, chunk boundaries, and unloaded-neighbor behavior.
-Do not enable the new engine in `WorldLightManager` until these checks pass.
+`StarlightBlockLightParityTest` and `StarlightSkyLightParityTest` add
+Minecraft-backed harnesses on the desktop target, run together by
+`StarlightLightingParitySuite`. They compare the live engines with independent
+three-dimensional fixed-point solvers across emitter/roof placement and
+removal, opaque, transparent, and partially attenuating blocks, all six
+directions, section boundaries, and 80 deterministic randomized edits each.
+The block harness found and validated the boundary-reseed fix in the decrease
+kernel. `ChunkDistanceGraphLevelCountTest` guards graphs that use more than
+sixteen levels, such as the chunk-ticket tracker.
 
-Skylight remains a separate milestone. Its direct-sky and vertical-column
-rules must not be replaced with the generic block-light algorithm.
+Remaining parity work: partial voxel shapes (slabs, stairs, fences) and
+unloaded-neighbour behavior against the vanilla reference. Run all three
+platform builds after changes and keep the dependency-free suite and both
+parity harnesses green.

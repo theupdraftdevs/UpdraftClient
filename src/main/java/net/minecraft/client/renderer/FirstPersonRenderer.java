@@ -391,6 +391,9 @@ public class FirstPersonRenderer {
                         break;
                     case BLOCK:
                         this.transformSideFirstPerson(handside, equippedProgress);
+                        if (this.mc.gameSettings.modLowShield) {
+                            GlStateManager.translatef(0.0F, -0.22F, 0.0F);
+                        }
                         break;
                     case BOW:
                         this.transformSideFirstPerson(handside, equippedProgress);
@@ -576,6 +579,10 @@ public class FirstPersonRenderer {
             float f9 = -0.5F;
             GlStateManager.translatef((float) (-(i * 2 - 1)) * 0.24F, -0.3F, 0.0F);
             GlStateManager.rotatef((float) (i * 2 - 1) * 10.0F, 0.0F, 1.0F, 0.0F);
+            if (this.mc.gameSettings.modLowFire) {
+                GlStateManager.translatef(0.0F, -0.35F, 0.0F);
+                GlStateManager.scalef(1.0F, 0.6F, 1.0F);
+            }
             bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
             bufferbuilder.pos(-0.5D, -0.5D, -0.5D).tex((double) f2, (double) f4).endVertex();
             bufferbuilder.pos(0.5D, -0.5D, -0.5D).tex((double) f1, (double) f4).endVertex();

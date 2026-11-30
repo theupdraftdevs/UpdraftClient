@@ -39,6 +39,14 @@ dependencies {
 	)
 }
 
+tasks.register<JavaExec>("starlightParityTest") {
+	group = "verification"
+	description = "Runs the Minecraft-backed Starlight block-light parity test."
+	dependsOn("testClasses")
+	classpath = sourceSets["test"].runtimeClasspath
+	mainClass.set("net.minecraft.world.lighting.StarlightLightingParitySuite")
+}
+
 tasks.register<JavaExec>("eaglercraftDebugRuntime") {
 	group = "desktopruntime"
 	description = "Runs the desktop runtime"

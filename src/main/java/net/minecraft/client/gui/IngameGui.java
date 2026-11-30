@@ -55,6 +55,7 @@ import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.container.INamedContainerProvider;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.potion.Effect;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.world.LightType;
@@ -395,6 +396,8 @@ public class IngameGui extends AbstractGui {
          }
       }
 
+      renderClientModHud(partialTicks);
+
       GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager.disableLighting();
       GlStateManager.enableAlphaTest();
@@ -437,7 +440,11 @@ public class IngameGui extends AbstractGui {
 
                GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
 
-               this.blit((this.scaledWidth - 15) / 2, (this.scaledHeight - 15) / 2, 0, 0, 15, 15);
+               if (this.mc.gameSettings.modCustomCrosshair) {
+                  this.renderCustomCrosshair();
+               } else {
+                  this.blit((this.scaledWidth - 15) / 2, (this.scaledHeight - 15) / 2, 0, 0, 15, 15);
+               }
 
                if (this.mc.gameSettings.attackIndicator == AttackIndicatorStatus.CROSSHAIR) {
 
@@ -580,6 +587,112 @@ public class IngameGui extends AbstractGui {
          }
       }
       return i > 0 ? i + 2 : i;
+   }
+
+   private void renderCustomCrosshair() {
+      int centerX = this.scaledWidth / 2;
+      int centerY = this.scaledHeight / 2;
+      fill(centerX - 5, centerY, centerX + 5, centerY + 1, 0xE6FFFFFF);
+      fill(centerX, centerY - 5, centerX + 1, centerY + 5, 0xE6FFFFFF);
+   }
+
+   private void renderClientModHud(float partialTicks) {
+      PlayerEntity player = this.mc.player;
+      GameSettings settings = this.mc.gameSettings;
+      if (player == null || settings.showDebugInfo || settings.hideGUI) {
+         return;
+      }
+      if (!settings.modArmorHud && !settings.modTotemCounter && !settings.modShieldStatus && !settings.modWaypoints) {
+         return;
+      }
+
+      List<String> lines = Lists.newArrayList();
+      if (settings.modArmorHud) {
+         for (int i = player.inventory.armorInventory.size() - 1; i >= 0; --i) {
+            ItemStack stack = player.inventory.armorInventory.get(i);
+            if (!stack.isEmpty()) {
+               lines.add(describeDurability(stack));
+            }
+         }
+      }
+
+      if (settings.modTotemCounter) {
+         int totems = 0;
+         for (ItemStack stack : player.inventory.mainInventory) {
+            if (stack.getItem() == Items.TOTEM_OF_UNDYING) {
+               totems += stack.getCount();
+            }
+         }
+         for (ItemStack stack : player.inventory.offHandInventory) {
+            if (stack.getItem() == Items.TOTEM_OF_UNDYING) {
+               totems += stack.getCount();
+            }
+         }
+         lines.add("Totems: " + totems);
+      }
+
+      if (settings.modWaypoints) {
+         int dimension = player.world.dimension.getType().getId();
+         for (net.minecraft.client.waypoint.Waypoint waypoint : this.mc.getWaypointManager().getWaypoints(dimension)) {
+            double dx = (double)waypoint.x + 0.5D - player.posX;
+            double dy = (double)waypoint.y + 0.5D - player.posY;
+            double dz = (double)waypoint.z + 0.5D - player.posZ;
+            int distance = (int)Math.sqrt(dx * dx + dy * dy + dz * dz);
+            lines.add(waypoint.name + " " + waypoint.x + ", " + waypoint.y + ", " + waypoint.z + " (" + distance + "m)");
+         }
+      }
+
+      if (settings.modShieldStatus) {
+         ItemStack shield = findShield(player);
+         if (!shield.isEmpty()) {
+            String line = describeDurability(shield);
+            if (player.isActiveItemStackBlocking()) {
+               line += " BLOCKING";
+            } else if (player.getCooldownTracker().getCooldown(Items.SHIELD, partialTicks) > 0.0F) {
+               line += " COOLDOWN";
+            }
+            lines.add(line);
+         }
+      }
+
+      if (lines.isEmpty()) {
+         return;
+      }
+
+      FontRenderer font = this.getFontRenderer();
+      int y = this.scaledHeight - 55 - lines.size() * 10;
+      font.beginBatch();
+      try {
+         for (String line : lines) {
+            font.drawStringWithShadow(line, 2.0F, (float)y, 0xFFFFFF);
+            y += 10;
+         }
+      } finally {
+         font.endBatch();
+      }
+   }
+
+   private static ItemStack findShield(PlayerEntity player) {
+      for (ItemStack stack : player.inventory.offHandInventory) {
+         if (stack.getItem() == Items.SHIELD) {
+            return stack;
+         }
+      }
+      for (ItemStack stack : player.inventory.mainInventory) {
+         if (stack.getItem() == Items.SHIELD) {
+            return stack;
+         }
+      }
+      return ItemStack.EMPTY;
+   }
+
+   private static String describeDurability(ItemStack stack) {
+      String name = stack.getDisplayName().getString();
+      int maxDamage = stack.getMaxDamage();
+      if (maxDamage <= 0) {
+         return name;
+      }
+      return name + " " + (maxDamage - stack.getDamage()) + "/" + maxDamage;
    }
 
    private void drawStatsHUD(int x, int y) {

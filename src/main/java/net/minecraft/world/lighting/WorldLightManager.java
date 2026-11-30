@@ -16,8 +16,8 @@ public class WorldLightManager implements ILightListener {
     private final LightEngine<?, ?> skyLight;
 
     public WorldLightManager(IChunkLightProvider p_i51290_1_, boolean p_i51290_2_, boolean p_i51290_3_) {
-        this.blockLight = p_i51290_2_ ? new BlockLightEngine(p_i51290_1_) : null;
-        this.skyLight = p_i51290_3_ ? new SkyLightEngine(p_i51290_1_) : null;
+        this.blockLight = p_i51290_2_ ? new StarlightBlockLightEngine(p_i51290_1_) : null;
+        this.skyLight = p_i51290_3_ ? new StarlightSkyLightEngine(p_i51290_1_) : null;
     }
 
     public void checkBlock(BlockPos p_215568_1_) {

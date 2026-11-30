@@ -8,6 +8,7 @@ public final class StarlightLightingTestSuite {
     public static void main(String[] args) {
         StarlightLightQueueTest.main(args);
         StarlightBlockLightPropagatorTest.main(args);
+        StarlightSkyLightPropagatorTest.main(args);
         System.out.println("Starlight lighting suite: all tests passed");
     }
 }

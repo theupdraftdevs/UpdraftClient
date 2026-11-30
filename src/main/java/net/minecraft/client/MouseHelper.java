@@ -246,12 +246,18 @@ public class MouseHelper {
 
          this.minecraft.getTutorial().onMouseMove(d2, d3);
          if (this.minecraft.player != null) {
-            this.minecraft.player.rotateTowards(d2, d3 * (double)i);
+            if (this.minecraft.gameSettings.modFreelook && this.minecraft.gameSettings.keyBindFreelook.isKeyDown() && this.minecraft.currentScreen == null) {
+               this.minecraft.gameRenderer.applyFreelook(d2, d3 * (double)i);
+            } else {
+               this.minecraft.gameRenderer.resetFreelook();
+               this.minecraft.player.rotateTowards(d2, d3 * (double)i);
+            }
          }
 
       } else {
          this.xVelocity = 0.0D;
          this.yVelocity = 0.0D;
+         this.minecraft.gameRenderer.resetFreelook();
       }
    }
 

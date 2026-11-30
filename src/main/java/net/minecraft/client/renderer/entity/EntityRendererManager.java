@@ -384,7 +384,11 @@ public class EntityRendererManager {
                throw new ReportedException(CrashReport.makeCrashReport(throwable2, "Post-rendering entity in world"));
             }
 
-            if (this.debugBoundingBox && !entityIn.isInvisible() && !p_188391_10_ && !Minecraft.getInstance().isReducedDebug()) {
+            Minecraft minecraft = Minecraft.getInstance();
+            boolean combatHitbox = minecraft.gameSettings.modCombatHitboxes && minecraft.player != null
+                  && entityIn instanceof LivingEntity && entityIn != minecraft.player
+                  && entityIn.getDistanceSq(minecraft.player) <= 1024.0D;
+            if ((this.debugBoundingBox || combatHitbox) && !entityIn.isInvisible() && !p_188391_10_ && !minecraft.isReducedDebug()) {
                try {
                   this.renderDebugBoundingBox(entityIn, x, y, z, yaw, partialTicks);
                } catch (Throwable throwable) {

@@ -12,7 +12,7 @@ import net.minecraft.world.chunk.NibbleArray;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-public final class SkyLightEngine extends LightEngine<SkyLightStorage.StorageMap, SkyLightStorage> {
+public class SkyLightEngine extends LightEngine<SkyLightStorage.StorageMap, SkyLightStorage> {
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final Direction[] CARDINALS = new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 

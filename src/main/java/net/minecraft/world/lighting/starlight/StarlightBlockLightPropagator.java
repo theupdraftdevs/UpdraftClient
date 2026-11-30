@@ -8,7 +8,7 @@ import java.util.Set;
  * Isolated Starlight-style block-light propagation kernel.
  *
  * Minecraft-specific chunk, block-state, voxel-shape, and storage rules are
- * supplied by Access. This prototype is not wired into the live game engine.
+ * supplied by Access. StarlightBlockLightEngine provides the live access.
  */
 public final class StarlightBlockLightPropagator {
     private final StarlightLightQueue queue = new StarlightLightQueue();
@@ -45,6 +45,23 @@ public final class StarlightBlockLightPropagator {
     }
 
     /**
+     * Re-propagates the light already present at a position. This is used when
+     * an opaque obstruction is removed without changing the position's light.
+     *
+     * @return number of queue entries processed
+     */
+    public int propagateFrom(Access access, long position) {
+        int light = access.getLight(position);
+        if (light <= 1) {
+            return 0;
+        }
+
+        queue.clear();
+        queue.enqueue(15 - light, position);
+        return drainIncreaseQueue(access);
+    }
+
+    /**
      * Removes or lowers a light source and repairs the affected light field.
      *
      * The first pass invalidates lower-level light that may have depended on
@@ -64,12 +81,13 @@ public final class StarlightBlockLightPropagator {
         queue.clear();
         Set<Long> visited = new HashSet<Long>();
         ArrayList<Long> emitters = new ArrayList<Long>();
+        ArrayList<Long> boundaries = new ArrayList<Long>();
         int newEmission = access.getEmission(sourcePosition);
         checkLight(newEmission);
 
         // Rebuild the previously lit connected component. This deliberately
-        // favors correctness in the prototype over the more complex selective
-        // invalidation used by the final optimized engine.
+        // favors correctness over the more complex selective invalidation
+        // used by the final optimized engine.
         visited.add(sourcePosition);
         access.setLight(sourcePosition, 0);
         if (newEmission > 0) {
@@ -84,8 +102,14 @@ public final class StarlightBlockLightPropagator {
 
             for (int direction = 0; direction < 6; ++direction) {
                 long neighbor = access.getNeighbor(position, direction);
-                if (!access.canPropagate(position, neighbor, direction)
-                        || visited.contains(neighbor)) {
+                if (!access.canPropagate(position, neighbor, direction)) {
+                    // Light outside the cleared component may need to refill it.
+                    if (access.getLight(neighbor) > 1) {
+                        boundaries.add(neighbor);
+                    }
+                    continue;
+                }
+                if (visited.contains(neighbor)) {
                     continue;
                 }
 
@@ -114,6 +138,16 @@ public final class StarlightBlockLightPropagator {
             if (emission > 0) {
                 access.setLight(emitter, emission);
                 queue.enqueue(15 - emission, emitter);
+            }
+        }
+
+        // Re-seed unaffected light touching the cleared component. Without
+        // this, a second invalidation can strand a brighter neighbour.
+        for (int i = 0; i < boundaries.size(); ++i) {
+            long boundary = boundaries.get(i);
+            int light = access.getLight(boundary);
+            if (light > 1) {
+                queue.enqueue(15 - light, boundary);
             }
         }
 

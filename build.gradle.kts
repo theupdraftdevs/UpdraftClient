@@ -70,6 +70,8 @@ val starlightQueueTest = sourceSets.create("starlightQueueTest") {
 		"net/minecraft/world/lighting/starlight/StarlightLightQueueTest.java",
 		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagator.java",
 		"net/minecraft/world/lighting/starlight/StarlightBlockLightPropagatorTest.java",
+		"net/minecraft/world/lighting/starlight/StarlightSkyLightPropagator.java",
+		"net/minecraft/world/lighting/starlight/StarlightSkyLightPropagatorTest.java",
 		"net/minecraft/world/lighting/starlight/StarlightLightingTestSuite.java"
 	)
 }

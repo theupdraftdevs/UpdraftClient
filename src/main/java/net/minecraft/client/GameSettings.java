@@ -141,9 +141,11 @@ public class GameSettings {
    public final KeyBinding[] keyBindsHotbar = new KeyBinding[]{new KeyBinding("key.hotbar.1", 49, "key.categories.inventory"), new KeyBinding("key.hotbar.2", 50, "key.categories.inventory"), new KeyBinding("key.hotbar.3", 51, "key.categories.inventory"), new KeyBinding("key.hotbar.4", 52, "key.categories.inventory"), new KeyBinding("key.hotbar.5", 53, "key.categories.inventory"), new KeyBinding("key.hotbar.6", 54, "key.categories.inventory"), new KeyBinding("key.hotbar.7", 55, "key.categories.inventory"), new KeyBinding("key.hotbar.8", 56, "key.categories.inventory"), new KeyBinding("key.hotbar.9", 57, "key.categories.inventory")};
    public final KeyBinding keyBindSaveToolbar = new KeyBinding("key.saveToolbarActivator", 67, "key.categories.creative");
    public final KeyBinding keyBindLoadToolbar = new KeyBinding("key.loadToolbarActivator", 88, "key.categories.creative");
+    public final KeyBinding keyBindFreelook = new KeyBinding("Freelook", KeyboardConstants.KEY_LMENU, "key.categories.misc");
+    public final KeyBinding keyBindWaypoint = new KeyBinding("Add Waypoint", KeyboardConstants.KEY_B, "key.categories.misc");
     public final KeyBinding keyBindZoom = new KeyBinding("Zoom", KeyboardConstants.KEY_C, "key.categories.misc");
     public final KeyBinding keyBindClose = new KeyBinding("key.close", 96, "key.categories.misc");
-    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindClose}, this.keyBindsHotbar);
+    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindFreelook, this.keyBindWaypoint, this.keyBindZoom, this.keyBindClose}, this.keyBindsHotbar);
    protected Minecraft mc;
    public final VFile2 optionsFile;
    public Difficulty difficulty = Difficulty.NORMAL;
@@ -179,6 +181,18 @@ public class GameSettings {
     public boolean showXYZ = true;
     public boolean hudWorld = false;
     public boolean hudStats = false;
+    public boolean modFullbright = false;
+    public boolean modNoDamageTint = false;
+    public boolean modNoDeathAnimation = false;
+    public boolean modArmorHud = false;
+    public boolean modTotemCounter = false;
+    public boolean modShieldStatus = false;
+    public boolean modCustomCrosshair = false;
+    public boolean modCombatHitboxes = false;
+    public boolean modFreelook = false;
+    public boolean modLowFire = false;
+    public boolean modLowShield = false;
+    public boolean modWaypoints = false;
     public boolean shaders = false;
     public boolean shadersAODisable = false;
     public EaglerDeferredConfig deferredShaderConf = new EaglerDeferredConfig();
@@ -335,6 +349,42 @@ public class GameSettings {
                 }
                 if ("hudStats".equals(s1)){
                     this.hudStats = "true".equals(s2);
+                }
+                if ("modFullbright".equals(s1)){
+                    this.modFullbright = "true".equals(s2);
+                }
+                if ("modNoDamageTint".equals(s1)){
+                    this.modNoDamageTint = "true".equals(s2);
+                }
+                if ("modNoDeathAnimation".equals(s1)){
+                    this.modNoDeathAnimation = "true".equals(s2);
+                }
+                if ("modArmorHud".equals(s1)){
+                    this.modArmorHud = "true".equals(s2);
+                }
+                if ("modTotemCounter".equals(s1)){
+                    this.modTotemCounter = "true".equals(s2);
+                }
+                if ("modShieldStatus".equals(s1)){
+                    this.modShieldStatus = "true".equals(s2);
+                }
+                if ("modCustomCrosshair".equals(s1)){
+                    this.modCustomCrosshair = "true".equals(s2);
+                }
+                if ("modCombatHitboxes".equals(s1)){
+                    this.modCombatHitboxes = "true".equals(s2);
+                }
+                if ("modFreelook".equals(s1)){
+                    this.modFreelook = "true".equals(s2);
+                }
+                if ("modLowFire".equals(s1)){
+                    this.modLowFire = "true".equals(s2);
+                }
+                if ("modLowShield".equals(s1)){
+                    this.modLowShield = "true".equals(s2);
+                }
+                if ("modWaypoints".equals(s1)){
+                    this.modWaypoints = "true".equals(s2);
                 }
 
                if ("enableFNAWSkins".equals(s1)) {
@@ -730,6 +780,18 @@ if ("maxFps".equals(s1)) {
           printwriter.println("showXYZ:" + AbstractOption.SHOW_XYZ.get(this));
           printwriter.println("hudWorld:" + this.hudWorld);
           printwriter.println("hudStats:" + this.hudStats);
+          printwriter.println("modFullbright:" + this.modFullbright);
+          printwriter.println("modNoDamageTint:" + this.modNoDamageTint);
+          printwriter.println("modNoDeathAnimation:" + this.modNoDeathAnimation);
+          printwriter.println("modArmorHud:" + this.modArmorHud);
+          printwriter.println("modTotemCounter:" + this.modTotemCounter);
+          printwriter.println("modShieldStatus:" + this.modShieldStatus);
+          printwriter.println("modCustomCrosshair:" + this.modCustomCrosshair);
+          printwriter.println("modCombatHitboxes:" + this.modCombatHitboxes);
+          printwriter.println("modFreelook:" + this.modFreelook);
+          printwriter.println("modLowFire:" + this.modLowFire);
+          printwriter.println("modLowShield:" + this.modLowShield);
+          printwriter.println("modWaypoints:" + this.modWaypoints);
           printwriter.println("enableFNAWSkins:" + this.enableFNAWSkins);
          printwriter.println("autoSuggestions:" + AbstractOption.AUTO_SUGGEST_COMMANDS.get(this));
          printwriter.println("chatColors:" + AbstractOption.CHAT_COLOR.get(this));

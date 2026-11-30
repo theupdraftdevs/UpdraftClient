@@ -213,7 +213,9 @@ public abstract class LivingRenderer<T extends LivingEntity, M extends EntityMod
       float f = entitylivingbaseIn.getBrightness();
       int i = this.getColorMultiplier(entitylivingbaseIn, f, partialTicks);
       boolean flag = (i >> 24 & 255) > 0;
-      boolean flag1 = entitylivingbaseIn.hurtTime > 0 || entitylivingbaseIn.deathTime > 0;
+      boolean hurtTint = entitylivingbaseIn.hurtTime > 0
+            && !Minecraft.getInstance().gameSettings.modNoDamageTint;
+      boolean flag1 = hurtTint || entitylivingbaseIn.deathTime > 0;
       if (!flag && !flag1) {
          return false;
       } else if (!flag && !combineTextures) {
@@ -279,7 +281,7 @@ public abstract class LivingRenderer<T extends LivingEntity, M extends EntityMod
          GlStateManager.rotatef(180.0F - rotationYaw, 0.0F, 1.0F, 0.0F);
       }
 
-      if (entityLiving.deathTime > 0) {
+      if (entityLiving.deathTime > 0 && !Minecraft.getInstance().gameSettings.modNoDeathAnimation) {
          float f = ((float)entityLiving.deathTime + partialTicks - 1.0F) / 20.0F * 1.6F;
          f = MathHelper.sqrt(f);
          if (f > 1.0F) {

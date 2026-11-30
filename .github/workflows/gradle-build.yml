@@ -7,6 +7,8 @@ on:
       - 'src/main/java/net/minecraft/world/lighting/**'
       - 'src/main/java/net/minecraft/world/lighting/starlight/**'
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
+      - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
+      - 'target_lwjgl_desktop/build.gradle.kts'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle/**'
@@ -15,6 +17,9 @@ on:
     paths:
       - 'src/main/java/net/minecraft/world/lighting/**'
       - 'src/main/java/net/minecraft/world/lighting/starlight/**'
+      - 'src/test/java/net/minecraft/world/lighting/starlight/**'
+      - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
+      - 'target_lwjgl_desktop/build.gradle.kts'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle/**'
@@ -46,6 +51,7 @@ jobs:
         run: >-
           ./gradlew
           :testStarlightLightQueue
+          :target_lwjgl_desktop:starlightParityTest
           :target_lwjgl_desktop:build
           :target_teavm_javascript:build
           :target_teavm_wasm_gc:build

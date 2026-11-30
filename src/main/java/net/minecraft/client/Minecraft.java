@@ -98,7 +98,10 @@ import net.minecraft.util.math.*;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.registry.Bootstrap;
 import net.minecraft.util.registry.Registry;
+import net.minecraft.client.waypoint.Waypoint;
+import net.minecraft.client.waypoint.WaypointManager;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.KeybindTextComponent;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.TranslationTextComponent;
@@ -185,6 +188,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
     public RayTraceResult objectMouseOver;
     public GameSettings gameSettings;
     private CreativeSettings creativeSettings;
+    private WaypointManager waypointManager;
     public MouseHelper mouseHelper;
     public KeyboardListener keyboardListener;
     public boolean inGameHasFocus;
@@ -354,6 +358,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
         this.gameSettings = new GameSettings(this, this.gameDir);
         this.session = new Session(EaglerProfile.username, "1", "-", "legacy");
         this.creativeSettings = new CreativeSettings(this.gameDir, this.dataFixer);
+        this.waypointManager = new WaypointManager(this.gameDir);
         this.startTimerHackThread();
         LOGGER.info("LWJGL Version: {}", (Object) GLX.getLWJGLVersion());
         ScreenSize screensize = this.displayInfo;
@@ -1448,6 +1453,15 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
             this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
         }
 
+        while (this.gameSettings.keyBindWaypoint.isPressed()) {
+            if (this.player != null && this.world != null) {
+                int dimension = this.player.world.dimension.getType().getId();
+                String name = "WP" + (this.waypointManager.getWaypoints(dimension).size() + 1);
+                Waypoint waypoint = this.waypointManager.add(name, MathHelper.floor(this.player.posX), MathHelper.floor(this.player.posY), MathHelper.floor(this.player.posZ), dimension);
+                this.ingameGUI.getChatGUI().printChatMessage(new StringTextComponent("Added " + waypoint.name + " at " + waypoint.x + ", " + waypoint.y + ", " + waypoint.z));
+            }
+        }
+
         for (int i = 0; i < 9; ++i) {
             boolean flag = this.gameSettings.keyBindSaveToolbar.isKeyDown();
             boolean flag1 = this.gameSettings.keyBindLoadToolbar.isKeyDown();
@@ -2167,6 +2181,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
 
     public boolean isGameFocused() {
         return this.isWindowFocused;
+    }
+
+    public WaypointManager getWaypointManager() {
+        return this.waypointManager;
     }
 
     public CreativeSettings getCreativeSettings() {

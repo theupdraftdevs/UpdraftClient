@@ -1,6 +1,7 @@
 package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -32,7 +33,7 @@ public class EnderDragonRenderer extends MobRenderer<EnderDragonEntity, EnderDra
         GlStateManager.rotatef(-f, 0.0F, 1.0F, 0.0F);
         GlStateManager.rotatef(f1 * 10.0F, 1.0F, 0.0F, 0.0F);
         GlStateManager.translatef(0.0F, 0.0F, 1.0F);
-        if (entityLiving.deathTime > 0) {
+        if (entityLiving.deathTime > 0 && !Minecraft.getInstance().gameSettings.modNoDeathAnimation) {
             float f2 = ((float) entityLiving.deathTime + partialTicks - 1.0F) / 20.0F * 1.6F;
             f2 = MathHelper.sqrt(f2);
             if (f2 > 1.0F) {
@@ -58,7 +59,7 @@ public class EnderDragonRenderer extends MobRenderer<EnderDragonEntity, EnderDra
 
         this.bindEntityTexture(entitylivingbaseIn);
         this.entityModel.render(entitylivingbaseIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
-        if (entitylivingbaseIn.hurtTime > 0) {
+        if (entitylivingbaseIn.hurtTime > 0 && !Minecraft.getInstance().gameSettings.modNoDamageTint) {
             GlStateManager.depthFunc(514);
             GlStateManager.disableTexture();
             GlStateManager.enableBlend();

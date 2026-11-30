@@ -10,21 +10,26 @@ import net.minecraft.world.lighting.starlight.StarlightLightQueue;
  * The primitive position map is authoritative: its value stores the target
  * level and queue bucket. Rescheduled and cancelled entries remain in the
  * queue as stale entries and are discarded when polled. This avoids removing
- * positions from sixteen separate hash-set buckets.
+ * positions from separate hash-set buckets.
  */
 public abstract class LevelBasedGraph {
     private final int levelCount;
+    private final int levelBits;
+    private final int levelMask;
     private final StarlightLightQueue updates;
     private final Long2IntOpenHashMap propagationLevels;
     private volatile boolean needsUpdate;
 
     protected LevelBasedGraph(int levelCount, final int expectedQueueSize, final int expectedPositionCount) {
-        if (levelCount <= 0 || levelCount > StarlightLightQueue.LEVEL_COUNT) {
-            throw new IllegalArgumentException("Level count must be between 1 and 16.");
+        if (levelCount <= 0) {
+            throw new IllegalArgumentException("Level count must be positive.");
         }
 
         this.levelCount = levelCount;
-        this.updates = new StarlightLightQueue(Math.max(1, (expectedQueueSize + levelCount - 1) / levelCount));
+        this.levelBits = 32 - Integer.numberOfLeadingZeros(levelCount - 1);
+        this.levelMask = (1 << this.levelBits) - 1;
+        this.updates = new StarlightLightQueue(levelCount,
+                Math.max(1, (expectedQueueSize + levelCount - 1) / levelCount));
         this.propagationLevels = new Long2IntOpenHashMap(expectedPositionCount, 0.5F) {
             protected void rehash(int newSize) {
                 if (newSize > expectedPositionCount) {
@@ -42,7 +47,7 @@ public abstract class LevelBasedGraph {
     protected void cancelUpdate(long positionIn) {
         int encoded = this.propagationLevels.get(positionIn);
         if (encoded != -1) {
-            int targetLevel = encoded >>> 4;
+            int targetLevel = encoded >>> this.levelBits;
             int currentLevel = this.getLevel(positionIn);
             this.removeToUpdate(positionIn, this.minLevel(currentLevel, targetLevel), this.levelCount, true);
             this.refreshPendingState();
@@ -58,7 +63,7 @@ public abstract class LevelBasedGraph {
     }
 
     private void addToUpdate(long position, int targetLevel, int queueLevel) {
-        int encoded = (targetLevel << 4) | queueLevel;
+        int encoded = (targetLevel << this.levelBits) | queueLevel;
         this.propagationLevels.put(position, encoded);
         this.updates.enqueue(queueLevel, position);
     }
@@ -69,7 +74,7 @@ public abstract class LevelBasedGraph {
 
     protected void scheduleUpdate(long fromPos, long toPos, int newLevel, boolean isDecreasing) {
         int encoded = this.propagationLevels.get(toPos);
-        int pendingLevel = encoded == -1 ? 255 : encoded >>> 4;
+        int pendingLevel = encoded == -1 ? -1 : encoded >>> this.levelBits;
         this.propagateLevel(fromPos, toPos, newLevel, this.getLevel(toPos), pendingLevel, isDecreasing);
         this.refreshPendingState();
     }
@@ -84,7 +89,7 @@ public abstract class LevelBasedGraph {
         previousLevel = MathHelper.clamp(previousLevel, 0, this.levelCount - 1);
 
         boolean hasPendingUpdate;
-        if (pendingLevel == 255) {
+        if (pendingLevel < 0) {
             hasPendingUpdate = false;
             pendingLevel = previousLevel;
         } else {
@@ -112,7 +117,7 @@ public abstract class LevelBasedGraph {
 
     protected final void propagateLevel(long fromPos, long toPos, int sourceLevel, boolean isDecreasing) {
         int encoded = this.propagationLevels.get(toPos);
-        int pendingLevel = encoded == -1 ? 255 : encoded >>> 4;
+        int pendingLevel = encoded == -1 ? -1 : encoded >>> this.levelBits;
         int edgeLevel = MathHelper.clamp(this.getEdgeLevel(fromPos, toPos, sourceLevel), 0, this.levelCount - 1);
 
         if (isDecreasing) {
@@ -120,7 +125,7 @@ public abstract class LevelBasedGraph {
         } else {
             int comparisonLevel;
             boolean hadPendingUpdate;
-            if (pendingLevel == 255) {
+            if (pendingLevel < 0) {
                 hadPendingUpdate = false;
                 comparisonLevel = MathHelper.clamp(this.getLevel(toPos), 0, this.levelCount - 1);
             } else {
@@ -150,12 +155,12 @@ public abstract class LevelBasedGraph {
             --toUpdateCount;
 
             // A later schedule/cancel may have superseded this queue entry.
-            if (encoded == -1 || (encoded & 15) != queueLevel) {
+            if (encoded == -1 || (encoded & this.levelMask) != queueLevel) {
                 continue;
             }
 
             int currentLevel = MathHelper.clamp(this.getLevel(position), 0, this.levelCount - 1);
-            int targetLevel = encoded >>> 4;
+            int targetLevel = encoded >>> this.levelBits;
             this.propagationLevels.remove(position);
 
             if (targetLevel < currentLevel) {

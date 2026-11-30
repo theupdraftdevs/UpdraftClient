@@ -130,6 +130,8 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
    private boolean useShader;
    private int frameCount;
    private final ActiveRenderInfo activeRender = new ActiveRenderInfo();
+   private float freelookYaw;
+   private float freelookPitch;
    private float eagPartialTicks = 0.0f;
    private boolean eaglerShadersInitialized = false;
    private int shadowFrameIndex = 0;
@@ -723,6 +725,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
       this.mc.getProfiler().endStartSection("camera");
       this.setupCameraTransform(partialTicks);
       ActiveRenderInfo activerenderinfo = this.activeRender;
+      activerenderinfo.setRotationOffsets(this.freelookYaw, this.freelookPitch);
       activerenderinfo.update(this.mc.world, (Entity)(this.mc.getRenderViewEntity() == null ? this.mc.player : this.mc.getRenderViewEntity()), this.mc.gameSettings.thirdPersonView > 0, this.mc.gameSettings.thirdPersonView == 2, partialTicks);
       worldrenderer.func_224745_a(activerenderinfo);
       this.mc.getProfiler().endStartSection("clear");
@@ -1185,6 +1188,16 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
       return this.farPlaneDistance;
    }
 
+   public void applyFreelook(double yawDelta, double pitchDelta) {
+      this.freelookYaw += (float)(yawDelta * 0.15D);
+      this.freelookPitch = MathHelper.clamp(this.freelookPitch + (float)(pitchDelta * 0.15D), -90.0F, 90.0F);
+   }
+
+   public void resetFreelook() {
+      this.freelookYaw = 0.0F;
+      this.freelookPitch = 0.0F;
+   }
+
    public ActiveRenderInfo getActiveRenderInfo() {
       return this.activeRender;
    }
@@ -1242,6 +1255,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
       GlStateManager.viewport(0, 0, this.mc.mainWindow.getFramebufferWidth(), this.mc.mainWindow.getFramebufferHeight());
       this.setupCameraTransform(partialTicks);
       ActiveRenderInfo activerenderinfo = this.activeRender;
+      activerenderinfo.setRotationOffsets(this.freelookYaw, this.freelookPitch);
       activerenderinfo.update(this.mc.world, this.mc.getRenderViewEntity() == null ? this.mc.player : this.mc.getRenderViewEntity(), this.mc.gameSettings.thirdPersonView > 0, this.mc.gameSettings.thirdPersonView == 2, partialTicks);
       EaglerDeferredPipeline.instance.loadViewMatrix();
       ICamera icamera = this.cachedFrustum;

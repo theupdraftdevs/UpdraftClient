@@ -16,6 +16,7 @@ public final class StarlightBlockLightPropagatorTest {
         testOpaqueWall();
         testAttenuatingBlock();
         testDoesNotLowerExistingLight();
+        testRepropagateExistingLight();
         testInvalidSourceLevel();
         testSourceRemoval();
         testAlternateSourceRestoration();
@@ -55,6 +56,16 @@ public final class StarlightBlockLightPropagatorTest {
         grid.setLight(grid.pos(5, 4, 4), 12);
         new StarlightBlockLightPropagator().propagateIncrease(grid, grid.pos(4, 4, 4), 10);
         assertEquals(12, grid.getLight(grid.pos(5, 4, 4)), "existing brighter light");
+    }
+
+    private static void testRepropagateExistingLight() {
+        Grid grid = new Grid();
+        long position = grid.pos(4, 4, 4);
+        grid.setLight(position, 10);
+
+        int processed = new StarlightBlockLightPropagator().propagateFrom(grid, position);
+        assertEquals(9, grid.getLight(grid.pos(5, 4, 4)), "existing light should flow outward");
+        assertTrue(processed > 0, "existing light should be processed");
     }
 
     private static void testSourceRemoval() {
