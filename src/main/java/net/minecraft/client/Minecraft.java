@@ -1436,6 +1436,11 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
     }
 
     private void processKeyBinds() {
+        while (this.gameSettings.keyBindModMenu.isPressed()) {
+            if (this.currentScreen == null && this.player != null) {
+                this.displayGuiScreen(new ModsScreen(null, this.gameSettings));
+            }
+        }
         for (; this.gameSettings.keyBindTogglePerspective.isPressed(); this.worldRenderer.setDisplayListEntitiesDirty()) {
             ++this.gameSettings.thirdPersonView;
             if (this.gameSettings.thirdPersonView > 2) {
