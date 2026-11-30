@@ -385,7 +385,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
          if (!ifluidstate.isEmpty()) {
             d0 = d0 * 60.0D / 70.0D;
          }
-         if (this.mc.gameSettings.keyBindZoom.isKeyDown()) {
+         if (this.mc.gameSettings.modZoom && this.mc.gameSettings.keyBindZoom.isKeyDown()) {
             this.zoomProgress += (this.zoomTarget - this.zoomProgress) * 0.1D * (double)p_215311_2_;
          } else {
             this.zoomProgress += (1.0D - this.zoomProgress) * 0.1D * (double)p_215311_2_;
