@@ -1459,7 +1459,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
         }
 
         while (this.gameSettings.keyBindWaypoint.isPressed()) {
-            if (this.player != null && this.world != null) {
+            if (this.gameSettings.modWaypoints && this.player != null && this.world != null) {
                 int dimension = this.player.world.dimension.getType().getId();
                 int x = MathHelper.floor(this.player.posX);
                 int y = MathHelper.floor(this.player.posY);
