@@ -35,6 +35,7 @@ public class ModsScreen extends Screen {
     private final GameSettings settings;
     private String selectedCategory = ALL;
     private int page;
+    private int visiblePageCount = 1;
     private final List<Module> visibleModules = new ArrayList<Module>();
 
     public ModsScreen(Screen lastScreen, GameSettings settings) {
@@ -73,6 +74,7 @@ public class ModsScreen extends Screen {
         }
 
         int pageCount = Math.max(1, (filtered.size() + MODULES_PER_PAGE - 1) / MODULES_PER_PAGE);
+        this.visiblePageCount = pageCount;
         this.page = Math.max(0, Math.min(this.page, pageCount - 1));
         int start = this.page * MODULES_PER_PAGE;
         int end = Math.min(start + MODULES_PER_PAGE, filtered.size());
@@ -104,9 +106,6 @@ public class ModsScreen extends Screen {
                 this.init();
             }
         })).active = this.page > 0;
-
-        this.addButton(new Button(mainX + 86, this.height - 34, 72, 20,
-                (this.page + 1) + " / " + pageCount, button -> { }));
 
         this.addButton(new Button(mainX + 164, this.height - 34, 72, 20, "Next", button -> {
             if (this.page + 1 < pageCount) {
@@ -192,6 +191,7 @@ public class ModsScreen extends Screen {
         this.font.drawStringWithShadow("MODS  /  SETTINGS", sidebarX, 40, 0xFF8EA5BA);
         this.font.drawStringWithShadow(this.selectedCategory.toUpperCase(), mainX + 8, 72, 0xFF70D6C4);
         this.font.drawStringWithShadow("Toggle a module to enable or disable it", mainX + 8, 82, 0xFF8EA5BA);
+        this.font.drawStringWithShadow("PAGE " + (this.page + 1) + " / " + this.visiblePageCount, mainX + 92, this.height - 28, 0xFF8EA5BA);
 
         for (int i = 0; i < this.visibleModules.size(); ++i) {
             Module module = this.visibleModules.get(i);
