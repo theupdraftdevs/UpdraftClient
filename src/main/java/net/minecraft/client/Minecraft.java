@@ -1461,8 +1461,21 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
         while (this.gameSettings.keyBindWaypoint.isPressed()) {
             if (this.player != null && this.world != null) {
                 int dimension = this.player.world.dimension.getType().getId();
+                int x = MathHelper.floor(this.player.posX);
+                int y = MathHelper.floor(this.player.posY);
+                int z = MathHelper.floor(this.player.posZ);
                 String name = "WP" + (this.waypointManager.getWaypoints(dimension).size() + 1);
-                Waypoint waypoint = this.waypointManager.add(name, MathHelper.floor(this.player.posX), MathHelper.floor(this.player.posY), MathHelper.floor(this.player.posZ), dimension);
+
+                if (this.objectMouseOver != null && this.objectMouseOver.getType() == RayTraceResult.Type.BLOCK) {
+                    BlockPos target = ((BlockRayTraceResult)this.objectMouseOver).getPos();
+                    x = target.getX();
+                    y = target.getY();
+                    z = target.getZ();
+                    String blockName = Registry.BLOCK.getKey(this.world.getBlockState(target).getBlock()).toString();
+                    name = blockName + " #" + (this.waypointManager.getWaypoints(dimension).size() + 1);
+                }
+
+                Waypoint waypoint = this.waypointManager.add(name, x, y, z, dimension);
                 this.ingameGUI.getChatGUI().printChatMessage(new StringTextComponent("Added " + waypoint.name + " at " + waypoint.x + ", " + waypoint.y + ", " + waypoint.z));
             }
         }
