@@ -6,6 +6,7 @@ import com.google.common.collect.Maps;
 import com.mojang.datafixers.Dynamic;
 import net.lax1dude.eaglercraft.EaglercraftUUID;
 import net.lax1dude.eaglercraft.Random;
+import net.lax1dude.eaglercraft.internal.ModRuntimeHooks;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.block.*;
 import net.minecraft.command.arguments.EntityAnchorArgument;
@@ -1658,6 +1659,10 @@ public abstract class LivingEntity extends Entity {
     }
 
     protected void jump() {
+        if (!ModRuntimeHooks.allow("living_entity.jump")) {
+            return;
+        }
+
         float f;
         if (this.isPotionActive(Effects.JUMP_BOOST)) {
             f = this.getJumpUpwardsMotion() + 0.1F * (float) (this.getActivePotionEffect(Effects.JUMP_BOOST).getAmplifier() + 1);
