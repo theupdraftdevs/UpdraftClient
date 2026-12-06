@@ -404,6 +404,21 @@ public final class ModRuntimeHooks {
             "        addText(info, \"up-name\", (mod.name || mod.id) + \"  ·  \" + mod.version);" +
             "        addText(info, \"up-meta\", mod.id + (mod.authors && mod.authors.length ? \"  ·  \" + mod.authors.map(function(author) { return typeof author === \"string\" ? author : author.name; }).join(\", \") : \"\"));" +
             "        addText(info, \"up-state\", \"STORED LOCALLY  ·  NOT LOADED\");" +
+            "        var inspect = doc.createElement(\"button\");" +
+            "        inspect.type = \"button\";" +
+            "        inspect.textContent = \"Inspect classes\";" +
+            "        inspect.addEventListener(\"click\", function() {" +
+            "          inspect.disabled = true; inspect.textContent = \"Inspecting…\";" +
+            "          runtime.getJar(mod.id).then(function(bytes) {" +
+            "            if (!bytes) throw new Error(\"Stored JAR data is missing\");" +
+            "            return runtime.inspectJar(bytes);" +
+            "          }).then(function(classes) {" +
+            "            var details = doc.createElement(\"div\"); details.className = \"up-meta\";" +
+            "            details.textContent = classes.length + \" class file(s): \" + classes.slice(0, 8).map(function(item) { return item.name + \" (\" + item.methods.length + \" methods)\"; }).join(\" · \") + (classes.length > 8 ? \" · …\" : \"\");" +
+            "            info.appendChild(details); inspect.textContent = \"Inspected\";" +
+            "            status.textContent = \"Parsed class-file structures only. No mod code was executed.\";" +
+            "          }).catch(function(error) { status.textContent = error.message; inspect.textContent = \"Retry inspect\"; inspect.disabled = false; });" +
+            "        });" +
             "        var remove = doc.createElement(\"button\");" +
             "        remove.type = \"button\";" +
             "        remove.textContent = \"Remove\";" +
@@ -419,8 +434,10 @@ public final class ModRuntimeHooks {
             "            });" +
             "          }" +
             "        });" +
+            "        var controls = doc.createElement(\"div\"); controls.style.display = \"flex\"; controls.style.gap = \"7px\";" +
+            "        controls.appendChild(inspect); controls.appendChild(remove);" +
             "        card.appendChild(info);" +
-            "        card.appendChild(remove);" +
+            "        card.appendChild(controls);" +
             "        list.appendChild(card);" +
             "      });" +
             "    }).catch(function(error) { addText(list, \"up-empty\", error.message); });" +
