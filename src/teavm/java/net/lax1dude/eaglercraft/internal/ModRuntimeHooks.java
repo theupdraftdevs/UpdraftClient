@@ -27,6 +27,15 @@ public final class ModRuntimeHooks {
         return dispatch0(eventName);
     }
 
+    /**
+     * Dispatches the jump event with a read-only snapshot of the entity state.
+     * The snapshot avoids exposing TeaVM's internal Java object representation.
+     */
+    public static boolean allowLivingEntityJump(int entityId, double x, double y, double z, float yaw, boolean sprinting) {
+        ensureRuntime0();
+        return dispatchLivingEntityJump0(entityId, x, y, z, yaw, sprinting);
+    }
+
     @JSBody(params = {}, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
             "if (root.updraftModRuntime) return;" +
@@ -60,13 +69,13 @@ public final class ModRuntimeHooks {
             "  var list = listeners[name];" +
             "  return list ? list.length : 0;" +
             "};" +
-            "runtime.dispatch = function(name) {" +
+            "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
             "  var snapshot = list.slice();" +
             "  for (var i = 0; i < snapshot.length; ++i) {" +
             "    try {" +
-            "      if (snapshot[i]() === false) return false;" +
+            "      if (snapshot[i](context) === false) return false;" +
             "    } catch (error) {" +
             "      if (typeof console !== 'undefined' && console.error) {" +
             "        console.error('[Updraft Mod Runtime] Hook listener failed:', name, error);" +
@@ -84,4 +93,16 @@ public final class ModRuntimeHooks {
             "return root.updraftModRuntime.dispatch(eventName);"
     )
     private static native boolean dispatch0(String eventName);
+
+    @JSBody(params = { "entityId", "x", "y", "z", "yaw", "sprinting" }, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "var context = Object.freeze({" +
+            "  entityId: entityId," +
+            "  position: Object.freeze({ x: x, y: y, z: z })," +
+            "  yaw: yaw," +
+            "  sprinting: sprinting" +
+            "});" +
+            "return root.updraftModRuntime.dispatch('living_entity.jump', context);"
+    )
+    private static native boolean dispatchLivingEntityJump0(int entityId, double x, double y, double z, float yaw, boolean sprinting);
 }
