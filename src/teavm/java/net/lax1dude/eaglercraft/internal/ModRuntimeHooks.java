@@ -537,7 +537,7 @@ public final class ModRuntimeHooks {
             "  var interfaces = [];" +
             "  for (var j = 0; j < interfaceCount; ++j) interfaces.push(className(u2()));" +
             "  function readAnnotationValue() {" +
-            "    var tag = String.fromCharCode(u1());"
+            "    var tag = String.fromCharCode(u1());" +
             "    if (tag === \"B\" || tag === \"C\" || tag === \"D\" || tag === \"F\" || tag === \"I\" || tag === \"J\" || tag === \"S\" || tag === \"Z\" || tag === \"s\" || tag === \"c\") return { tag: tag, constantIndex: u2() };" +
             "    if (tag === \"e\") return { tag: tag, typeName: utf(u2()), constantName: utf(u2()) };" +
             "    if (tag === \"@\") return { tag: tag, annotation: readAnnotation() };" +
