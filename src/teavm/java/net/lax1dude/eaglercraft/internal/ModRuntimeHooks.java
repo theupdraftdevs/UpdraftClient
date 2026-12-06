@@ -414,7 +414,9 @@ public final class ModRuntimeHooks {
             "            return runtime.inspectJar(bytes);" +
             "          }).then(function(classes) {" +
             "            var details = doc.createElement(\"div\"); details.className = \"up-meta\";" +
-            "            details.textContent = classes.length + \" class file(s): \" + classes.slice(0, 8).map(function(item) { return item.name + \" (\" + item.methods.length + \" methods)\"; }).join(\" · \") + (classes.length > 8 ? \" · …\" : \"\");" +
+            "            var mixinAnnotations = 0;" +
+            "            classes.forEach(function(item) { item.methods.forEach(function(method) { mixinAnnotations += method.annotations.filter(function(annotation) { return /\\/(Mixin|Inject|Redirect|ModifyArg|ModifyArgs|ModifyVariable|ModifyConstant|Overwrite);$/.test(annotation); }).length; }); });" +
+            "            details.textContent = classes.length + \" class file(s), \" + mixinAnnotations + \" Mixin annotation(s): \" + classes.slice(0, 8).map(function(item) { return item.name + \" (\" + item.methods.length + \" methods)\"; }).join(\" · \") + (classes.length > 8 ? \" · …\" : \"\");" +
             "            info.appendChild(details); inspect.textContent = \"Inspected\";" +
             "            status.textContent = \"Parsed class-file structures only. No mod code was executed.\";" +
             "          }).catch(function(error) { status.textContent = error.message; inspect.textContent = \"Retry inspect\"; inspect.disabled = false; });" +
