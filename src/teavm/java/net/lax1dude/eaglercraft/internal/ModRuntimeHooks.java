@@ -241,6 +241,213 @@ public final class ModRuntimeHooks {
             "    });" +
             "  });" +
             "};" +
+            "function openModDatabase() {" +
+            "  return new Promise(function(resolve, reject) {" +
+            "    if (!root.indexedDB) { reject(new Error(\"This browser does not support persistent mod storage\")); return; }" +
+            "    var request = root.indexedDB.open(\"updraft-client-mods\", 1);" +
+            "    request.onupgradeneeded = function() {" +
+            "      var db = request.result;" +
+            "      if (!db.objectStoreNames.contains(\"mods\")) db.createObjectStore(\"mods\", { keyPath: \"id\" });" +
+            "    };" +
+            "    request.onsuccess = function() { resolve(request.result); };" +
+            "    request.onerror = function() { reject(request.error || new Error(\"Could not open mod storage\")); };" +
+            "  });" +
+            "}" +
+            "runtime.installJar = function(file) {" +
+            "  if (!file || typeof file.arrayBuffer !== \"function\") return Promise.reject(new TypeError(\"Choose a JAR file\"));" +
+            "  if (file.size > 67108864) return Promise.reject(new Error(\"JAR exceeds the 64 MiB limit\"));" +
+            "  return file.arrayBuffer().then(function(bytes) {" +
+            "    return runtime.parseJar(bytes).then(function(metadata) {" +
+            "      return openModDatabase().then(function(db) {" +
+            "        return new Promise(function(resolve, reject) {" +
+            "          var tx = db.transaction(\"mods\", \"readwrite\");" +
+            "          tx.objectStore(\"mods\").add({" +
+            "            id: metadata.id, metadata: metadata, bytes: bytes," +
+            "            fileName: file.name || metadata.id + \".jar\", installedAt: Date.now()" +
+            "          });" +
+            "          tx.oncomplete = function() { db.close(); resolve(metadata); };" +
+            "          tx.onerror = function() { db.close(); reject(tx.error || new Error(\"Could not install mod\")); };" +
+            "          tx.onabort = function() { db.close(); reject(tx.error || new Error(\"Mod installation was cancelled\")); };" +
+            "        });" +
+            "      });" +
+            "    });" +
+            "  });" +
+            "};" +
+            "runtime.listMods = function() {" +
+            "  return openModDatabase().then(function(db) {" +
+            "    return new Promise(function(resolve, reject) {" +
+            "      var tx = db.transaction(\"mods\", \"readonly\");" +
+            "      var request = tx.objectStore(\"mods\").getAll();" +
+            "      request.onsuccess = function() {" +
+            "        var records = request.result || [];" +
+            "        records.sort(function(a, b) { return String(a.metadata.name).localeCompare(String(b.metadata.name)); });" +
+            "        resolve(records.map(function(record) { return record.metadata; }));" +
+            "      };" +
+            "      request.onerror = function() { reject(request.error || new Error(\"Could not read installed mods\")); };" +
+            "      tx.oncomplete = function() { db.close(); };" +
+            "      tx.onerror = function() { db.close(); reject(tx.error || new Error(\"Could not read installed mods\")); };" +
+            "    });" +
+            "  });" +
+            "};" +
+            "runtime.removeMod = function(id) {" +
+            "  return openModDatabase().then(function(db) {" +
+            "    return new Promise(function(resolve, reject) {" +
+            "      var tx = db.transaction(\"mods\", \"readwrite\");" +
+            "      tx.objectStore(\"mods\").delete(id);" +
+            "      tx.oncomplete = function() { db.close(); resolve(true); };" +
+            "      tx.onerror = function() { db.close(); reject(tx.error || new Error(\"Could not remove mod\")); };" +
+            "      tx.onabort = function() { db.close(); reject(tx.error || new Error(\"Could not remove mod\")); };" +
+            "    });" +
+            "  });" +
+            "};" +
+            "runtime.getJar = function(id) {" +
+            "  return openModDatabase().then(function(db) {" +
+            "    return new Promise(function(resolve, reject) {" +
+            "      var tx = db.transaction(\"mods\", \"readonly\");" +
+            "      var request = tx.objectStore(\"mods\").get(id);" +
+            "      request.onsuccess = function() { resolve(request.result ? request.result.bytes : null); };" +
+            "      request.onerror = function() { reject(request.error || new Error(\"Could not read stored JAR\")); };" +
+            "      tx.oncomplete = function() { db.close(); };" +
+            "      tx.onerror = function() { db.close(); reject(tx.error || new Error(\"Could not read stored JAR\")); };" +
+            "    });" +
+            "  });" +
+            "};" +
+            "runtime.openModMenu = function() {" +
+            "  var doc = root.document;" +
+            "  if (!doc || !doc.body) throw new Error(\"The browser mod menu requires a document\");" +
+            "  if (doc.getElementById(\"updraft-mod-menu-overlay\")) return;" +
+            "  var style = doc.createElement(\"style\");" +
+            "  style.id = \"updraft-mod-menu-style\";" +
+            "  style.textContent = \"#updraft-mod-menu-overlay{position:fixed;inset:0;z-index:2147483000;background:rgba(4,9,15,.86);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;font-family:Arial,sans-serif;color:#e8f1f5}#updraft-mod-menu{width:min(760px,96vw);max-height:88vh;overflow:auto;background:#101923;border:1px solid #315064;border-radius:12px;box-shadow:0 20px 70px #000b;padding:22px;box-sizing:border-box}#updraft-mod-menu .up-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #293d4b;padding-bottom:14px}#updraft-mod-menu h2{margin:0;color:#8ce6d2;font-size:22px;letter-spacing:1px}#updraft-mod-menu .up-sub{color:#9aafbd;font-size:13px;margin-top:5px}#updraft-mod-menu button{border:1px solid #426174;background:#1b2b38;color:#e8f1f5;border-radius:6px;padding:9px 13px;cursor:pointer;font-weight:600}#updraft-mod-menu button:hover{background:#284355;border-color:#70d6c4}#updraft-mod-menu button:disabled{opacity:.5;cursor:wait}#updraft-mod-menu .up-primary{background:#176b65;border-color:#36a99a}#updraft-mod-menu .up-list{display:flex;flex-direction:column;gap:9px;margin:18px 0}#updraft-mod-menu .up-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;background:#172430;border:1px solid #293d4b;border-radius:8px}#updraft-mod-menu .up-name{font-weight:700;font-size:15px;color:#f3f7f9}#updraft-mod-menu .up-meta{font-size:12px;color:#91a8b7;margin-top:4px;overflow-wrap:anywhere}#updraft-mod-menu .up-state{font-size:11px;color:#e0b36b;margin-top:5px}#updraft-mod-menu .up-empty{padding:35px 12px;text-align:center;color:#9aafbd;border:1px dashed #365064;border-radius:8px}#updraft-mod-menu .up-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #293d4b;padding-top:14px}#updraft-mod-menu .up-status{font-size:12px;color:#9aafbd;overflow-wrap:anywhere}#updraft-mod-menu .up-close{font-size:20px;padding:4px 10px}\";" +
+            "  doc.head.appendChild(style);" +
+            "  var overlay = doc.createElement(\"div\");" +
+            "  overlay.id = \"updraft-mod-menu-overlay\";" +
+            "  var panel = doc.createElement(\"section\");" +
+            "  panel.id = \"updraft-mod-menu\";" +
+            "  panel.setAttribute(\"role\", \"dialog\");" +
+            "  panel.setAttribute(\"aria-modal\", \"true\");" +
+            "  panel.setAttribute(\"aria-label\", \"Updraft mod manager\");" +
+            "  var header = doc.createElement(\"div\");" +
+            "  header.className = \"up-header\";" +
+            "  var heading = doc.createElement(\"div\");" +
+            "  var title = doc.createElement(\"h2\");" +
+            "  title.textContent = \"UPDRAFT MODS\";" +
+            "  var subtitle = doc.createElement(\"div\");" +
+            "  subtitle.className = \"up-sub\";" +
+            "  subtitle.textContent = \"Your installed browser mods\";" +
+            "  heading.appendChild(title);" +
+            "  heading.appendChild(subtitle);" +
+            "  var close = doc.createElement(\"button\");" +
+            "  close.className = \"up-close\";" +
+            "  close.type = \"button\";" +
+            "  close.textContent = \"×\";" +
+            "  close.setAttribute(\"aria-label\", \"Close mod manager\");" +
+            "  header.appendChild(heading);" +
+            "  header.appendChild(close);" +
+            "  panel.appendChild(header);" +
+            "  var list = doc.createElement(\"div\");" +
+            "  list.className = \"up-list\";" +
+            "  panel.appendChild(list);" +
+            "  var footer = doc.createElement(\"div\");" +
+            "  footer.className = \"up-footer\";" +
+            "  var status = doc.createElement(\"div\");" +
+            "  status.className = \"up-status\";" +
+            "  status.textContent = \"Mods are stored in this browser. Loading mod code is not supported yet.\";" +
+            "  var actions = doc.createElement(\"div\");" +
+            "  var upload = doc.createElement(\"button\");" +
+            "  upload.className = \"up-primary\";" +
+            "  upload.type = \"button\";" +
+            "  upload.textContent = \"Install JAR\";" +
+            "  var done = doc.createElement(\"button\");" +
+            "  done.type = \"button\";" +
+            "  done.textContent = \"Close\";" +
+            "  actions.appendChild(upload);" +
+            "  actions.appendChild(done);" +
+            "  footer.appendChild(status);" +
+            "  footer.appendChild(actions);" +
+            "  panel.appendChild(footer);" +
+            "  var input = doc.createElement(\"input\");" +
+            "  input.type = \"file\";" +
+            "  input.accept = \".jar,application/java-archive\";" +
+            "  input.multiple = true;" +
+            "  input.style.display = \"none\";" +
+            "  panel.appendChild(input);" +
+            "  overlay.appendChild(panel);" +
+            "  doc.body.appendChild(overlay);" +
+            "  function closeMenu() {" +
+            "    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);" +
+            "    if (style.parentNode) style.parentNode.removeChild(style);" +
+            "  }" +
+            "  close.addEventListener(\"click\", closeMenu);" +
+            "  done.addEventListener(\"click\", closeMenu);" +
+            "  overlay.addEventListener(\"click\", function(event) { if (event.target === overlay) closeMenu(); });" +
+            "  upload.addEventListener(\"click\", function() { input.click(); });" +
+            "  function addText(parent, className, value) {" +
+            "    var node = doc.createElement(\"div\");" +
+            "    node.className = className;" +
+            "    node.textContent = value;" +
+            "    parent.appendChild(node);" +
+            "    return node;" +
+            "  }" +
+            "  function refresh() {" +
+            "    list.textContent = \"\";" +
+            "    runtime.listMods().then(function(mods) {" +
+            "      if (!mods.length) {" +
+            "        addText(list, \"up-empty\", \"No mods installed yet. Choose a Fabric-compatible JAR to get started.\");" +
+            "        return;" +
+            "      }" +
+            "      mods.forEach(function(mod) {" +
+            "        var card = doc.createElement(\"div\");" +
+            "        card.className = \"up-card\";" +
+            "        var info = doc.createElement(\"div\");" +
+            "        info.style.minWidth = \"0\";" +
+            "        addText(info, \"up-name\", (mod.name || mod.id) + \"  ·  \" + mod.version);" +
+            "        addText(info, \"up-meta\", mod.id + (mod.authors && mod.authors.length ? \"  ·  \" + mod.authors.map(function(author) { return typeof author === \"string\" ? author : author.name; }).join(\", \") : \"\"));" +
+            "        addText(info, \"up-state\", \"STORED LOCALLY  ·  NOT LOADED\");" +
+            "        var remove = doc.createElement(\"button\");" +
+            "        remove.type = \"button\";" +
+            "        remove.textContent = \"Remove\";" +
+            "        remove.addEventListener(\"click\", function() {" +
+            "          if (!root.confirm || root.confirm(\"Remove \" + (mod.name || mod.id) + \" from this browser?\")) {" +
+            "            remove.disabled = true;" +
+            "            runtime.removeMod(mod.id).then(function() {" +
+            "              status.textContent = \"Removed \" + mod.id;" +
+            "              refresh();" +
+            "            }, function(error) {" +
+            "              status.textContent = error.message;" +
+            "              remove.disabled = false;" +
+            "            });" +
+            "          }" +
+            "        });" +
+            "        card.appendChild(info);" +
+            "        card.appendChild(remove);" +
+            "        list.appendChild(card);" +
+            "      });" +
+            "    }).catch(function(error) { addText(list, \"up-empty\", error.message); });" +
+            "  }" +
+            "  input.addEventListener(\"change\", function() {" +
+            "    var files = Array.prototype.slice.call(input.files || []);" +
+            "    if (!files.length) return;" +
+            "    upload.disabled = true;" +
+            "    status.textContent = \"Installing \" + files.length + \" JAR file(s)…\";" +
+            "    var chain = Promise.resolve();" +
+            "    files.forEach(function(file) {" +
+            "      chain = chain.then(function() {" +
+            "        return runtime.installJar(file).then(function(mod) {" +
+            "          status.textContent = \"Installed metadata for \" + mod.id;" +
+            "        }, function(error) {" +
+            "          status.textContent = file.name + \": \" + error.message;" +
+            "        });" +
+            "      });" +
+            "    });" +
+            "    chain.then(function() {" +
+            "      upload.disabled = false;" +
+            "      input.value = \"\";" +
+            "      refresh();" +
+            "    });" +
+            "  });" +
+            "  refresh();" +
+            "};";
             "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
@@ -259,6 +466,17 @@ public final class ModRuntimeHooks {
             "root.updraftModRuntime = runtime;"
     )
     private static native void ensureRuntime0();
+
+    public static void openModMenu() {
+        ensureRuntime0();
+        openModMenu0();
+    }
+
+    @JSBody(params = {}, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "root.updraftModRuntime.openModMenu();"
+    )
+    private static native void openModMenu0();
 
     @JSBody(params = { "eventName" }, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
