@@ -45,7 +45,7 @@ public class OptionsScreen extends Screen {
       int i = 0;
 
       this.addButton(new Button(5, 5, 60, 20, "Mods", (button) -> {
-         this.mc.displayGuiScreen(new ModsScreen(this, this.settings));
+         this.mc.displayGuiScreen(new ModsScreen(this));
       }));
 
       for(AbstractOption abstractoption : SCREEN_OPTIONS) {
