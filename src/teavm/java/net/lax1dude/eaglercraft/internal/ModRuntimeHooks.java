@@ -116,7 +116,7 @@ public final class ModRuntimeHooks {
             "        if (!author.contact || typeof author.contact !== 'object' || Array.isArray(author.contact)) {" +
             "          throw new Error('Author contact must be an object');" +
             "        }" +
-            "        copy.contact = Object.freeze(Object.assign({}, author.contact));" +
+            "        var contactCopy = {};Object.keys(author.contact).forEach(function(contactKey) { contactCopy[contactKey] = author.contact[contactKey]; });copy.contact = Object.freeze(contactCopy);" +
             "      }" +
             "      return Object.freeze(copy);" +
             "    });" +
