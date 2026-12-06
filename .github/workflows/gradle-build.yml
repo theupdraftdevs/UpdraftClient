@@ -19,6 +19,9 @@ on:
   pull_request:
     paths:
       - 'src/main/java/**'
+      - 'src/teavm/java/**'
+      - 'src/wasm-gc-teavm/java/**'
+      - 'src/lwjgl/java/**'
       - 'src/main/java/net/minecraft/world/lighting/starlight/**'
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
       - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
