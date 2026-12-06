@@ -536,6 +536,25 @@ public final class ModRuntimeHooks {
             "  var interfaceCount = u2();" +
             "  var interfaces = [];" +
             "  for (var j = 0; j < interfaceCount; ++j) interfaces.push(className(u2()));" +
+            "  function readAnnotationValue() {" +
+            "    var tag = String.fromCharCode(u1());"
+            "    if (tag === \"B\" || tag === \"C\" || tag === \"D\" || tag === \"F\" || tag === \"I\" || tag === \"J\" || tag === \"S\" || tag === \"Z\" || tag === \"s\" || tag === \"c\") return { tag: tag, constantIndex: u2() };" +
+            "    if (tag === \"e\") return { tag: tag, typeName: utf(u2()), constantName: utf(u2()) };" +
+            "    if (tag === \"@\") return { tag: tag, annotation: readAnnotation() };" +
+            "    if (tag === \"[\") { var count = u2(), values = []; for (var i = 0; i < count; ++i) values.push(readAnnotationValue()); return { tag: tag, values: values }; }" +
+            "    throw new Error(\"Invalid annotation element tag: \" + tag);" +
+            "  }" +
+            "  function readAnnotation() {" +
+            "    var descriptor = utf(u2()), count = u2(), values = [];" +
+            "    for (var i = 0; i < count; ++i) values.push({ name: utf(u2()), value: readAnnotationValue() });" +
+            "    return { descriptor: descriptor, values: values };" +
+            "  }" +
+            "  function readAnnotations(end) {" +
+            "    var count = u2(), values = [];" +
+            "    for (var i = 0; i < count; ++i) values.push(readAnnotation());" +
+            "    if (offset !== end) throw new Error(\"Malformed annotation attribute\");" +
+            "    return values;" +
+            "  }" +
             "  function readMembers() {" +
             "    var count = u2();" +
             "    var members = [];" +
@@ -545,6 +564,7 @@ public final class ModRuntimeHooks {
             "      var descriptor = utf(u2());" +
             "      var attrCount = u2();" +
             "      var attributes = [];" +
+            "      var annotations = [];" +
             "      var code = null;" +
             "      for (var a = 0; a < attrCount; ++a) {" +
             "        var attrName = utf(u2());" +
@@ -573,15 +593,16 @@ public final class ModRuntimeHooks {
             "            nested.push(nestedName);" +
             "            skip(nestedLength);" +
             "          }" +
-            "          if (offset > end) throw new Error(\"Code attribute exceeds its declared length\");" +
-            "          offset = end;" +
+            "          if (offset !== end) throw new Error(\"Malformed Code attribute length\");" +
             "          code = { maxStack: maxStack, maxLocals: maxLocals, bytes: codeBytes, exceptions: exceptions, attributes: nested };" +
+            "        } else if (attrName === \"RuntimeVisibleAnnotations\" || attrName === \"RuntimeInvisibleAnnotations\") {" +
+            "          annotations = annotations.concat(readAnnotations(end));" +
             "        } else {" +
             "          skip(attrLength);" +
             "        }" +
             "        if (offset !== end) throw new Error(\"Malformed \" + attrName + \" attribute\");" +
             "      }" +
-            "      members.push({ access: memberAccess, name: name, descriptor: descriptor, attributes: attributes, code: code });" +
+            "      members.push({ access: memberAccess, name: name, descriptor: descriptor, attributes: attributes, annotations: annotations, code: code });" +
             "    }" +
             "    return members;" +
             "  }" +
@@ -589,11 +610,18 @@ public final class ModRuntimeHooks {
             "  var methods = readMembers();" +
             "  var classAttributeCount = u2();" +
             "  var classAttributes = [];" +
+            "  var classAnnotations = [];" +
             "  for (var c = 0; c < classAttributeCount; ++c) {" +
             "    var name = utf(u2());" +
             "    var length = u4();" +
             "    classAttributes.push(name);" +
-            "    skip(length);" +
+            "    var attributeEnd = offset + length;" +
+            "    need(length);" +
+            "    if (name === \"RuntimeVisibleAnnotations\" || name === \"RuntimeInvisibleAnnotations\") {" +
+            "      classAnnotations = classAnnotations.concat(readAnnotations(attributeEnd));" +
+            "    } else {" +
+            "      skip(length);" +
+            "    }" +
             "  }" +
             "  if (offset !== bytes.length) throw new Error(\"Unexpected trailing bytes in class file\");" +
             "  return Object.freeze({" +
@@ -603,6 +631,8 @@ public final class ModRuntimeHooks {
             "    name: thisClass," +
             "    superName: superClass," +
             "    interfaces: interfaces," +
+            "    annotations: classAnnotations," +
+            "    constantPool: cp," +
             "    fields: fields," +
             "    methods: methods," +
             "    attributes: classAttributes" +
