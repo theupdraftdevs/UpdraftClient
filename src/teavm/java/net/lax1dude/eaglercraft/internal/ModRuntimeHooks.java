@@ -760,9 +760,14 @@ public final class ModRuntimeHooks {
             "          results.push({" +
             "            path: entry.name, name: parsed.name, superName: parsed.superName," +
             "            interfaces: parsed.interfaces, majorVersion: parsed.majorVersion," +
-            "            fields: parsed.fields.length," +
+            "            annotations: parsed.annotations.map(function(annotation) { return annotation.descriptor; })," +
+            "            constantPoolSize: parsed.constantPool.length - 1," +
+            "            fields: parsed.fields.map(function(field) {" +
+            "              return { name: field.name, descriptor: field.descriptor, annotations: field.annotations.map(function(annotation) { return annotation.descriptor; }) };" +
+            "            })," +
             "            methods: parsed.methods.map(function(method) {" +
-            "              return { name: method.name, descriptor: method.descriptor, access: method.access, hasCode: !!method.code, codeLength: method.code ? method.code.bytes.length : 0 };" +
+            "              var instructions = method.code ? runtime.decodeBytecode(method.code.bytes) : [];" +
+            "              return { name: method.name, descriptor: method.descriptor, access: method.access, annotations: method.annotations.map(function(annotation) { return annotation.descriptor; }), hasCode: !!method.code, codeLength: method.code ? method.code.bytes.length : 0, instructionCount: instructions.length, instructionPreview: instructions.slice(0, 24).map(function(instruction) { return instruction.name; }) };" +
             "            })" +
             "          });" +
             "        });" +
