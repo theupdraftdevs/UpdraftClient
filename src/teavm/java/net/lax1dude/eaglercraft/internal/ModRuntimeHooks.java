@@ -608,6 +608,64 @@ public final class ModRuntimeHooks {
             "    attributes: classAttributes" +
             "  });" +
             "};" +
+            "runtime.decodeBytecode = function(input) {" +
+            "  if (!Array.isArray(input) && !ArrayBuffer.isView(input)) throw new TypeError(\"Expected method Code bytes\");" +
+            "  var bytes = input instanceof Uint8Array ? input : new Uint8Array(input);" +
+            "  var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);" +
+            "  var names = (\"nop aconst_null iconst_m1 iconst_0 iconst_1 iconst_2 iconst_3 iconst_4 iconst_5 lconst_0 lconst_1 fconst_0 fconst_1 fconst_2 dconst_0 dconst_1 bipush sipush ldc ldc_w ldc2_w iload lload fload dload aload iload_0 iload_1 iload_2 iload_3 lload_0 lload_1 lload_2 lload_3 fload_0 fload_1 fload_2 fload_3 dload_0 dload_1 dload_2 dload_3 aload_0 aload_1 aload_2 aload_3 iaload laload faload daload aaload baload caload saload istore lstore fstore dstore astore istore_0 istore_1 istore_2 istore_3 lstore_0 lstore_1 lstore_2 lstore_3 fstore_0 fstore_1 fstore_2 fstore_3 dstore_0 dstore_1 dstore_2 dstore_3 astore_0 astore_1 astore_2 astore_3 iastore lastore fastore dastore aastore bastore castore sastore pop pop2 dup dup_x1 dup_x2 dup2 dup2_x1 dup2_x2 swap iadd ladd fadd dadd isub lsub fsub dsub imul lmul fmul dmul idiv ldiv fdiv ddiv irem lrem frem drem ineg lneg fneg dneg ishl lshl ishr lshr iushr lushr iand land ior lor ixor lxor iinc i2l i2f i2d l2i l2f l2d f2i f2l f2d d2i d2l d2f i2b i2c i2s lcmp fcmpl fcmpg dcmpl dcmpg ifeq ifne iflt ifge ifgt ifle if_icmpeq if_icmpne if_icmplt if_icmpge if_icmpgt if_icmple if_acmpeq if_acmpne goto jsr ret tableswitch lookupswitch ireturn lreturn freturn dreturn areturn return getstatic putstatic getfield putfield invokevirtual invokespecial invokestatic invokeinterface invokedynamic new newarray anewarray arraylength athrow checkcast instanceof monitorenter monitorexit wide multianewarray ifnull ifnonnull goto_w jsr_w\").split(\" \");" +
+            "  var result = [], pc = 0;" +
+            "  function u1(pos) { if (pos >= bytes.length) throw new Error(\"Truncated bytecode at \" + pos); return bytes[pos]; }" +
+            "  function u2(pos) { if (pos + 2 > bytes.length) throw new Error(\"Truncated bytecode at \" + pos); return view.getUint16(pos, false); }" +
+            "  function s2(pos) { if (pos + 2 > bytes.length) throw new Error(\"Truncated bytecode at \" + pos); return view.getInt16(pos, false); }" +
+            "  function s4(pos) { if (pos + 4 > bytes.length) throw new Error(\"Truncated bytecode at \" + pos); return view.getInt32(pos, false); }" +
+            "  while (pc < bytes.length) {" +
+            "    var start = pc, opcode = u1(pc++), name = names[opcode];" +
+            "    if (!name) throw new Error(\"Unknown or reserved JVM opcode \" + opcode + \" at \" + start);" +
+            "    var operands = [], target = null;" +
+            "    if (opcode === 170 || opcode === 171) {" +
+            "      while ((pc & 3) !== 0) { u1(pc); ++pc; }" +
+            "      var defaultOffset = s4(pc); pc += 4;" +
+            "      if (opcode === 170) {" +
+            "        var low = s4(pc); pc += 4;" +
+            "        var high = s4(pc); pc += 4;" +
+            "        var count = high - low + 1;" +
+            "        if (count < 0 || count > 65536) throw new Error(\"Invalid tableswitch range at \" + start);" +
+            "        var cases = [];" +
+            "        for (var t = 0; t < count; ++t) { cases.push({ value: low + t, target: start + s4(pc) }); pc += 4; }" +
+            "        operands = [{ defaultTarget: start + defaultOffset, low: low, high: high, cases: cases }];" +
+            "      } else {" +
+            "        var pairs = s4(pc); pc += 4;" +
+            "        if (pairs < 0 || pairs > 65536) throw new Error(\"Invalid lookupswitch pair count at \" + start);" +
+            "        var matches = [];" +
+            "        for (var q = 0; q < pairs; ++q) { var match = s4(pc); pc += 4; matches.push({ value: match, target: start + s4(pc) }); pc += 4; }" +
+            "        operands = [{ defaultTarget: start + defaultOffset, pairs: matches }];" +
+            "      }" +
+            "    } else if (opcode === 196) {" +
+            "      var modified = u1(pc++);" +
+            "      var modifiedName = names[modified];" +
+            "      if (modified !== 21 && modified !== 22 && modified !== 23 && modified !== 24 && modified !== 25 && modified !== 54 && modified !== 55 && modified !== 56 && modified !== 57 && modified !== 58 && modified !== 169 && modified !== 132) throw new Error(\"Invalid wide opcode \" + modified);" +
+            "      var index = u2(pc); pc += 2;" +
+            "      operands = [index];" +
+            "      if (modified === 132) { operands.push(s2(pc)); pc += 2; }" +
+            "      name = \"wide \" + modifiedName;" +
+            "    } else {" +
+            "      var length = 1;" +
+            "      if (opcode === 16 || opcode === 18 || (opcode >= 21 && opcode <= 25) || (opcode >= 54 && opcode <= 58) || opcode === 169 || opcode === 188) length = 2;" +
+            "      else if (opcode === 17 || opcode === 19 || opcode === 20 || opcode === 132 || (opcode >= 153 && opcode <= 168) || (opcode >= 178 && opcode <= 184) || opcode === 187 || opcode === 189 || opcode === 192 || opcode === 193 || opcode === 198 || opcode === 199) length = 3;" +
+            "      else if (opcode === 185 || opcode === 186 || opcode === 200 || opcode === 201) length = 5;" +
+            "      else if (opcode === 197) length = 4;" +
+            "      if (pc - start + length - 1 > bytes.length - start) throw new Error(\"Truncated operands for \" + name + \" at \" + start);" +
+            "      if (length > 1) {" +
+            "        for (var b = 0; b < length - 1; ++b) operands.push(u1(pc++));" +
+            "        if ((opcode >= 153 && opcode <= 168) || opcode === 198 || opcode === 199) target = start + s2(start + 1);" +
+            "        else if (opcode === 200 || opcode === 201) target = start + s4(start + 1);" +
+            "      }" +
+            "    }" +
+            "    if (pc > bytes.length) throw new Error(\"Instruction extends beyond method bytecode at \" + start);" +
+            "    result.push({ offset: start, opcode: opcode, name: name, operands: operands, target: target, length: pc - start });" +
+            "  }" +
+            "  return result;" +
+            "};" +
             "runtime.inspectJar = function(input) {" +
             "  var promise;" +
             "  if (input instanceof ArrayBuffer) promise = Promise.resolve(input);" +
