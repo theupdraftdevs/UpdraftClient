@@ -33,6 +33,7 @@ public class MainClass {
     }
 
     private static void clientMain() {
+        net.lax1dude.eaglercraft.internal.ModRuntimeHooks.initialize();
         WispcraftInjector.inject();
         ClientMain._main();
     }
