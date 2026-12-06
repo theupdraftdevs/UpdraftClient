@@ -1659,7 +1659,7 @@ public abstract class LivingEntity extends Entity {
     }
 
     protected void jump() {
-        if (!ModRuntimeHooks.allow("living_entity.jump")) {
+        if (!ModRuntimeHooks.allowLivingEntityJump(this.getEntityId(), this.posX, this.posY, this.posZ, this.rotationYaw, this.isSprinting())) {
             return;
         }
 
