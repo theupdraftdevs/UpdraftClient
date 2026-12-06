@@ -14,4 +14,8 @@ public final class ModRuntimeHooks {
     public static boolean allow(String eventName) {
         return true;
     }
+
+    public static boolean allowLivingEntityJump(int entityId, double x, double y, double z, float yaw, boolean sprinting) {
+        return true;
+    }
 }
