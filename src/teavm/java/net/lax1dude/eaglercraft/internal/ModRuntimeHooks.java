@@ -607,7 +607,7 @@ public final class ModRuntimeHooks {
             "    methods: methods," +
             "    attributes: classAttributes" +
             "  });" +
-            "};";
+            "};" +
             "runtime.inspectJar = function(input) {" +
             "  var promise;" +
             "  if (input instanceof ArrayBuffer) promise = Promise.resolve(input);" +
@@ -682,7 +682,7 @@ public final class ModRuntimeHooks {
             "    });" +
             "    return chain.then(function() { return results; });" +
             "  });" +
-            "};";
+            "};" +
             "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
