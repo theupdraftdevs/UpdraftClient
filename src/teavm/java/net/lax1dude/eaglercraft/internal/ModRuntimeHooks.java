@@ -159,6 +159,88 @@ public final class ModRuntimeHooks {
             "  }" +
             "  return Object.freeze(result);" +
             "};" +
+            "runtime.parseJar = function(input) {" +
+            "  var readPromise;" +
+            "  if (input && typeof input.arrayBuffer === 'function') {" +
+            "    if (typeof input.size === 'number' && input.size > 67108864) return Promise.reject(new Error('JAR exceeds the 64 MiB limit'));" +
+            "    readPromise = input.arrayBuffer();" +
+            "  } else if (input instanceof ArrayBuffer) {" +
+            "    readPromise = Promise.resolve(input);" +
+            "  } else if (ArrayBuffer.isView(input)) {" +
+            "    readPromise = Promise.resolve(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength));" +
+            "  } else {" +
+            "    return Promise.reject(new TypeError('Expected a File, Blob, ArrayBuffer, or typed array'));" +
+            "  }" +
+            "  return readPromise.then(function(buffer) {" +
+            "    if (buffer.byteLength > 67108864) throw new Error('JAR exceeds the 64 MiB limit');" +
+            "    var bytes = new Uint8Array(buffer);" +
+            "    var view = new DataView(buffer);" +
+            "    var minimum = Math.max(0, bytes.length - 65557);" +
+            "    var end = -1;" +
+            "    for (var p = bytes.length - 22; p >= minimum; --p) {" +
+            "      if (view.getUint32(p, true) === 0x06054b50) { end = p; break; }" +
+            "    }" +
+            "    if (end < 0) throw new Error('Invalid JAR: ZIP end record not found');" +
+            "    if (view.getUint16(end + 4, true) !== 0 || view.getUint16(end + 6, true) !== 0) throw new Error('Multi-disk ZIP archives are not supported');" +
+            "    var entries = view.getUint16(end + 10, true);" +
+            "    var centralSize = view.getUint32(end + 12, true);" +
+            "    var centralOffset = view.getUint32(end + 16, true);" +
+            "    if (entries === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) throw new Error('ZIP64 archives are not supported yet');" +
+            "    if (centralOffset + centralSize > end || centralOffset + centralSize > bytes.length) throw new Error('Invalid JAR: central directory is out of bounds');" +
+            "    var cursor = centralOffset;" +
+            "    var found = null;" +
+            "    for (var i = 0; i < entries; ++i) {" +
+            "      if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) throw new Error('Invalid JAR: malformed central directory');" +
+            "      var flags = view.getUint16(cursor + 8, true);" +
+            "      var method = view.getUint16(cursor + 10, true);" +
+            "      var compressedSize = view.getUint32(cursor + 20, true);" +
+            "      var uncompressedSize = view.getUint32(cursor + 24, true);" +
+            "      var nameLength = view.getUint16(cursor + 28, true);" +
+            "      var extraLength = view.getUint16(cursor + 30, true);" +
+            "      var commentLength = view.getUint16(cursor + 32, true);" +
+            "      var localOffset = view.getUint32(cursor + 42, true);" +
+            "      var recordEnd = cursor + 46 + nameLength + extraLength + commentLength;" +
+            "      if (recordEnd > bytes.length) throw new Error('Invalid JAR: central directory entry is truncated');" +
+            "      var filename = new TextDecoder('utf-8').decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));" +
+            "      if (filename === 'fabric.mod.json') {" +
+            "        if (found) throw new Error('JAR contains more than one fabric.mod.json');" +
+            "        found = { flags: flags, method: method, compressedSize: compressedSize," +
+            "          uncompressedSize: uncompressedSize, localOffset: localOffset };" +
+            "      }" +
+            "      cursor = recordEnd;" +
+            "    }" +
+            "    if (!found) throw new Error('JAR does not contain a root fabric.mod.json');" +
+            "    if ((found.flags & 1) !== 0) throw new Error('Encrypted JAR entries are not supported');" +
+            "    if (found.uncompressedSize > 1048576) throw new Error('fabric.mod.json exceeds the 1 MiB limit');" +
+            "    if (found.localOffset + 30 > bytes.length || view.getUint32(found.localOffset, true) !== 0x04034b50) throw new Error('Invalid JAR: local file header is missing');" +
+            "    var localNameLength = view.getUint16(found.localOffset + 26, true);" +
+            "    var localExtraLength = view.getUint16(found.localOffset + 28, true);" +
+            "    var dataStart = found.localOffset + 30 + localNameLength + localExtraLength;" +
+            "    var dataEnd = dataStart + found.compressedSize;" +
+            "    if (dataEnd > bytes.length || dataStart < found.localOffset) throw new Error('Invalid JAR: metadata entry is out of bounds');" +
+            "    var compressed = bytes.subarray(dataStart, dataEnd);" +
+            "    var contentPromise;" +
+            "    if (found.method === 0) {" +
+            "      contentPromise = Promise.resolve(compressed.slice().buffer);" +
+            "    } else if (found.method === 8) {" +
+            "      if (typeof DecompressionStream === 'undefined') throw new Error('This browser does not support ZIP deflate decompression');" +
+            "      var stream;" +
+            "      try { stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw')); }" +
+            "      catch (error) { throw new Error('Could not start ZIP decompression: ' + error.message); }" +
+            "      contentPromise = new Response(stream).arrayBuffer();" +
+            "    } else {" +
+            "      throw new Error('Unsupported ZIP compression method: ' + found.method);" +
+            "    }" +
+            "    return contentPromise.then(function(metadataBuffer) {" +
+            "      if (metadataBuffer.byteLength !== found.uncompressedSize) throw new Error('JAR metadata size does not match its ZIP directory entry');" +
+            "      if (metadataBuffer.byteLength > 1048576) throw new Error('fabric.mod.json exceeds the 1 MiB limit');" +
+            "      var source;" +
+            "      try { source = new TextDecoder('utf-8', { fatal: true }).decode(metadataBuffer); }" +
+            "      catch (error) { throw new Error('fabric.mod.json is not valid UTF-8'); }" +
+            "      return runtime.parseMetadata(source);" +
+            "    });" +
+            "  });" +
+            "};" +
             "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
