@@ -1,0 +1,17 @@
+package net.lax1dude.eaglercraft.internal;
+
+/**
+ * No browser mod hooks are installed by this runtime.
+ */
+public final class ModRuntimeHooks {
+
+    private ModRuntimeHooks() {
+    }
+
+    public static void initialize() {
+    }
+
+    public static boolean allow(String eventName) {
+        return true;
+    }
+}
