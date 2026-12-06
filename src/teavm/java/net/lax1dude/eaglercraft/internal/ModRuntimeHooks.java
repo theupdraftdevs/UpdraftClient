@@ -447,7 +447,7 @@ public final class ModRuntimeHooks {
             "    });" +
             "  });" +
             "  refresh();" +
-            "};";
+            "};" +
             "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
