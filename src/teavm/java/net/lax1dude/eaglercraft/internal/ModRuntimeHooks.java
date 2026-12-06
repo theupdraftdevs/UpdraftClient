@@ -591,6 +591,81 @@ public final class ModRuntimeHooks {
             "    attributes: classAttributes" +
             "  });" +
             "};";
+            "runtime.inspectJar = function(input) {" +
+            "  var promise;" +
+            "  if (input instanceof ArrayBuffer) promise = Promise.resolve(input);" +
+            "  else if (ArrayBuffer.isView(input)) promise = Promise.resolve(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength));" +
+            "  else if (input && typeof input.arrayBuffer === \"function\") promise = input.arrayBuffer();" +
+            "  else return Promise.reject(new TypeError(\"Expected a JAR File, Blob, or buffer\"));" +
+            "  return promise.then(function(buffer) {" +
+            "    if (buffer.byteLength > 67108864) throw new Error(\"JAR exceeds the 64 MiB limit\");" +
+            "    var bytes = new Uint8Array(buffer), view = new DataView(buffer);" +
+            "    var minimum = Math.max(0, bytes.length - 65557), end = -1;" +
+            "    for (var p = bytes.length - 22; p >= minimum; --p) if (view.getUint32(p, true) === 0x06054b50) { end = p; break; }" +
+            "    if (end < 0) throw new Error(\"Invalid JAR: ZIP end record not found\");" +
+            "    if (view.getUint16(end + 4, true) !== 0 || view.getUint16(end + 6, true) !== 0) throw new Error(\"Multi-disk ZIP archives are not supported\");" +
+            "    var count = view.getUint16(end + 10, true), centralSize = view.getUint32(end + 12, true), centralOffset = view.getUint32(end + 16, true);" +
+            "    if (count === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) throw new Error(\"ZIP64 archives are not supported yet\");" +
+            "    var centralEnd = centralOffset + centralSize;" +
+            "    if (centralEnd > end || centralEnd > bytes.length) throw new Error(\"Invalid JAR central directory bounds\");" +
+            "    var cursor = centralOffset, entries = [];" +
+            "    for (var i = 0; i < count; ++i) {" +
+            "      if (cursor + 46 > centralEnd || view.getUint32(cursor, true) !== 0x02014b50) throw new Error(\"Invalid JAR central directory\");" +
+            "      var flags = view.getUint16(cursor + 8, true), method = view.getUint16(cursor + 10, true);" +
+            "      var compressedSize = view.getUint32(cursor + 20, true), size = view.getUint32(cursor + 24, true);" +
+            "      var nameLength = view.getUint16(cursor + 28, true), extraLength = view.getUint16(cursor + 30, true), commentLength = view.getUint16(cursor + 32, true);" +
+            "      var localOffset = view.getUint32(cursor + 42, true), recordEnd = cursor + 46 + nameLength + extraLength + commentLength;" +
+            "      if (recordEnd > centralEnd) throw new Error(\"Truncated ZIP central directory entry\");" +
+            "      var name = new TextDecoder(\"utf-8\").decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));" +
+            "      if (name.endsWith(\".class\") && name.indexOf(\"/\") !== 0 && name.indexOf(\"../\") === -1) {" +
+            "        if (entries.length >= 128) throw new Error(\"JAR class inspection is limited to 128 class files\");" +
+            "        if (size > 16777216) throw new Error(\"Class file exceeds the 16 MiB limit: \" + name);" +
+            "        entries.push({ name: name, flags: flags, method: method, compressedSize: compressedSize, size: size, localOffset: localOffset });" +
+            "      }" +
+            "      cursor = recordEnd;" +
+            "    }" +
+            "    if (cursor !== centralEnd) throw new Error(\"Central directory size does not match its entries\");" +
+            "    if (entries.reduce(function(sum, entry) { return sum + entry.size; }, 0) > 33554432) throw new Error(\"Class files exceed the 32 MiB inspection limit\");" +
+            "    function extract(entry) {" +
+            "      if ((entry.flags & 1) !== 0) return Promise.reject(new Error(\"Encrypted class entry: \" + entry.name));" +
+            "      if (entry.localOffset + 30 > bytes.length || view.getUint32(entry.localOffset, true) !== 0x04034b50) return Promise.reject(new Error(\"Invalid local header: \" + entry.name));" +
+            "      var nameLength = view.getUint16(entry.localOffset + 26, true), extraLength = view.getUint16(entry.localOffset + 28, true);" +
+            "      var start = entry.localOffset + 30 + nameLength + extraLength, finish = start + entry.compressedSize;" +
+            "      if (finish > bytes.length) return Promise.reject(new Error(\"Class data out of bounds: \" + entry.name));" +
+            "      var compressed = bytes.subarray(start, finish);" +
+            "      if (entry.method === 0) {" +
+            "        if (entry.compressedSize !== entry.size) return Promise.reject(new Error(\"Invalid stored class size: \" + entry.name));" +
+            "        return Promise.resolve(compressed.slice().buffer);" +
+            "      }" +
+            "      if (entry.method !== 8) return Promise.reject(new Error(\"Unsupported compression method \" + entry.method + \": \" + entry.name));" +
+            "      if (typeof DecompressionStream === \"undefined\") return Promise.reject(new Error(\"Browser ZIP decompression is unavailable\"));" +
+            "      var stream;" +
+            "      try { stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream(\"deflate-raw\")); }" +
+            "      catch (error) { return Promise.reject(new Error(\"Could not decompress \" + entry.name + \": \" + error.message)); }" +
+            "      return new Response(stream).arrayBuffer().then(function(result) {" +
+            "        if (result.byteLength !== entry.size) throw new Error(\"Class size mismatch: \" + entry.name);" +
+            "        return result;" +
+            "      });" +
+            "    }" +
+            "    var results = [], chain = Promise.resolve();" +
+            "    entries.forEach(function(entry) {" +
+            "      chain = chain.then(function() {" +
+            "        return extract(entry).then(function(classBuffer) {" +
+            "          var parsed = runtime.parseClassFile(classBuffer);" +
+            "          results.push({" +
+            "            path: entry.name, name: parsed.name, superName: parsed.superName," +
+            "            interfaces: parsed.interfaces, majorVersion: parsed.majorVersion," +
+            "            fields: parsed.fields.length," +
+            "            methods: parsed.methods.map(function(method) {" +
+            "              return { name: method.name, descriptor: method.descriptor, access: method.access, hasCode: !!method.code, codeLength: method.code ? method.code.bytes.length : 0 };" +
+            "            })" +
+            "          });" +
+            "        });" +
+            "      });" +
+            "    });" +
+            "    return chain.then(function() { return results; });" +
+            "  });" +
+            "};";
             "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
