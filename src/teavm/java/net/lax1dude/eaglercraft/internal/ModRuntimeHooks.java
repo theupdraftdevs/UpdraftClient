@@ -448,6 +448,149 @@ public final class ModRuntimeHooks {
             "  });" +
             "  refresh();" +
             "};" +
+            "runtime.parseClassFile = function(input) {" +
+            "  var bytes;" +
+            "  if (input instanceof ArrayBuffer) bytes = new Uint8Array(input);" +
+            "  else if (ArrayBuffer.isView(input)) bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);" +
+            "  else throw new TypeError(\"Expected an ArrayBuffer or typed array\");" +
+            "  if (bytes.length < 10 || bytes.length > 16777216) throw new Error(\"Invalid class file size\");" +
+            "  var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);" +
+            "  var offset = 0;" +
+            "  function need(count) {" +
+            "    if (count < 0 || offset + count > bytes.length) throw new Error(\"Truncated class file at byte \" + offset);" +
+            "  }" +
+            "  function u1() { need(1); return view.getUint8(offset++); }" +
+            "  function u2() { need(2); var value = view.getUint16(offset, false); offset += 2; return value; }" +
+            "  function u4() { need(4); var value = view.getUint32(offset, false); offset += 4; return value; }" +
+            "  function skip(count) { need(count); offset += count; }" +
+            "  if (u4() !== 0xCAFEBABE) throw new Error(\"Invalid class file magic\");" +
+            "  var minorVersion = u2();" +
+            "  var majorVersion = u2();" +
+            "  var cpCount = u2();" +
+            "  if (cpCount < 1 || cpCount > 65535) throw new Error(\"Invalid constant pool size\");" +
+            "  var cp = new Array(cpCount);" +
+            "  for (var i = 1; i < cpCount; ++i) {" +
+            "    var tag = u1();" +
+            "    var entry;" +
+            "    switch (tag) {" +
+            "      case 1: {" +
+            "        var length = u2();" +
+            "        need(length);" +
+            "        var slice = bytes.subarray(offset, offset + length);" +
+            "        offset += length;" +
+            "        entry = { tag: tag, value: new TextDecoder(\"utf-8\").decode(slice) };" +
+            "        break;" +
+            "      }" +
+            "      case 3: case 4:" +
+            "        entry = { tag: tag, value: u4() };" +
+            "        break;" +
+            "      case 5: case 6:" +
+            "        need(8);" +
+            "        entry = { tag: tag, high: u4(), low: u4() };" +
+            "        cp[i] = entry;" +
+            "        ++i;" +
+            "        continue;" +
+            "      case 7: case 8: case 16: case 19: case 20:" +
+            "        entry = { tag: tag, index: u2() };" +
+            "        break;" +
+            "      case 9: case 10: case 11: case 12: case 17: case 18:" +
+            "        entry = { tag: tag, first: u2(), second: u2() };" +
+            "        break;" +
+            "      case 15:" +
+            "        entry = { tag: tag, kind: u1(), index: u2() };" +
+            "        break;" +
+            "      default:" +
+            "        throw new Error(\"Unsupported constant pool tag \" + tag);" +
+            "    }" +
+            "    cp[i] = entry;" +
+            "  }" +
+            "  function utf(index) {" +
+            "    if (!cp[index] || cp[index].tag !== 1) throw new Error(\"Invalid UTF-8 constant pool reference \" + index);" +
+            "    return cp[index].value;" +
+            "  }" +
+            "  function className(index) {" +
+            "    if (!cp[index] || cp[index].tag !== 7) throw new Error(\"Invalid class constant pool reference \" + index);" +
+            "    return utf(cp[index].index);" +
+            "  }" +
+            "  var access = u2();" +
+            "  var thisClass = className(u2());" +
+            "  var superIndex = u2();" +
+            "  var superClass = superIndex ? className(superIndex) : null;" +
+            "  var interfaceCount = u2();" +
+            "  var interfaces = [];" +
+            "  for (var j = 0; j < interfaceCount; ++j) interfaces.push(className(u2()));" +
+            "  function readMembers() {" +
+            "    var count = u2();" +
+            "    var members = [];" +
+            "    for (var k = 0; k < count; ++k) {" +
+            "      var memberAccess = u2();" +
+            "      var name = utf(u2());" +
+            "      var descriptor = utf(u2());" +
+            "      var attrCount = u2();" +
+            "      var attributes = [];" +
+            "      var code = null;" +
+            "      for (var a = 0; a < attrCount; ++a) {" +
+            "        var attrName = utf(u2());" +
+            "        var attrLength = u4();" +
+            "        var end = offset + attrLength;" +
+            "        need(attrLength);" +
+            "        attributes.push(attrName);" +
+            "        if (attrName === \"Code\") {" +
+            "          var maxStack = u2();" +
+            "          var maxLocals = u2();" +
+            "          var codeLength = u4();" +
+            "          if (codeLength > attrLength) throw new Error(\"Invalid Code attribute length\");" +
+            "          need(codeLength);" +
+            "          var codeBytes = Array.prototype.slice.call(bytes.subarray(offset, offset + codeLength));" +
+            "          offset += codeLength;" +
+            "          var exceptionCount = u2();" +
+            "          var exceptions = [];" +
+            "          for (var e = 0; e < exceptionCount; ++e) {" +
+            "            exceptions.push({ start: u2(), end: u2(), handler: u2(), catchType: u2() });" +
+            "          }" +
+            "          var nestedCount = u2();" +
+            "          var nested = [];" +
+            "          for (var n = 0; n < nestedCount; ++n) {" +
+            "            var nestedName = utf(u2());" +
+            "            var nestedLength = u4();" +
+            "            nested.push(nestedName);" +
+            "            skip(nestedLength);" +
+            "          }" +
+            "          if (offset > end) throw new Error(\"Code attribute exceeds its declared length\");" +
+            "          offset = end;" +
+            "          code = { maxStack: maxStack, maxLocals: maxLocals, bytes: codeBytes, exceptions: exceptions, attributes: nested };" +
+            "        } else {" +
+            "          skip(attrLength);" +
+            "        }" +
+            "        if (offset !== end) throw new Error(\"Malformed \" + attrName + \" attribute\");" +
+            "      }" +
+            "      members.push({ access: memberAccess, name: name, descriptor: descriptor, attributes: attributes, code: code });" +
+            "    }" +
+            "    return members;" +
+            "  }" +
+            "  var fields = readMembers();" +
+            "  var methods = readMembers();" +
+            "  var classAttributeCount = u2();" +
+            "  var classAttributes = [];" +
+            "  for (var c = 0; c < classAttributeCount; ++c) {" +
+            "    var name = utf(u2());" +
+            "    var length = u4();" +
+            "    classAttributes.push(name);" +
+            "    skip(length);" +
+            "  }" +
+            "  if (offset !== bytes.length) throw new Error(\"Unexpected trailing bytes in class file\");" +
+            "  return Object.freeze({" +
+            "    minorVersion: minorVersion," +
+            "    majorVersion: majorVersion," +
+            "    access: access," +
+            "    name: thisClass," +
+            "    superName: superClass," +
+            "    interfaces: interfaces," +
+            "    fields: fields," +
+            "    methods: methods," +
+            "    attributes: classAttributes" +
+            "  });" +
+            "};";
             "runtime.dispatch = function(name, context) {" +
             "  var list = listeners[name];" +
             "  if (!list || list.length === 0) return true;" +
