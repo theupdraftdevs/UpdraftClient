@@ -473,6 +473,11 @@ test('exposes all 41 inventory slots with independent item stacks', () => {
     return jr.invokeVirtualByName(component, 'getString', '()Ljava/lang/String;', []);
   }
 
+  assert.equal(jr.invokeVirtualByName(inventory, 'getSizeInventory', '()I', []), 41);
+  const currentItem = jr.invokeVirtualByName(inventory, 'getCurrentItem',
+    '()Lnet/minecraft/item/ItemStack;', []);
+  assert.equal(jr.invokeVirtualByName(currentItem, 'getCount', '()I', []), 64);
+
   const mainSlot = readSlot(0);
   assert.equal(jr.invokeVirtualByName(mainSlot, 'getCount', '()I', []), 64);
   assert.equal(readName(mainSlot), 'Oak Planks');
