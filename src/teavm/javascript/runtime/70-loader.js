@@ -718,7 +718,7 @@
                     if (config.required) throw new Error('Required Mixin class is missing: ' + className);
                     return;
                   }
-                  mixinPlans.push(runtime.inspectMixinClass(item.classFile, config.path));
+                  var inspected = runtime.inspectMixinClass(item.classFile, config.path);\n                   mixinPlans.push(Object.freeze({ className: inspected.className, configPath: inspected.configPath,\n                     targets: inspected.targets, injectors: inspected.injectors, required: config.required, defaultRequire: config.defaultRequire }));
                 });
               });
               var mod = {
@@ -889,6 +889,16 @@
       loader.lifecycle = 'initializing';
 
       loader.initializePromise = Promise.all(loader.pendingAdds.slice()).then(function () {
+        var allMixinPlans = [];
+        loader.mods.forEach(function (mod) {
+          if (mod.status === 'loaded' && mod.mixinPlans) allMixinPlans = allMixinPlans.concat(mod.mixinPlans);
+        });
+        loader.mixinDispatcher = runtime.createMixinDispatcher(jr, allMixinPlans);
+        loader.dispatchMixinInjections = function (targetClass, targetMethod, point, targetArgs) {
+          return loader.mixinDispatcher.dispatch(targetClass, targetMethod, point, targetArgs);
+        };
+        runtime.activeModLoader = loader;
+        runtime.dispatchMixinInjections = loader.dispatchMixinInjections;
         loader.mods.forEach(function (mod) {
           if (mod.status === 'loaded') checkModDependencies(mod);
         });
