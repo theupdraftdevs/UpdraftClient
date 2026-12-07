@@ -1280,6 +1280,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
     }
 
     public void runTick() {
+        ModRuntimeHooks.initialize();
         if (this.world != null && this.player != null) {
             ClientModEvents.clientTick(this);
         }
@@ -1453,6 +1454,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
         this.profiler.endStartSection("keyboard");
         this.keyboardListener.tick();
         this.profiler.endSection();
+        ModRuntimeHooks.clientTick();
     }
 
     private void processKeyBinds() {
