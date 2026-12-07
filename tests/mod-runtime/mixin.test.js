@@ -124,6 +124,77 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
 });
 
 
+
+test('detects unsupported Mixin transformation annotations instead of silently ignoring them', () => {
+  const { runtime } = loadRuntime();
+  const classFile = {
+    name: 'example/mixin/TransformMixin',
+    constantPool: [
+      null,
+      { tag: 7, index: 2 },
+      { tag: 1, value: 'example/Target' }
+    ],
+    annotations: [{
+      descriptor: 'Lorg/spongepowered/asm/mixin/Mixin;',
+      values: [{ name: 'value', value: { tag: '[', values: [
+        { tag: 'c', constantIndex: 1 }
+      ] } }]
+    }],
+    fields: [],
+    methods: [{
+      name: 'redirectRender',
+      descriptor: '()V',
+      annotations: [{
+        descriptor: 'Lorg/spongepowered/asm/mixin/injection/Redirect;',
+        values: []
+      }]
+    }, {
+      name: 'getCounter',
+      descriptor: '()I',
+      annotations: [{
+        descriptor: 'Lorg/spongepowered/asm/mixin/gen/Accessor;',
+        values: []
+      }]
+    }]
+  };
+  const plan = runtime.inspectMixinClass(classFile, 'mixins.transform.json');
+  assert.deepEqual(Array.from(plan.unsupportedMembers).map(member => member.annotation),
+    ['@Redirect', '@Accessor']);
+  assert.deepEqual(Array.from(plan.unsupportedMembers).map(member => member.name),
+    ['redirectRender', 'getCounter']);
+});
+
+test('rejects required unsupported Mixin transformations and skips optional plans', () => {
+  const { runtime } = loadRuntime();
+  const javaRuntime = {
+    registerHostClass() {},
+    registerHostMethod() {},
+    ensureHostClass(name) { return { name }; },
+    invokeStaticByName() {}
+  };
+  const unsupported = [{
+    name: 'redirectRender',
+    descriptor: '()V',
+    kind: 'method',
+    annotation: '@Redirect'
+  }];
+  assert.throws(() => runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/TransformMixin',
+    targets: ['example/Target'],
+    required: true,
+    unsupportedMembers: unsupported,
+    injectors: []
+  }]), /unsupported @Redirect member/);
+  const optional = runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/OptionalTransformMixin',
+    targets: ['example/Target'],
+    required: false,
+    unsupportedMembers: unsupported,
+    injectors: []
+  }]);
+  assert.equal(optional.count, 0);
+});
+
 test('parses injector descriptors and dispatches matching HEAD/RETURN injections', () => {
   const { runtime } = loadRuntime();
   assert.deepEqual(
