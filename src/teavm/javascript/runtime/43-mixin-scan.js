@@ -7,6 +7,7 @@
   var MIXIN_ANNOTATION = 'Lorg/spongepowered/asm/mixin/Mixin;';
   var INJECT_ANNOTATION = 'Lorg/spongepowered/asm/mixin/injection/Inject;';
   var AT_ANNOTATION = 'Lorg/spongepowered/asm/mixin/injection/At;';
+  var SHADOW_ANNOTATION = 'Lorg/spongepowered/asm/mixin/Shadow;';
 
   function annotationValue(annotation, name) {
     for (var i = 0; i < annotation.values.length; i++) {
@@ -50,6 +51,23 @@
     });
     return targets;
   }
+  function parseShadowMembers(classFile) {
+    var shadows = [];
+    (classFile.fields || []).concat(classFile.methods || []).forEach(function (member) {
+      if (!Array.isArray(member.annotations)) return;
+      if (member.annotations.some(function (annotation) {
+        return annotation.descriptor === SHADOW_ANNOTATION;
+      })) {
+        shadows.push({
+          name: member.name,
+          descriptor: member.descriptor,
+          kind: (classFile.fields || []).indexOf(member) >= 0 ? 'field' : 'method'
+        });
+      }
+    });
+    return shadows;
+  }
+
   function parseInjectors(classFile) {
     var plans = [];
     classFile.methods.forEach(function (method) {
@@ -89,6 +107,7 @@
     return Object.freeze({
       className: classFile.name, configPath: configPath,
       targets: Object.freeze(targets),
+      shadows: Object.freeze(parseShadowMembers(classFile).map(function (member) { return Object.freeze(member); })),
       injectors: Object.freeze(parseInjectors(classFile).map(function (plan) { return Object.freeze(plan); }))
     });
   };
