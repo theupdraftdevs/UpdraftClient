@@ -425,7 +425,7 @@
         }
       });
       if (!implementsExpectedInterface) {
-        throw new Error('Entrypoint ' + value + ' does not implement ' + expectedInterface.replace(/\\//g, '.'));
+        throw new Error('Entrypoint ' + value + ' does not implement ' + expectedInterface.split('/').join('.'));
       }
       jr.initializeClass(info);
       if (!jr.findMethod(info, method, '()V')) {
