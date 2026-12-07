@@ -74,24 +74,24 @@ public final class ModRuntimeHooks {
     private static void publishClientSnapshot() {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
-            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, false);
+            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false);
             return;
         }
         updateClientSnapshot0(client.player.getName().getString(),
                 client.player.getHealth(), client.player.posX, client.player.posY,
                 client.player.posZ, client.player.rotationYaw, client.player.onGround,
                 client.player.getFoodStats().getFoodLevel(),
-                client.player.getFoodStats().getSaturationLevel(), client.world != null);
+                client.player.getFoodStats().getSaturationLevel(), client.player.inventory.currentItem,\n                client.player.getHeldItemMainhand().getDisplayName().getString(),\n                client.player.getHeldItemMainhand().getCount(), client.player.isSprinting(),\n                client.player.isSneaking(), client.player.abilities.disableDamage,\n                client.player.abilities.isFlying, client.player.abilities.allowFlying,\n                client.player.abilities.isCreativeMode, client.player.abilities.allowEdit,\n                client.world != null);
     }
 
-    @JSBody(params = { "playerName", "health", "x", "y", "z", "yaw", "onGround", "foodLevel", "saturation", "inWorld" }, script =
+    @JSBody(params = { "playerName", "health", "x", "y", "z", "yaw", "onGround", "foodLevel", "saturation", "selectedSlot", "heldItemName", "heldItemCount",\n            "sprinting", "sneaking", "disableDamage", "isFlying", "allowFlying",\n            "isCreativeMode", "allowEdit", "inWorld" }, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
             "var runtime = root.updraftModRuntime;" +
             "if (runtime && typeof runtime.setClientSnapshot === 'function') {" +
-            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, inWorld: inWorld });" +
+            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, selectedSlot: selectedSlot, heldItemName: heldItemName, heldItemCount: heldItemCount, sprinting: sprinting, sneaking: sneaking, abilities: { disableDamage: disableDamage, isFlying: isFlying, allowFlying: allowFlying, isCreativeMode: isCreativeMode, allowEdit: allowEdit }, inWorld: inWorld });" +
             "}"
     )
-    private static native void updateClientSnapshot0(String playerName, float health, double x, double y, double z, float yaw, boolean onGround, int foodLevel, float saturation, boolean inWorld);
+    private static native void updateClientSnapshot0(String playerName, float health, double x, double y, double z, float yaw, boolean onGround, int foodLevel, float saturation, int selectedSlot,\n            String heldItemName, int heldItemCount, boolean sprinting, boolean sneaking,\n            boolean disableDamage, boolean isFlying, boolean allowFlying,\n            boolean isCreativeMode, boolean allowEdit, boolean inWorld);
 
 
     public static void openModMenu() {
