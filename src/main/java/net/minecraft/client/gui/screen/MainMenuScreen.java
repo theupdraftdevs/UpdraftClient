@@ -83,7 +83,7 @@ public class MainMenuScreen extends Screen {
     private int profileWidth;
     private int quickX;
     private int quickWidth;
-    private static final int MENU_PANEL_HEIGHT = 188;
+    private static final int MENU_PANEL_HEIGHT = 204;
     private static final int PROFILE_HEIGHT = MENU_PANEL_HEIGHT;
 
     /** True when the mouse is over the full profile card. */
@@ -197,19 +197,19 @@ public class MainMenuScreen extends Screen {
 
         int buttonY = this.menuTop + 38;
         if (this.mc.isDemo()) {
-            this.addDemoButtons(buttonY, 34);
-            this.addButton(new MenuButton(this.menuX, buttonY + 68, this.menuWidth, 28,
+            this.addDemoButtons(buttonY, 38);
+            this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 34,
                     I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
                 this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 102, this.menuWidth, 28,
+            this.addButton(new MenuButton(this.menuX, buttonY + 114, this.menuWidth, 34,
                     "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         } else {
-            this.addButton(new MenuButton(this.menuX, buttonY, this.menuWidth, 28,
+            this.addButton(new MenuButton(this.menuX, buttonY, this.menuWidth, 34,
                     I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, button -> {
                 this.mc.displayGuiScreen(new WorldSelectionScreen(this));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 34, this.menuWidth, 28,
+            this.addButton(new MenuButton(this.menuX, buttonY + 38, this.menuWidth, 34,
                     I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, button -> {
                 this.mc.displayGuiScreen(new MultiplayerScreen(this));
             }));
@@ -222,22 +222,14 @@ public class MainMenuScreen extends Screen {
         }
 
         if (this.width >= 576) {
-            int quickY = this.menuTop + 36;
-            this.addButton(new MenuButton(this.quickX, quickY, this.quickWidth, 24,
+            int quickY = this.menuTop + 42;
+            this.addButton(new MenuButton(this.quickX, quickY, this.quickWidth, 32,
                     "Discord", MenuIcon.DISCORD, button -> this.joindiscord()));
-            this.addButton(new MenuButton(this.quickX, quickY + 29, this.quickWidth, 24,
-                    "Quick Join", MenuIcon.PLAY, button -> {
-                this.mc.displayGuiScreen(new MultiplayerScreen(this));
-            }));
-            this.addButton(new MenuButton(this.quickX, quickY + 58, this.quickWidth, 24,
-                    "Resource Packs", MenuIcon.PACKS, button -> {
-                this.mc.displayGuiScreen(new ResourcePacksScreen(this));
-            }));
-            this.addButton(new MenuButton(this.quickX, quickY + 87, this.quickWidth, 24,
+            this.addButton(new MenuButton(this.quickX, quickY + 42, this.quickWidth, 32,
                     "Mods", MenuIcon.MODS, button -> {
                 this.mc.displayGuiScreen(new ModsScreen(this));
             }));
-            this.addButton(new MenuButton(this.profileX + 8, this.profileY + 145, this.profileWidth - 16, 26,
+            this.addButton(new MenuButton(this.profileX + 8, this.profileY + 145, this.profileWidth - 16, 30,
                     "Edit Skin / Cape", MenuIcon.PROFILE, button -> {
                 this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
             }));
@@ -300,7 +292,7 @@ public class MainMenuScreen extends Screen {
         int x = this.profileX;
         int y = this.profileY;
         boolean hovered = this.isOverProfile(mouseX, mouseY);
-        this.drawCenteredString(this.font, "PLAYER PROFILE", x + this.profileWidth / 2, y + 13, 0xFFF0B429);
+        this.drawCenteredString(this.font, "YOUR PROFILE", x + this.profileWidth / 2, y + 13, 0xFFF0B429);
 
         int headSize = 42;
         int headX = x + (this.profileWidth - headSize) / 2;
@@ -314,7 +306,7 @@ public class MainMenuScreen extends Screen {
 
         this.drawCenteredString(this.font, EaglerProfile.getName(), x + this.profileWidth / 2, y + 84,
                 hovered ? 0xFFFFFFFF : 0xFFE8E3D8);
-        this.drawCenteredString(this.font, "• PROFILE READY", x + this.profileWidth / 2, y + 100, 0xFFB0B0B0);
+        this.drawCenteredString(this.font, "• ACCOUNT READY", x + this.profileWidth / 2, y + 100, 0xFFB0B0B0);
         if (hovered) {
             Mouse.showCursor(EnumCursorType.HAND);
         }
@@ -322,12 +314,12 @@ public class MainMenuScreen extends Screen {
 
     private void renderGoldAtmosphere() {
         long time = net.minecraft.util.Util.milliTime();
-        for (int i = 0; i < 26; ++i) {
-            float phase = (time * 0.00035F) + i * 1.71F;
+        for (int i = 0; i < 52; ++i) {
+            float phase = (time * 0.00028F) + i * 1.71F;
             int x = Math.floorMod(i * 83 + (int) (MathHelper.sin(phase) * 24.0F), Math.max(1, this.width));
             int y = Math.floorMod(i * 47 + (int) (MathHelper.cos(phase * 0.73F) * 18.0F), Math.max(1, this.height));
-            int alpha = 28 + (int) ((MathHelper.sin(phase * 1.3F) + 1.0F) * 30.0F);
-            int color = (alpha << 24) | 0x00F0B429;
+            int alpha = 20 + (int) ((MathHelper.sin(phase * 1.3F) + 1.0F) * 34.0F);
+            int color = (alpha << 24) | (i % 3 == 0 ? 0x0039E6B0 : 0x0042CFFF);
             this.fill(x, y, x + (i % 5 == 0 ? 3 : 2), y + (i % 5 == 0 ? 3 : 2), color);
         }
     }
@@ -435,7 +427,7 @@ public class MainMenuScreen extends Screen {
 
             this.drawString(this.font, s1, 2, this.height - 10, 16777215 | l);
             this.drawString(this.font, s, 2, this.height - 20, 16777215 | l);
-            this.drawString(this.font, "Presented by UpdraftStudios", this.widthCopyrightRest, this.height - 10, 16777215 | l);
+            this.drawString(this.font, "CRAFTED BY UPDRAFT STUDIOS", this.widthCopyrightRest, this.height - 10, 16777215 | l);
             if (p_render_1_ > this.widthCopyrightRest && p_render_1_ < this.widthCopyrightRest + this.widthCopyright && p_render_2_ > this.height - 10 && p_render_2_ < this.height) {
                 fill(this.widthCopyrightRest, this.height - 1, this.widthCopyrightRest + this.widthCopyright, this.height, 16777215 | l);
             }
@@ -448,7 +440,7 @@ public class MainMenuScreen extends Screen {
                         PROFILE_HEIGHT + 16, this.isOverProfile(p_render_1_, p_render_2_));
                 renderGoldPanel(this.quickX - 8, this.menuTop - 8, this.quickWidth + 16,
                         PROFILE_HEIGHT + 16, false);
-                this.drawCenteredString(this.font, "QUICK ACCESS", this.quickX + this.quickWidth / 2,
+                this.drawCenteredString(this.font, "SHORTCUTS", this.quickX + this.quickWidth / 2,
                         this.menuTop + 14, 0xFFF0B429);
             }
             this.drawCenteredString(this.font, "PLAY", this.menuX + this.menuWidth / 2,
