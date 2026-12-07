@@ -2,6 +2,8 @@ package net.lax1dude.eaglercraft.internal;
 
 import org.teavm.jso.JSBody;
 
+import net.minecraft.client.Minecraft;
+
 /**
  * Small JavaScript-target hook bridge for the browser mod runtime.
  *
@@ -34,11 +36,13 @@ public final class ModRuntimeHooks {
      */
     public static void clientTickStart() {
         ensureRuntime0();
+        publishClientSnapshot();
         dispatchFabricClientTick0("start");
     }
 
     public static void clientTickEnd() {
         ensureRuntime0();
+        publishClientSnapshot();
         dispatchFabricClientTick0("end");
     }
 
@@ -63,6 +67,29 @@ public final class ModRuntimeHooks {
     private static void ensureRuntime0() {
         ModRuntimeScript.install();
     }
+    /**
+     * Copies only the small set of client values exposed by the host API.
+     * Mod code never receives a reference to the live TeaVM game objects.
+     */
+    private static void publishClientSnapshot() {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || client.player == null) {
+            updateClientSnapshot0("", 0.0F, false);
+            return;
+        }
+        updateClientSnapshot0(client.player.getName().getString(),
+                client.player.getHealth(), client.world != null);
+    }
+
+    @JSBody(params = { "playerName", "health", "inWorld" }, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "var runtime = root.updraftModRuntime;" +
+            "if (runtime && typeof runtime.setClientSnapshot === 'function') {" +
+            "  runtime.setClientSnapshot({ playerName: playerName, health: health, inWorld: inWorld });" +
+            "}"
+    )
+    private static native void updateClientSnapshot0(String playerName, float health, boolean inWorld);
+
 
     public static void openModMenu() {
         ensureRuntime0();
