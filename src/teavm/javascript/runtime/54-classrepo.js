@@ -94,6 +94,7 @@
     this.hostClasses = Object.create(null);
     this.hostMethods = Object.create(null);
     this.hostStaticFields = Object.create(null);
+    this.hostInstanceFields = Object.create(null);
     this.hostFactories = Object.create(null);
     this.sourceByClass = Object.create(null);
     this.log = typeof options.log === 'function' ? options.log : function (message) {
@@ -120,6 +121,11 @@
 
   JavaRuntime.prototype.registerHostStaticField = function (owner, name, descriptor, value) {
     this.hostStaticFields[owner + '#' + name + ':' + descriptor] = { value: value };
+  };
+
+  JavaRuntime.prototype.registerHostField = function (owner, name, descriptor, getter) {
+    if (typeof getter !== 'function') throw new TypeError('Host field getter must be a function');
+    this.hostInstanceFields[owner + '#' + name + ':' + descriptor] = getter;
   };
 
   JavaRuntime.prototype.registerHostClass = function (name, superName, factory) {
@@ -325,9 +331,15 @@
 
   JavaRuntime.prototype.getInstanceField = function (object, name, descriptor, refOwner) {
     if (object === null || object === undefined) this.throwJava('java/lang/NullPointerException', name);
-    var field = this.findField(this.objectClassInfo(object), name, descriptor) ||
+    var objectInfo = this.objectClassInfo(object);
+    var field = this.findField(objectInfo, name, descriptor) ||
       (refOwner ? this.findField(refOwner, name, descriptor) : null);
-    if (!field) this.throwJava('java/lang/NoSuchFieldError', name);
+    if (!field) {
+      var hostOwner = refOwner || objectInfo;
+      var hostGetter = this.hostInstanceFields[hostOwner.name + '#' + name + ':' + descriptor];
+      if (hostGetter) return hostGetter.call(this, object);
+      this.throwJava('java/lang/NoSuchFieldError', name);
+    }
     var key = this.instanceFieldKey(field.owner, name, descriptor);
     if (object.__fields && Object.prototype.hasOwnProperty.call(object.__fields, key)) {
       return object.__fields[key];
@@ -337,9 +349,16 @@
 
   JavaRuntime.prototype.putInstanceField = function (object, name, descriptor, value, refOwner) {
     if (object === null || object === undefined) this.throwJava('java/lang/NullPointerException', name);
-    var field = this.findField(this.objectClassInfo(object), name, descriptor) ||
+    var objectInfo = this.objectClassInfo(object);
+    var field = this.findField(objectInfo, name, descriptor) ||
       (refOwner ? this.findField(refOwner, name, descriptor) : null);
-    if (!field) this.throwJava('java/lang/NoSuchFieldError', name);
+    if (!field) {
+      var hostOwner = refOwner || objectInfo;
+      if (this.hostInstanceFields[hostOwner.name + '#' + name + ':' + descriptor]) {
+        this.throwJava('java/lang/IllegalAccessError', 'Cannot write host field ' + name);
+      }
+      this.throwJava('java/lang/NoSuchFieldError', name);
+    }
     if (!object.__fields) {
       if (object.__hostClass) return;
       this.throwJava('java/lang/IllegalStateException', 'Object has no fields: ' + this.objectClassName(object));
