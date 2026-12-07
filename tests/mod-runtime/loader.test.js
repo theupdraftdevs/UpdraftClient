@@ -292,7 +292,7 @@ test.describe('mod loader JAR handling', () => {
     );
   });
 
-  test('fails entrypoints that do not implement the expected initializer', async () => {
+  test('rejects entrypoints that do not implement the Fabric initializer interface', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
       metadata: meta('notamod', { entrypoints: { main: ['fixtures.loader.OrderLog'] } }),
@@ -300,6 +300,18 @@ test.describe('mod loader JAR handling', () => {
     }));
     const mods = await loader.initialize();
     assert.equal(mods[0].status, 'crashed');
-    assert.match(mods[0].error, /does not implement onInitialize/);
+    assert.match(mods[0].error, /does not implement net.fabricmc.api.ModInitializer/);
+  });
+
+  test('does not accept a matching client method without ClientModInitializer', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('methodonly', { entrypoints: { client: ['fixtures.loader.MethodOnlyClientMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.MethodOnlyClientMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods[0].status, 'crashed');
+    assert.match(mods[0].error, /does not implement net.fabricmc.api.ClientModInitializer/);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/loader/OrderLog', 'log', 'Ljava/lang/String;'), '');
   });
 });
