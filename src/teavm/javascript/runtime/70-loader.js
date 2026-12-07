@@ -421,6 +421,26 @@
         var ordered = orderMods();
         ordered.forEach(function (mod) {
           if (mod.status !== 'loaded') return;
+
+          // A dependency can be present and version-compatible but still fail
+          // during its own initialization. Never start dependants in that case.
+          var dependsOn = mod.metadata.depends || {};
+          var failedDependency = null;
+          Object.keys(dependsOn).some(function (id) {
+            if (isSpecialDependency(id)) return false;
+            var dependency = loader.byId[id];
+            if (!dependency || dependency.status !== 'initialized') {
+              failedDependency = id;
+              return true;
+            }
+            return false;
+          });
+          if (failedDependency) {
+            mod.status = 'dependency_failed';
+            mod.error = 'Dependency ' + failedDependency + ' did not initialize';
+            return;
+          }
+
           var entrypoints = mod.metadata.entrypoints || {};
           var keys = loader.environment === 'server' ? ['main', 'server'] : ['main', 'client'];
           try {
