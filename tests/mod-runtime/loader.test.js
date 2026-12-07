@@ -231,7 +231,7 @@ test.describe('mod loader JAR handling', () => {
     assert.equal(loader.javaRuntime.classes['fixtures/loader/OrderLog'], undefined);
   });
 
-  test('exposes a read-only Minecraft client and player snapshot to mod bytecode', () => {
+  test('exposes Minecraft 1.14.4 inherited player API and read-only entity fields', () => {
   const { loader } = makeLoader();
   const jr = loader.javaRuntime;
   loader.setClientSnapshot({
@@ -240,6 +240,8 @@ test.describe('mod loader JAR handling', () => {
     x: 12.25,
     y: 64,
     z: -8.5,
+    yaw: 90,
+    onGround: true,
     inWorld: true
   });
 
@@ -266,9 +268,12 @@ test.describe('mod loader JAR handling', () => {
   );
   assert.equal(jr.invokeVirtualByName(nameComponent, 'getString', '()Ljava/lang/String;', []), 'UpdraftTester');
   assert.equal(jr.invokeVirtualByName(player, 'getHealth', '()F', []), 17.5);
-  assert.equal(jr.invokeVirtualByName(player, 'getPosX', '()D', []), 12.25);
-  assert.equal(jr.invokeVirtualByName(player, 'getPosY', '()D', []), 64);
-  assert.equal(jr.invokeVirtualByName(player, 'getPosZ', '()D', []), -8.5);
+  const entityClass = jr.classInfo('net/minecraft/entity/Entity');
+  assert.equal(jr.getInstanceField(player, 'posX', 'D', entityClass), 12.25);
+  assert.equal(jr.getInstanceField(player, 'posY', 'D', entityClass), 64);
+  assert.equal(jr.getInstanceField(player, 'posZ', 'D', entityClass), -8.5);
+  assert.equal(jr.getInstanceField(player, 'rotationYaw', 'F', entityClass), 90);
+  assert.equal(jr.getInstanceField(player, 'onGround', 'Z', entityClass), true);
 
   assert.throws(() => jr.putInstanceField(
     minecraft,
