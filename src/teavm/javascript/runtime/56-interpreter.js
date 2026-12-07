@@ -681,6 +681,210 @@
     }
     var handle = runtime.resolveConstant(classFile, bootstrap.methodRef);
     var reference = handle && handle.reference;
+
+    // Java lambdas and method references are emitted as invokedynamic calls
+    // backed by LambdaMetafactory. Represent each closure as a tiny host class
+    // implementing the target functional interface. The captured values stay
+    // on that object, while the actual lambda body remains ordinary mod
+    // bytecode and is executed by this interpreter.
+    if (reference && reference.owner === 'java/lang/invoke/LambdaMetafactory') {
+      if (reference.name !== 'metafactory' && reference.name !== 'altMetafactory') {
+        this.throwJava('java/lang/UnsupportedOperationException',
+          'Unsupported LambdaMetafactory method: ' + reference.name);
+      }
+      if (!bootstrap.arguments || bootstrap.arguments.length < 3) {
+        this.throwJava('java/lang/BootstrapMethodError', 'Incomplete LambdaMetafactory arguments');
+      }
+
+      var samType = runtime.resolveConstant(classFile, bootstrap.arguments[0]);
+      var implementation = runtime.resolveConstant(classFile, bootstrap.arguments[1]);
+      var instantiatedType = runtime.resolveConstant(classFile, bootstrap.arguments[2]);
+      if (!samType || samType.kind !== 'methodType' ||
+          !implementation || implementation.kind !== 'methodHandle' ||
+          !implementation.reference || !instantiatedType || instantiatedType.kind !== 'methodType') {
+        this.throwJava('java/lang/BootstrapMethodError', 'Invalid LambdaMetafactory argument types');
+      }
+
+      var implRef = implementation.reference;
+      var implKind = implementation.referenceKind;
+      var targetType = descriptor.returnType;
+      if (!targetType || targetType.charAt(0) !== 'L' || targetType.charAt(targetType.length - 1) !== ';') {
+        this.throwJava('java/lang/BootstrapMethodError', 'Lambda target is not an interface reference');
+      }
+      var targetInterface = targetType.slice(1, -1);
+      var lambdaId = (this.lambdaSequence = (this.lambdaSequence || 0) + 1);
+      var lambdaClass = 'net/updraft/runtime/Lambda
+      var joined = '';
+      for (var i = 0; i < args.length; i++) joined += this.formatForType(args[i], descriptor.params[i]);
+      return joined;
+    }
+    if (reference.name !== 'makeConcatWithConstants') {
+      this.throwJava('java/lang/UnsupportedOperationException',
+        'Unsupported StringConcatFactory method: ' + reference.name);
+    }
+    var recipeValue = runtime.resolveConstant(classFile, bootstrap.arguments[0]);
+    var recipe = recipeValue && recipeValue.kind === 'string' ? recipeValue.value : String(recipeValue);
+    var constants = [];
+    for (var c = 1; c < bootstrap.arguments.length; c++) {
+      constants.push(runtime.resolveConstant(classFile, bootstrap.arguments[c]));
+    }
+    var out = '';
+    var argIndex = 0;
+    var constantIndex = 0;
+    for (var r = 0; r < recipe.length; r++) {
+      var ch = recipe.charAt(r);
+      if (ch === '\u0001') {
+        if (argIndex >= args.length) {
+          this.throwJava('java/lang/IllegalArgumentException', 'StringConcatFactory recipe argument mismatch');
+        }
+        out += this.formatForType(args[argIndex], descriptor.params[argIndex]);
+        argIndex++;
+      } else if (ch === '\u0002') {
+        if (constantIndex >= constants.length) {
+          this.throwJava('java/lang/IllegalArgumentException', 'StringConcatFactory recipe constant mismatch');
+        }
+        var constant = constants[constantIndex++];
+        if (constant && typeof constant === 'object' && constant.kind === 'string') constant = constant.value;
+        out += this.toJavaString(constant);
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  };
+
+  runtime.JavaRuntime.prototype.invokeStaticByName = function (className, name, descriptor, args) {
+    var info = this.classInfo(className);
+    this.initializeClass(info);
+    var resolved = this.findMethod(info, name, descriptor);
+    if (!resolved) {
+      return this.invokeHostByName(info, name, descriptor, null, args || []);
+    }
+    return this.execute(resolved.owner, resolved.method, null, args || []);
+  };
+
+  /** Invokes an instance method by name using virtual dispatch. */
+  runtime.JavaRuntime.prototype.invokeVirtualByName = function (receiver, name, descriptor, args) {
+    if (receiver === null || receiver === undefined) {
+      this.throwJava('java/lang/NullPointerException', name);
+    }
+    var info = this.objectClassInfo(receiver);
+    var resolved = this.findMethod(info, name, descriptor);
+    if (!resolved) {
+      return this.invokeHostByName(info, name, descriptor, receiver, args || []);
+    }
+    return this.execute(resolved.owner, resolved.method, receiver, args || []);
+  };
+
+  runtime.JavaRuntime.prototype.construct = function (className, descriptor, args) {
+    var info = this.classInfo(className);
+    this.initializeClass(info);
+    var object = this.allocateObject(info);
+    var init = this.findMethod(info, '<init>', descriptor);
+    if (init) this.execute(init.owner, init.method, object, args || []);
+    else this.invokeHostByName(info, '<init>', descriptor, object, args || []);
+    return object;
+  };
+
+  runtime.JavaRuntime.prototype.getStaticByName = function (className, name, descriptor) {
+    var info = this.classInfo(className);
+    this.initializeClass(info);
+    return this.getStaticField(info, name, descriptor);
+  };
+
+  runtime.JavaRuntime.prototype.putStaticByName = function (className, name, descriptor, value) {
+    var info = this.classInfo(className);
+    this.initializeClass(info);
+    this.putStaticField(info, name, descriptor, value);
+  };
+})();
+ + lambdaId;
+      var interfaces = [targetInterface];
+      var bridgeTypes = [];
+
+      if (reference.name === 'altMetafactory') {
+        var flagsValue = runtime.resolveConstant(classFile, bootstrap.arguments[3]);
+        var flags = Number(flagsValue) | 0;
+        var argumentIndex = 4;
+        if (flags & 1) interfaces.push('java/io/Serializable');
+        if (flags & 2) {
+          var markerCount = Number(runtime.resolveConstant(classFile, bootstrap.arguments[argumentIndex++])) | 0;
+          for (var markerIndex = 0; markerIndex < markerCount; markerIndex++) {
+            var marker = runtime.resolveConstant(classFile, bootstrap.arguments[argumentIndex++]);
+            if (!marker || marker.kind !== 'class') {
+              this.throwJava('java/lang/BootstrapMethodError', 'Invalid lambda marker interface');
+            }
+            interfaces.push(marker.name);
+          }
+        }
+        if (flags & 4) {
+          var bridgeCount = Number(runtime.resolveConstant(classFile, bootstrap.arguments[argumentIndex++])) | 0;
+          for (var bridgeIndex = 0; bridgeIndex < bridgeCount; bridgeIndex++) {
+            var bridge = runtime.resolveConstant(classFile, bootstrap.arguments[argumentIndex++]);
+            if (!bridge || bridge.kind !== 'methodType') {
+              this.throwJava('java/lang/BootstrapMethodError', 'Invalid lambda bridge method type');
+            }
+            bridgeTypes.push(bridge.descriptor);
+          }
+        }
+      }
+
+      var captured = args.slice();
+      var self = this;
+      this.registerHostClass(lambdaClass, 'java/lang/Object', function (runtimeInstance) {
+        return {
+          __javaObject: runtimeInstance.ensureHostClass(lambdaClass),
+          __hostClass: lambdaClass,
+          __lambdaCaptured: captured.slice()
+        };
+      });
+      this.registerHostInterfaces(lambdaClass, interfaces);
+
+      function invokeLambda(receiver, samArgs) {
+        var callArgs = receiver.__lambdaCaptured.slice();
+        if (implKind === 6) {
+          return self.invokeStaticByName(implRef.owner, implRef.name, implRef.descriptor,
+            callArgs.concat(samArgs));
+        }
+        if (implKind === 8) {
+          return self.construct(implRef.owner, implRef.descriptor, callArgs.concat(samArgs));
+        }
+        if (implKind === 5 || implKind === 7 || implKind === 9) {
+          var target;
+          if (callArgs.length) {
+            target = callArgs.shift();
+          } else {
+            if (!samArgs.length) {
+              self.throwJava('java/lang/BootstrapMethodError', 'Unbound lambda receiver is missing');
+            }
+            target = samArgs.shift();
+          }
+          if (target === null || target === undefined) {
+            self.throwJava('java/lang/NullPointerException', implRef.name);
+          }
+          var methodArgs = callArgs.concat(samArgs);
+          if (implKind === 7) {
+            return self.invokeSpecial(self.classInfo(implRef.owner), implRef.name,
+              implRef.descriptor, target, methodArgs);
+          }
+          return self.invokeVirtualByName(target, implRef.name, implRef.descriptor, methodArgs);
+        }
+        self.throwJava('java/lang/UnsupportedOperationException',
+          'Unsupported lambda method handle kind: ' + implKind);
+      }
+
+      var samDescriptor = samType.descriptor;
+      this.registerHostMethod(lambdaClass, nat.name, samDescriptor, invokeLambda);
+      for (var bridgeIndex2 = 0; bridgeIndex2 < bridgeTypes.length; bridgeIndex2++) {
+        this.registerHostMethod(lambdaClass, nat.name, bridgeTypes[bridgeIndex2], invokeLambda);
+      }
+      return {
+        __javaObject: this.ensureHostClass(lambdaClass),
+        __hostClass: lambdaClass,
+        __lambdaCaptured: captured
+      };
+    }
+
     if (!reference || reference.owner !== 'java/lang/invoke/StringConcatFactory') {
       this.throwJava('java/lang/UnsupportedOperationException',
         'Unsupported invokedynamic bootstrap: ' + (reference ? reference.owner + '.' + reference.name : 'unknown'));
