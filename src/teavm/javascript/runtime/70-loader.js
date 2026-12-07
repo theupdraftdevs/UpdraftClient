@@ -734,6 +734,20 @@
         return;
       }
       if (typeof snapshot !== 'object') throw new TypeError('Client snapshot must be an object');
+      var inventory = Array.isArray(snapshot.inventory) ? snapshot.inventory.slice(0, 41).map(function (slot) {
+        slot = slot && typeof slot === 'object' ? slot : {};
+        var count = Math.max(0, Math.floor(Number(slot.count || 0)));
+        return { empty: slot.empty === true || count <= 0, count: count, name: String(slot.name || '') };
+      }) : [];
+      var selectedSlot = Math.max(0, Math.min(8, Math.floor(Number(snapshot.selectedSlot || 0))));
+      if (!Array.isArray(snapshot.inventory) && Number(snapshot.heldItemCount || 0) > 0) {
+        inventory[selectedSlot] = {
+          empty: false,
+          count: Math.max(0, Math.floor(Number(snapshot.heldItemCount || 0))),
+          name: String(snapshot.heldItemName || '')
+        };
+      }
+      while (inventory.length < 41) inventory.push({ empty: true, count: 0, name: '' });
       clientSnapshot = {
         playerName: snapshot.playerName == null ? '' : String(snapshot.playerName),
         health: Number(snapshot.health || 0),
@@ -744,14 +758,10 @@
         onGround: snapshot.onGround === true,
         foodLevel: Math.max(0, Math.min(20, Math.floor(Number(snapshot.foodLevel || 0)))),
         saturation: Math.max(0, Number(snapshot.saturation || 0)),
-        selectedSlot: Math.max(0, Math.min(8, Math.floor(Number(snapshot.selectedSlot || 0)))),
+        selectedSlot: selectedSlot,
         heldItemName: String(snapshot.heldItemName || ''),
         heldItemCount: Math.max(0, Math.floor(Number(snapshot.heldItemCount || 0))),
-        inventory: Array.isArray(snapshot.inventory) ? snapshot.inventory.slice(0, 41).map(function (slot) {
-          slot = slot && typeof slot === 'object' ? slot : {};
-          var count = Math.max(0, Math.floor(Number(slot.count || 0)));
-          return { empty: slot.empty === true || count <= 0, count: count, name: String(slot.name || '') };
-        }) : [],
+        inventory: inventory,
         sprinting: snapshot.sprinting === true,
         sneaking: snapshot.sneaking === true,
         abilities: snapshot.abilities || {},
