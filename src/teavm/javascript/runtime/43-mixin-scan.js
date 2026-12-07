@@ -8,6 +8,17 @@
   var INJECT_ANNOTATION = 'Lorg/spongepowered/asm/mixin/injection/Inject;';
   var AT_ANNOTATION = 'Lorg/spongepowered/asm/mixin/injection/At;';
   var SHADOW_ANNOTATION = 'Lorg/spongepowered/asm/mixin/Shadow;';
+  var UNSUPPORTED_MEMBER_ANNOTATIONS = {
+    'Lorg/spongepowered/asm/mixin/Overwrite;': '@Overwrite',
+    'Lorg/spongepowered/asm/mixin/Unique;': '@Unique',
+    'Lorg/spongepowered/asm/mixin/gen/Accessor;': '@Accessor',
+    'Lorg/spongepowered/asm/mixin/gen/Invoker;': '@Invoker',
+    'Lorg/spongepowered/asm/mixin/injection/Redirect;': '@Redirect',
+    'Lorg/spongepowered/asm/mixin/injection/ModifyArg;': '@ModifyArg',
+    'Lorg/spongepowered/asm/mixin/injection/ModifyArgs;': '@ModifyArgs',
+    'Lorg/spongepowered/asm/mixin/injection/ModifyVariable;': '@ModifyVariable',
+    'Lorg/spongepowered/asm/mixin/injection/ModifyConstant;': '@ModifyConstant'
+  };
 
   function annotationValue(annotation, name) {
     for (var i = 0; i < annotation.values.length; i++) {
@@ -68,6 +79,23 @@
     return shadows;
   }
 
+  function parseUnsupportedMembers(classFile) {
+    var unsupported = [];
+    (classFile.fields || []).concat(classFile.methods || []).forEach(function (member) {
+      (member.annotations || []).forEach(function (annotation) {
+        var label = UNSUPPORTED_MEMBER_ANNOTATIONS[annotation.descriptor];
+        if (!label) return;
+        unsupported.push({
+          name: member.name,
+          descriptor: member.descriptor,
+          kind: (classFile.fields || []).indexOf(member) >= 0 ? 'field' : 'method',
+          annotation: label
+        });
+      });
+    });
+    return unsupported;
+  }
+
   function parseInjectors(classFile) {
     var plans = [];
     classFile.methods.forEach(function (method) {
@@ -108,6 +136,7 @@
       className: classFile.name, configPath: configPath,
       targets: Object.freeze(targets),
       shadows: Object.freeze(parseShadowMembers(classFile).map(function (member) { return Object.freeze(member); })),
+      unsupportedMembers: Object.freeze(parseUnsupportedMembers(classFile).map(function (member) { return Object.freeze(member); })),
       injectors: Object.freeze(parseInjectors(classFile).map(function (plan) { return Object.freeze(plan); }))
     });
   };
