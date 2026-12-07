@@ -201,6 +201,8 @@
     var clientStartTickClass = clientTickEventsClass + '$StartTick';
     var clientEndTickClass = clientTickEventsClass + '$EndTick';
     var minecraftClientClass = 'net/minecraft/client/Minecraft';
+    var gameSettingsClass = 'net/minecraft/client/GameSettings';
+    var playerControllerClass = 'net/minecraft/client/multiplayer/PlayerController';
     function createFabricEvent() {
       return {
         __javaObject: jr.ensureHostClass(fabricEventClass),
@@ -215,6 +217,8 @@
     jr.registerHostClass(clientStartTickClass, 'java/lang/Object');
     jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
     jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
+    jr.registerHostClass(gameSettingsClass, 'java/lang/Object');
+    jr.registerHostClass(playerControllerClass, 'java/lang/Object');
     // A deliberately small, read-only Minecraft 1.14.4 client surface.
     // The hierarchy mirrors the real game classes so inherited calls resolve.
     var entityClass = 'net/minecraft/entity/Entity';
@@ -262,6 +266,46 @@
     ['disableDamage', 'isFlying', 'allowFlying', 'isCreativeMode', 'allowEdit'].forEach(function (field) {
       jr.registerHostField(abilitiesClass, field, 'Z', function () {
         return !!(clientSnapshot && clientSnapshot.abilities && clientSnapshot.abilities[field]);
+      });
+    });
+    jr.registerHostField(minecraftClientClass, 'gameSettings',
+      'Lnet/minecraft/client/GameSettings;', function () {
+        return { __javaObject: jr.ensureHostClass(gameSettingsClass), __hostClass: gameSettingsClass };
+      });
+    jr.registerHostField(minecraftClientClass, 'playerController',
+      'Lnet/minecraft/client/multiplayer/PlayerController;', function () {
+        return { __javaObject: jr.ensureHostClass(playerControllerClass), __hostClass: playerControllerClass };
+      });
+    var settingFields = {
+      fov: 'D', gamma: 'D', renderDistanceChunks: 'I', framerateLimit: 'I',
+      guiScale: 'I', thirdPersonView: 'I', hideGUI: 'Z', showDebugInfo: 'Z',
+      vsync: 'Z', fullscreen: 'Z', viewBobbing: 'Z', fancyGraphics: 'Z',
+      pauseOnLostFocus: 'Z', autoJump: 'Z', smoothCamera: 'Z',
+      toggleSprintActive: 'Z', toggleSneakActive: 'Z'
+    };
+    Object.keys(settingFields).forEach(function (field) {
+      jr.registerHostField(gameSettingsClass, field, settingFields[field], function () {
+        return clientSnapshot && clientSnapshot.options ? clientSnapshot.options[field] : 0;
+      });
+    });
+    var controllerMethods = {
+      'isInCreativeMode()Z': 'creative',
+      'isSpectatorMode()Z': 'spectator',
+      'isNotCreative()Z': 'notCreative',
+      'gameIsSurvivalOrAdventure()Z': 'survivalOrAdventure',
+      'shouldDrawHUD()Z': 'shouldDrawHUD',
+      'extendedReach()Z': 'extendedReach',
+      'getIsHittingBlock()Z': 'hittingBlock',
+      'getBlockReachDistance()F': 'blockReachDistance'
+    };
+    Object.keys(controllerMethods).forEach(function (signature) {
+      var split = signature.indexOf('(');
+      var name = signature.slice(0, split);
+      var descriptor = signature.slice(split);
+      var key = controllerMethods[signature];
+      jr.registerHostMethod(playerControllerClass, name, descriptor, function () {
+        var controller = clientSnapshot && clientSnapshot.options && clientSnapshot.options.controller;
+        return controller && controller.available ? controller[key] : (descriptor === '()Z' ? false : 0);
       });
     });
     jr.registerHostField(minecraftClientClass, 'player',
