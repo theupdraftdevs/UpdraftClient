@@ -213,11 +213,11 @@ public class MainMenuScreen extends Screen {
                     I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, button -> {
                 this.mc.displayGuiScreen(new MultiplayerScreen(this));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 68, this.menuWidth, 28,
+            this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 34,
                     I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
                 this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 102, this.menuWidth, 28,
+            this.addButton(new MenuButton(this.menuX, buttonY + 114, this.menuWidth, 34,
                     "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         }
 
@@ -292,12 +292,12 @@ public class MainMenuScreen extends Screen {
         int x = this.profileX;
         int y = this.profileY;
         boolean hovered = this.isOverProfile(mouseX, mouseY);
-        this.drawCenteredString(this.font, "YOUR PROFILE", x + this.profileWidth / 2, y + 13, 0xFFF0B429);
+        this.drawCenteredString(this.font, "YOUR PROFILE", x + this.profileWidth / 2, y + 13, 0xFF42CFFF);
 
         int headSize = 42;
         int headX = x + (this.profileWidth - headSize) / 2;
         int headY = y + 31;
-        renderGoldPanel(headX - 3, headY - 3, headSize + 6, headSize + 6, hovered);
+        renderAquaPanel(headX - 3, headY - 3, headSize + 6, headSize + 6, hovered);
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableBlend();
         this.mc.getTextureManager().bindTexture(EaglerProfile.getActiveSkinResourceLocation());
@@ -305,14 +305,14 @@ public class MainMenuScreen extends Screen {
         blit(headX, headY, headSize, headSize, 40.0F, 8.0F, 8, 8, 64, 64);
 
         this.drawCenteredString(this.font, EaglerProfile.getName(), x + this.profileWidth / 2, y + 84,
-                hovered ? 0xFFFFFFFF : 0xFFE8E3D8);
+                hovered ? 0xFFFFFFFF : 0xFFE6F8FF);
         this.drawCenteredString(this.font, "• ACCOUNT READY", x + this.profileWidth / 2, y + 100, 0xFFB0B0B0);
         if (hovered) {
             Mouse.showCursor(EnumCursorType.HAND);
         }
     }
 
-    private void renderGoldAtmosphere() {
+    private void renderAquaAtmosphere() {
         long time = net.minecraft.util.Util.milliTime();
         for (int i = 0; i < 52; ++i) {
             float phase = (time * 0.00028F) + i * 1.71F;
@@ -324,21 +324,21 @@ public class MainMenuScreen extends Screen {
         }
     }
 
-    private static void renderGoldPanel(int x, int y, int width, int height, boolean highlighted) {
-        AbstractGui.fill(x - 2, y - 2, x + width + 2, y + height + 2, highlighted ? 0x22F0B429 : 0x0EC9921A);
+    private static void renderAquaPanel(int x, int y, int width, int height, boolean highlighted) {
+        AbstractGui.fill(x - 2, y - 2, x + width + 2, y + height + 2, highlighted ? 0x2242CFFF : 0x0E39E6B0);
         AbstractGui.fill(x, y, x + width, y + height, 0xE9080808);
-        AbstractGui.fill(x, y, x + width, y + 1, 0xFFC9921A);
-        AbstractGui.fill(x, y + height - 1, x + width, y + height, 0xFF7B5715);
-        AbstractGui.fill(x, y, x + 1, y + height, 0xFFC9921A);
-        AbstractGui.fill(x + width - 1, y, x + width, y + height, 0xFF7B5715);
+        AbstractGui.fill(x, y, x + width, y + 1, 0xFF39E6B0);
+        AbstractGui.fill(x, y + height - 1, x + width, y + height, 0xFF147D79);
+        AbstractGui.fill(x, y, x + 1, y + height, 0xFF39E6B0);
+        AbstractGui.fill(x + width - 1, y, x + width, y + height, 0xFF147D79);
     }
 
-    private static void renderGoldButton(int x, int y, int width, int height, boolean hovered, boolean active, float alpha) {
+    private static void renderAquaButton(int x, int y, int width, int height, boolean hovered, boolean active, float alpha) {
         int a = MathHelper.ceil(alpha * 255.0F);
-        int fill = !active ? 0xFF090909 : (hovered ? 0xFF211806 : 0xFF101010);
-        int border = !active ? 0xFF4A3B20 : (hovered ? 0xFFF0B429 : 0xFF8A641B);
+        int fill = !active ? 0xFF07111B : (hovered ? 0xFF0B2634 : 0xFF0A1722);
+        int border = !active ? 0xFF23495A : (hovered ? 0xFF42CFFF : 0xFF237D83);
         if (active && hovered) {
-            AbstractGui.fill(x - 3, y - 3, x + width + 3, y + height + 3, (Math.min(75, a / 3) << 24) | 0x00F0B429);
+            AbstractGui.fill(x - 3, y - 3, x + width + 3, y + height + 3, (Math.min(75, a / 3) << 24) | 0x0042CFFF);
         }
         AbstractGui.fill(x, y, x + width, y + height, (a << 24) | (fill & 0xFFFFFF));
         AbstractGui.fill(x, y, x + width, y + 1, (a << 24) | (border & 0xFFFFFF));
@@ -358,7 +358,7 @@ public class MainMenuScreen extends Screen {
         fill(0, 0, this.width, this.height, 0xFF000000);
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        this.renderGoldAtmosphere();
+        this.renderAquaAtmosphere();
         int i = 274;
         int j = this.width / 2 - 137;
         int k = 30;
@@ -376,7 +376,7 @@ public class MainMenuScreen extends Screen {
             float bob = MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 4000L) / 4000.0F * ((float) Math.PI * 2.0F)) * 2.0F;
             int logoTop = 12 + (int) bob;
             int glowAlpha = 16 + (int) ((MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 2600L) / 2600.0F * ((float) Math.PI * 2.0F)) + 1.0F) * 9.0F);
-            fill(titleCenter - 120, logoTop - 5, titleCenter + 120, logoTop + 82, (glowAlpha << 24) | 0x00F0B429);
+            fill(titleCenter - 120, logoTop - 5, titleCenter + 120, logoTop + 82, (glowAlpha << 24) | 0x0042CFFF);
             GlStateManager.pushMatrix();
             GlStateManager.translatef((float) titleCenter, (float) logoTop, 0.0F);
             float titleScale = Math.min(1.0F, (this.width - 36) / (float) Math.max(1, net.minecraft.client.gui.TitleLogo.logoWidth()));
@@ -386,13 +386,13 @@ public class MainMenuScreen extends Screen {
             GlStateManager.popMatrix();
 
             this.drawCenteredString(this.font, "UPDRAFT CLIENT  •  " + EaglercraftVersion.projectForkVersion,
-                    titleCenter, 91, 0x00F0B429 | l);
+                    titleCenter, 91, 0x0042CFFF | l);
             if (this.splashText != null) {
                 float splashPulse = 1.0F + MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 1800L) / 1800.0F * ((float) Math.PI * 2.0F)) * 0.025F;
                 GlStateManager.pushMatrix();
                 GlStateManager.translatef((float) titleCenter, 108.0F, 0.0F);
                 GlStateManager.scalef(splashPulse, splashPulse, 1.0F);
-                this.drawCenteredString(this.font, this.splashText, 0, 0, 0x00B0B0B0 | l);
+                this.drawCenteredString(this.font, this.splashText, 0, 0, 0x008FB9C9 | l);
                 GlStateManager.popMatrix();
             }
 
@@ -433,18 +433,18 @@ public class MainMenuScreen extends Screen {
             }
 
             boolean wideLayout = this.width >= 576;
-            renderGoldPanel(this.menuX - 10, this.menuTop - 8, this.menuWidth + 20,
+            renderAquaPanel(this.menuX - 10, this.menuTop - 8, this.menuWidth + 20,
                     (this.menuBottom - this.menuTop) + 16, false);
             if (wideLayout) {
-                renderGoldPanel(this.profileX - 8, this.profileY - 8, this.profileWidth + 16,
+                renderAquaPanel(this.profileX - 8, this.profileY - 8, this.profileWidth + 16,
                         PROFILE_HEIGHT + 16, this.isOverProfile(p_render_1_, p_render_2_));
-                renderGoldPanel(this.quickX - 8, this.menuTop - 8, this.quickWidth + 16,
+                renderAquaPanel(this.quickX - 8, this.menuTop - 8, this.quickWidth + 16,
                         PROFILE_HEIGHT + 16, false);
                 this.drawCenteredString(this.font, "SHORTCUTS", this.quickX + this.quickWidth / 2,
-                        this.menuTop + 14, 0xFFF0B429);
+                        this.menuTop + 14, 0xFF42CFFF);
             }
             this.drawCenteredString(this.font, "PLAY", this.menuX + this.menuWidth / 2,
-                    this.menuTop + 17, 0xFFF0B429);
+                    this.menuTop + 17, 0xFF42CFFF);
             this.renderProfileCard(p_render_1_, p_render_2_, f1);
 
             // A thin animated gold rule anchors the footer without competing
@@ -452,9 +452,9 @@ public class MainMenuScreen extends Screen {
             int lineWidth = Math.max(80, this.width / 3);
             int lineX = (this.width - lineWidth) / 2;
             int shimmer = (int) (net.minecraft.util.Util.milliTime() % Math.max(1, lineWidth));
-            fill(lineX, this.height - 24, lineX + lineWidth, this.height - 23, 0xFF493510);
+            fill(lineX, this.height - 24, lineX + lineWidth, this.height - 23, 0xFF123A49);
             fill(lineX + shimmer, this.height - 25, Math.min(lineX + lineWidth, lineX + shimmer + 24),
-                    this.height - 22, 0xFFF0B429);
+                    this.height - 22, 0xFF42CFFF);
 
             if (this.openGLWarning1 != null) {
                 this.openGLWarning1.render(l);
@@ -610,7 +610,7 @@ public class MainMenuScreen extends Screen {
         public void renderButton(int mouseX, int mouseY, float partialTicks) {
             Minecraft minecraft = Minecraft.getInstance();
             GlStateManager.disableDepthTest();
-            renderGoldButton(this.x, this.y, this.width, this.height,
+            renderAquaButton(this.x, this.y, this.width, this.height,
                     this.isHovered(), this.active, this.alpha);
             this.renderBg(minecraft, mouseX, mouseY);
             int textColor = net.minecraft.client.gui.theme.ClientTheme.buttonTextColor(this.isHovered(), this.active);
