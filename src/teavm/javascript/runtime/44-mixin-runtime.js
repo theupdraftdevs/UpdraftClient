@@ -60,6 +60,13 @@
     javaRuntime.registerHostClass(callbackInfoReturnableClass, callbackInfoClass);
 
     (plans || []).forEach(function (plan) {
+      if (plan.shadows && plan.shadows.length) {
+        if (plan.required) {
+          throw new Error('Required Mixin uses @Shadow members before target-object binding is available: ' +
+            plan.className);
+        }
+        return;
+      }
       (plan.injectors || []).forEach(function (injector) {
         if (!injector.supported) {
           if (plan.required) {
