@@ -190,6 +190,26 @@ public final class ModRuntimeHooks {
             boolean isCreativeMode, boolean allowEdit, boolean inWorld, String inventoryJson, String optionsJson);
 
 
+    /**
+     * Runs installed Fabric Mixin injectors at the explicitly bridged HUD hook.
+     * The target and arguments are snapshots; this is not general bytecode
+     * transformation or arbitrary target-object access.
+     */
+    public static boolean dispatchMixinInjections(String targetClass, String targetMethod, String point, float partialTicks) {
+        ensureRuntime0();
+        return dispatchMixinInjections0(targetClass, targetMethod, point, partialTicks);
+    }
+
+    @JSBody(params = { "targetClass", "targetMethod", "point", "partialTicks" }, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "var runtime = root.updraftModRuntime;" +
+            "if (runtime && typeof runtime.dispatchMixinInjections === 'function') {" +
+            "  return runtime.dispatchMixinInjections(targetClass, targetMethod, point, [partialTicks]);" +
+            "}" +
+            "return true;"
+    )
+    private static native boolean dispatchMixinInjections0(String targetClass, String targetMethod, String point, float partialTicks);
+
     public static void openModMenu() {
         ensureRuntime0();
         openModMenu0();
