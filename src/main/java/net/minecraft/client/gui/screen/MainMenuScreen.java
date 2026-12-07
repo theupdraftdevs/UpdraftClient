@@ -394,13 +394,13 @@ public class MainMenuScreen extends Screen {
             GlStateManager.popMatrix();
 
             this.drawCenteredString(this.font, "UPDRAFT CLIENT  •  " + EaglercraftVersion.projectForkVersion,
-                    titleCenter, 91, 0xFFF0B429 | l);
+                    titleCenter, 91, 0x00F0B429 | l);
             if (this.splashText != null) {
                 float splashPulse = 1.0F + MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 1800L) / 1800.0F * ((float) Math.PI * 2.0F)) * 0.025F;
                 GlStateManager.pushMatrix();
                 GlStateManager.translatef((float) titleCenter, 108.0F, 0.0F);
                 GlStateManager.scalef(splashPulse, splashPulse, 1.0F);
-                this.drawCenteredString(this.font, this.splashText, 0, 0, 0xFFB0B0B0 | l);
+                this.drawCenteredString(this.font, this.splashText, 0, 0, 0x00B0B0B0 | l);
                 GlStateManager.popMatrix();
             }
 
