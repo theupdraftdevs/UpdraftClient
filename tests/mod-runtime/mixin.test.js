@@ -116,3 +116,49 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
   assert.equal(plan.injectors[0].cancellable, true);
   assert.equal(plan.injectors[0].supported, true);
 });
+
+
+test('parses injector descriptors and dispatches matching HEAD/RETURN injections', () => {
+  const { runtime } = loadRuntime();
+  assert.deepEqual(
+    Array.from(runtime.parseMixinMethodArguments('(FIIILorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V')),
+    ['F', 'I', 'I', 'I', 'Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;']
+  );
+
+  const hostMethods = Object.create(null);
+  const calls = [];
+  const javaRuntime = {
+    registerHostClass() {},
+    registerHostMethod(owner, name, descriptor, fn) {
+      hostMethods[owner + '.' + name + descriptor] = fn;
+    },
+    ensureHostClass(name) { return { name: name }; },
+    invokeStaticByName(owner, name, descriptor, args) {
+      calls.push({ owner, name, args });
+      const callback = args[args.length - 1];
+      hostMethods['org/spongepowered/asm/mixin/injection/callback/CallbackInfo.cancel()V'](callback);
+    },
+    throwJava(name, message) { throw new Error(name + ': ' + message); }
+  };
+  const dispatcher = runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/HudMixin',
+    targets: ['net/minecraft/client/gui/IngameGui'],
+    required: true,
+    injectors: [{
+      injector: 'onRender',
+      descriptor: '(FLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V',
+      isStatic: true,
+      methods: ['renderGameOverlay'],
+      point: 'HEAD',
+      cancellable: true,
+      supported: true
+    }]
+  }]);
+
+  assert.equal(dispatcher.count, 1);
+  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', 'HEAD', [0.5]), false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].args[0], 0.5);
+  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', 'RETURN', [0.5]), true);
+  assert.equal(dispatcher.dispatch('net/minecraft/client/Minecraft', 'renderGameOverlay', 'HEAD', [0.5]), true);
+});
