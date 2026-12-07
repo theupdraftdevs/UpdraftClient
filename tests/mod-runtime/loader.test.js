@@ -81,6 +81,29 @@ test.describe('mod loader JAR handling', () => {
     assert.ok(logs.some((line) => line.includes('alpha initialized')));
   });
 
+  test('initialization is idempotent and rejects installs after it starts', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('alpha', { entrypoints: { main: ['fixtures.loader.AlphaMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+
+    const firstRun = loader.initialize();
+    const concurrentRun = loader.initialize();
+    assert.strictEqual(concurrentRun, firstRun);
+
+    const firstResult = await firstRun;
+    const secondResult = await loader.initialize();
+    assert.strictEqual(secondResult, firstResult);
+    assert.equal(loader.lifecycle, 'initialized');
+    assert.equal(orderLog(loader), 'alpha;');
+
+    await assert.rejects(
+      loader.addJar(makeJar({ metadata: meta('late') })),
+      /Cannot add JARs after initialization has started/
+    );
+  });
+
   test('runs client entrypoints in a client environment', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
