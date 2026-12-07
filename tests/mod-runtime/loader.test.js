@@ -729,10 +729,23 @@ test('exposes read-only item durability data for armor HUD mods', () => {
   };
   loader.setClientSnapshot({ inventory: inventorySnapshot, selectedSlot: 0 });
 
+  const minecraft = jr.invokeStaticByName(
+    'net/minecraft/client/Minecraft',
+    'getInstance',
+    '()Lnet/minecraft/client/Minecraft;',
+    []
+  );
+  const player = jr.getInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  );
   const inventory = jr.getInstanceField(
-    jr.getInstanceField(jr.getStaticByName('net/minecraft/client/Minecraft', 'instance',
-      'Lnet/minecraft/client/Minecraft;'), 'player', 'Lnet/minecraft/client/entity/player/ClientPlayerEntity;'),
-    'inventory', 'Lnet/minecraft/entity/player/PlayerInventory;'
+    player,
+    'inventory',
+    'Lnet/minecraft/entity/player/PlayerInventory;',
+    jr.classInfo('net/minecraft/entity/player/PlayerEntity')
   );
   const helmet = jr.invokeVirtualByName(inventory, 'getStackInSlot',
     '(I)Lnet/minecraft/item/ItemStack;', [36]);
