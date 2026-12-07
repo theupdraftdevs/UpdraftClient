@@ -562,6 +562,43 @@ test('exposes read-only GameSettings and player controller state', () => {
   assert.equal(jr.invokeVirtualByName(controller, 'getBlockReachDistance', '()F', []), 4.5);
 });
 
+test('registers Fabric-style keybindings and tracks held and pressed states', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  const binding = jr.construct(
+    'net/minecraft/client/settings/KeyBinding',
+    '(Ljava/lang/String;ILjava/lang/String;)V',
+    ['key.updraft.open_menu', 75, 'category.updraft']
+  );
+  const registered = jr.invokeStaticByName(
+    'net/fabricmc/fabric/api/client/keybinding/v1/KeyBindingHelper',
+    'registerKeyBinding',
+    '(Lnet/minecraft/client/settings/KeyBinding;)Lnet/minecraft/client/settings/KeyBinding;',
+    [binding]
+  );
+  assert.equal(registered, binding);
+  assert.equal(jr.invokeVirtualByName(binding, 'getKeyDescription', '()Ljava/lang/String;', []),
+    'key.updraft.open_menu');
+  assert.equal(jr.invokeVirtualByName(binding, 'getKeyCategory', '()Ljava/lang/String;', []),
+    'category.updraft');
+
+  loader.setKeyState(75, true, false);
+  assert.equal(jr.invokeVirtualByName(binding, 'isKeyDown', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(binding, 'isPressed', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(binding, 'isPressed', '()Z', []), false);
+
+  loader.setKeyState(75, true, true);
+  assert.equal(jr.invokeVirtualByName(binding, 'isPressed', '()Z', []), false);
+  loader.setKeyState(75, false, false);
+  assert.equal(jr.invokeVirtualByName(binding, 'isKeyDown', '()Z', []), false);
+
+  loader.setKeyState(75, true, false);
+  loader.clearKeyStates();
+  assert.equal(jr.invokeVirtualByName(binding, 'isKeyDown', '()Z', []), false);
+  assert.equal(jr.invokeVirtualByName(binding, 'isPressed', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(binding, 'isPressed', '()Z', []), false);
+});
+
 test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
