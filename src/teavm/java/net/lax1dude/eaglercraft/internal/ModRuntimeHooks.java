@@ -100,7 +100,12 @@ public final class ModRuntimeHooks {
             json.append(",\"count\":").append(empty ? 0 : stack.getCount());
             json.append(",\"name\":\"");
             if (!empty) json.append(escapeJson(stack.getDisplayName().getString()));
-            json.append("\"}");
+            json.append("\"");
+            json.append(",\"damage\":").append(empty ? 0 : stack.getDamage());
+            json.append(",\"maxDamage\":").append(empty ? 0 : stack.getMaxDamage());
+            json.append(",\"damageable\":").append(!empty && stack.isDamageable());
+            json.append(",\"damaged\":").append(!empty && stack.isDamaged());
+            json.append("}");
         }
         return json.append(']').toString();
     }
