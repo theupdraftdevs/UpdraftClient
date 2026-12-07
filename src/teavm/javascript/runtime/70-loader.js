@@ -896,8 +896,8 @@
           if (mod.status === 'loaded' && mod.mixinPlans) allMixinPlans = allMixinPlans.concat(mod.mixinPlans);
         });
         loader.mixinDispatcher = runtime.createMixinDispatcher(jr, allMixinPlans);
-        loader.dispatchMixinInjections = function (targetClass, targetMethod, point, targetArgs) {
-          return loader.mixinDispatcher.dispatch(targetClass, targetMethod, point, targetArgs);
+        loader.dispatchMixinInjections = function (targetClass, targetMethod, targetDescriptor, point, targetArgs) {
+          return loader.mixinDispatcher.dispatch(targetClass, targetMethod, targetDescriptor, point, targetArgs);
         };
         runtime.activeModLoader = loader;
         runtime.dispatchMixinInjections = loader.dispatchMixinInjections;
