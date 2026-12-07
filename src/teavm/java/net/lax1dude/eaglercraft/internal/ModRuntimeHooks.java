@@ -74,7 +74,7 @@ public final class ModRuntimeHooks {
     private static void publishClientSnapshot() {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
-            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false, false);
+            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false, false, "[]");
             return;
         }
         updateClientSnapshot0(client.player.getName().getString(),
@@ -87,22 +87,61 @@ public final class ModRuntimeHooks {
                 client.player.isSneaking(), client.player.abilities.disableDamage,
                 client.player.abilities.isFlying, client.player.abilities.allowFlying,
                 client.player.abilities.isCreativeMode, client.player.abilities.allowEdit,
-                client.world != null);
+                client.world != null, serializeInventory(client.player.inventory));
+    }
+
+    private static String serializeInventory(net.minecraft.entity.player.PlayerInventory inventory) {
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < inventory.getSizeInventory(); i++) {
+            if (i > 0) json.append(',');
+            net.minecraft.item.ItemStack stack = inventory.getStackInSlot(i);
+            boolean empty = stack == null || stack.isEmpty();
+            json.append("{\\"empty\\":").append(empty);
+            json.append(",\\"count\\":").append(empty ? 0 : stack.getCount());
+            json.append(",\\"name\\":\\"");
+            if (!empty) json.append(escapeJson(stack.getDisplayName().getString()));
+            json.append("\\"}");
+        }
+        return json.append(']').toString();
+    }
+
+    private static String escapeJson(String value) {
+        StringBuilder escaped = new StringBuilder(value.length() + 16);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '\\\\': escaped.append("\\\\\\\\"); break;
+                case '\\"': escaped.append("\\\\ით"); break;
+                case '\\n': escaped.append("\\\\n"); break;
+                case '\\r': escaped.append("\\\\r"); break;
+                case '\\t': escaped.append("\\\\t"); break;
+                default:
+                    if (c < 32) {
+                        String hex = Integer.toHexString(c);
+                        escaped.append("\\\\u");
+                        for (int pad = hex.length(); pad < 4; pad++) escaped.append('0');
+                        escaped.append(hex);
+                    } else {
+                        escaped.append(c);
+                    }
+            }
+        }
+        return escaped.toString();
     }
 
     @JSBody(params = { "playerName", "health", "x", "y", "z", "yaw", "onGround", "foodLevel", "saturation", "selectedSlot", "heldItemName", "heldItemCount",
             "sprinting", "sneaking", "disableDamage", "isFlying", "allowFlying",
-            "isCreativeMode", "allowEdit", "inWorld" }, script =
+            "isCreativeMode", "allowEdit", "inWorld", "inventoryJson" }, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
             "var runtime = root.updraftModRuntime;" +
             "if (runtime && typeof runtime.setClientSnapshot === 'function') {" +
-            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, selectedSlot: selectedSlot, heldItemName: heldItemName, heldItemCount: heldItemCount, sprinting: sprinting, sneaking: sneaking, abilities: { disableDamage: disableDamage, isFlying: isFlying, allowFlying: allowFlying, isCreativeMode: isCreativeMode, allowEdit: allowEdit }, inWorld: inWorld });" +
+            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, selectedSlot: selectedSlot, heldItemName: heldItemName, heldItemCount: heldItemCount, sprinting: sprinting, sneaking: sneaking, abilities: { disableDamage: disableDamage, isFlying: isFlying, allowFlying: allowFlying, isCreativeMode: isCreativeMode, allowEdit: allowEdit }, inWorld: inWorld, inventory: JSON.parse(inventoryJson) });" +
             "}"
     )
     private static native void updateClientSnapshot0(String playerName, float health, double x, double y, double z, float yaw, boolean onGround, int foodLevel, float saturation, int selectedSlot,
             String heldItemName, int heldItemCount, boolean sprinting, boolean sneaking,
             boolean disableDamage, boolean isFlying, boolean allowFlying,
-            boolean isCreativeMode, boolean allowEdit, boolean inWorld);
+            boolean isCreativeMode, boolean allowEdit, boolean inWorld, String inventoryJson);
 
 
     public static void openModMenu() {
