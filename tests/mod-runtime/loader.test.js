@@ -292,6 +292,58 @@ test.describe('mod loader JAR handling', () => {
   ), null);
 });
 
+test('exposes player hunger, saturation and client-world state', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  loader.setClientSnapshot({
+    playerName: 'HungryTester',
+    health: 18,
+    foodLevel: 14,
+    saturation: 6.5,
+    inWorld: true
+  });
+
+  const minecraft = jr.invokeStaticByName(
+    'net/minecraft/client/Minecraft',
+    'getInstance',
+    '()Lnet/minecraft/client/Minecraft;',
+    []
+  );
+  const player = jr.getInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  );
+  const foodStats = jr.invokeVirtualByName(
+    player,
+    'getFoodStats',
+    '()Lnet/minecraft/util/FoodStats;',
+    []
+  );
+  assert.equal(jr.invokeVirtualByName(foodStats, 'getFoodLevel', '()I', []), 14);
+  assert.equal(jr.invokeVirtualByName(foodStats, 'getSaturationLevel', '()F', []), 6.5);
+  assert.equal(jr.invokeVirtualByName(player, 'isAlive', '()Z', []), true);
+
+  const world = jr.getInstanceField(
+    minecraft,
+    'world',
+    'Lnet/minecraft/client/world/ClientWorld;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  );
+  assert.ok(world);
+  assert.equal(jr.invokeVirtualByName(world, 'isRemote', '()Z', []), true);
+  assert.equal(jr.getInstanceField(
+    world,
+    'isRemote',
+    'Z',
+    jr.classInfo('net/minecraft/world/World')
+  ), true);
+
+  loader.setClientSnapshot({ playerName: 'HungryTester', health: 0, foodLevel: 0, inWorld: true });
+  assert.equal(jr.invokeVirtualByName(player, 'isAlive', '()Z', []), false);
+});
+
 test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
