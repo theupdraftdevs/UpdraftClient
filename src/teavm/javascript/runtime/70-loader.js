@@ -415,9 +415,21 @@
       var method = key === 'client' ? 'onInitializeClient' :
         (key === 'server' ? 'onInitializeServer' : 'onInitialize');
       var info = jr.classInfo(className);
+      var expectedInterface = key === 'client' ? 'net/fabricmc/api/ClientModInitializer' :
+        (key === 'server' ? 'net/fabricmc/api/DedicatedServerModInitializer' : 'net/fabricmc/api/ModInitializer');
+      var implementsExpectedInterface = false;
+      jr.walkHierarchy(info, function (current) {
+        if (current.name === expectedInterface) {
+          implementsExpectedInterface = true;
+          return false;
+        }
+      });
+      if (!implementsExpectedInterface) {
+        throw new Error('Entrypoint ' + value + ' does not implement ' + expectedInterface.replace(/\\//g, '.'));
+      }
       jr.initializeClass(info);
       if (!jr.findMethod(info, method, '()V')) {
-        throw new Error('Entrypoint ' + value + ' does not implement ' + method + '()V');
+        throw new Error('Entrypoint ' + value + ' is missing ' + method + '()V');
       }
       var instance = jr.construct(className, '()V', []);
       jr.invokeVirtualByName(instance, method, '()V', []);
