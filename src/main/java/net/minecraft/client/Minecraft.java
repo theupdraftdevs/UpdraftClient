@@ -14,6 +14,7 @@ import net.eymenwsmc.gui.NoticeScreen;import net.eymenwsmc.network.NetworkHandle
 import net.lax1dude.eaglercraft.EagRuntime;
 import net.lax1dude.eaglercraft.EagUtils;
 import net.lax1dude.eaglercraft.EaglercraftUUID;
+import net.lax1dude.eaglercraft.internal.ModRuntimeHooks;
 import net.lax1dude.eaglercraft.PointerInputAbstraction;
 import net.lax1dude.eaglercraft.Touch;
 import net.lax1dude.eaglercraft.internal.vfs2.VFile2;
