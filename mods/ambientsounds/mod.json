@@ -1,8 +1,9 @@
 {
   "id": "ambientsounds",
-  "name": "AmbientSounds",
+  "name": "Updraft Ambient Audio",
   "version": "1.0.0",
-  "description": "Adds quiet random cave ambience and underwater loops while you explore",
+  "description": "Plays randomized cave and underwater ambience using sounds already available in this client. This is not the original AmbientSounds mod.",
   "category": "Visual",
-  "entrypoint": "updraftmod.ambientsounds.Mod"
+  "entrypoint": "updraftmod.ambientsounds.Mod",
+  "status": "updraft-feature"
 }

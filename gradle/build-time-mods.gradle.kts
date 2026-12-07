@@ -1,24 +1,11 @@
+import groovy.json.JsonSlurper
 import org.gradle.api.tasks.SourceSetContainer
 import java.io.File
 
-// ---------------------------------------------------------------------------
-// Build-time mod integration
-//
-// A mod lives in mods/<folder>/ and contains:
-//   mod.json                        metadata and entry point
-//   src/main/java/...               Java sources
-//
-// This script:
-//   1. adds every mod's sources to the client compilation,
-//   2. generates net.minecraft.client.mod.generated.ModBootstrap, which
-//      registers each mod and calls its entry point at startup.
-//
-// Fabric .jar mods cannot be loaded by this client at runtime (it is compiled
-// ahead of time to WebAssembly/JavaScript), so mods are compiled in instead.
-// See mods/README.md.
-// ---------------------------------------------------------------------------
-
+// Only entries explicitly classified as "updraft-feature" in mods/catalog.json
+// are compiled into the client. Other legacy entries are audit-only.
 val modsRoot = rootProject.file("mods")
+val catalogFile = File(modsRoot, "catalog.json")
 val generatedModRoot = layout.buildDirectory.dir("generated/mods/java").get().asFile
 val bootstrapFile = File(generatedModRoot, "net/minecraft/client/mod/generated/ModBootstrap.java")
 
@@ -31,35 +18,75 @@ fun javaLiteral(value: String): String {
     return value.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
-fun discoverMods(): List<Map<String, String>> {
-    if (!modsRoot.isDirectory) {
-        return emptyList()
+fun readCatalog(): Map<String, String> {
+    if (!catalogFile.isFile) {
+        throw GradleException("Missing mod audit catalog: " + catalogFile.path)
     }
+    val parsed = JsonSlurper().parse(catalogFile) as? Map<*, *>
+        ?: throw GradleException("Mod audit catalog must be a JSON object")
+    val catalog = LinkedHashMap<String, String>()
+    val validStatuses = setOf("updraft-feature", "builtin", "dependency", "unsupported")
+    for ((rawId, rawStatus) in parsed) {
+        val id = rawId as? String ?: throw GradleException("Mod catalog IDs must be strings")
+        val status = rawStatus as? String ?: throw GradleException("Mod catalog status for '" + id + "' must be a string")
+        if (!id.matches(Regex("[a-z0-9_\\-]+"))) {
+            throw GradleException("Invalid mod catalog ID '" + id + "'")
+        }
+        if (status !in validStatuses) {
+            throw GradleException("Unknown support status '" + status + "' for '" + id + "'")
+        }
+        catalog[id] = status
+    }
+    if (catalog.isEmpty()) {
+        throw GradleException("Mod audit catalog is empty: " + catalogFile.path)
+    }
+    return catalog
+}
+
+val modCatalog = readCatalog()
+
+fun discoverMods(): List<Map<String, String>> {
+    if (!modsRoot.isDirectory) return emptyList()
+
     val mods = ArrayList<Map<String, String>>()
-    // Sort so the generated bootstrap, and therefore the mod menu, is stable.
+    val discoveredIds = LinkedHashSet<String>()
+
     for (dir in (modsRoot.listFiles() ?: emptyArray()).sortedBy { it.name }) {
-        if (!dir.isDirectory) {
-            continue
-        }
+        if (!dir.isDirectory) continue
         val descriptor = File(dir, "mod.json")
-        if (!descriptor.isFile) {
-            continue
-        }
+        if (!descriptor.isFile) continue
+
         val json = descriptor.readText()
         val id = readModJsonString(json, "id")
-        val entrypoint = readModJsonString(json, "entrypoint")
-        if (id == null || id.isEmpty()) {
-            throw GradleException("Mod at ${dir.path} is missing \"id\" in mod.json")
-        }
+            ?: throw GradleException("Mod at " + dir.path + " is missing 'id' in mod.json")
         if (!id.matches(Regex("[a-z0-9_\\-]+"))) {
-            throw GradleException("Invalid mod id \"$id\" in ${descriptor.path}")
+            throw GradleException("Invalid mod id '" + id + "' in " + descriptor.path)
         }
-        if (entrypoint == null || entrypoint.isEmpty()) {
-            throw GradleException("Mod \"$id\" is missing \"entrypoint\" in mod.json")
+        if (!discoveredIds.add(id)) {
+            throw GradleException("Duplicate mod id '" + id + "' in " + descriptor.path)
+        }
+
+        val status = modCatalog[id]
+            ?: throw GradleException("Mod '" + id + "' is missing from " + catalogFile.path)
+        if (status != "updraft-feature") {
+            throw GradleException("Only updraft-feature entries may have active descriptors: '" + id + "' is '" + status + "'")
+        }
+        if (readModJsonString(json, "status") != status) {
+            throw GradleException("Mod '" + id + "' must declare status '" + status + "' in mod.json")
+        }
+
+        val entrypoint = readModJsonString(json, "entrypoint")
+        if (entrypoint.isNullOrEmpty()) {
+            throw GradleException("Updraft feature '" + id + "' is missing 'entrypoint' in mod.json")
         }
         if (!entrypoint.matches(Regex("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*"))) {
-            throw GradleException("Invalid entrypoint \"$entrypoint\" in ${descriptor.path}")
+            throw GradleException("Invalid entrypoint '" + entrypoint + "' in " + descriptor.path)
         }
+        val entrypointSource = File(dir, "src/main/java/" + entrypoint.replace('.', '/') + ".java")
+        if (!entrypointSource.isFile) {
+            throw GradleException("Missing entrypoint source for '" + id + "': " + entrypointSource.path)
+        }
+
         mods.add(mapOf(
             "id" to id,
             "name" to (readModJsonString(json, "name") ?: id),
@@ -67,24 +94,31 @@ fun discoverMods(): List<Map<String, String>> {
             "description" to (readModJsonString(json, "description") ?: ""),
             "category" to (readModJsonString(json, "category") ?: "Utility"),
             "entrypoint" to entrypoint,
-            "source" to dir.name
+            "folder" to dir.name,
+            "source" to "updraft"
         ))
+    }
+
+    val expectedIds = modCatalog.filterValues { it == "updraft-feature" }.keys
+    if (discoveredIds != expectedIds) {
+        val missing = expectedIds - discoveredIds
+        val unexpected = discoveredIds - expectedIds
+        throw GradleException("Updraft feature catalog mismatch. Missing descriptors: " + missing + "; unexpected descriptors: " + unexpected)
     }
     return mods
 }
 
 val discoveredMods = discoverMods()
-
 val sourceSets = extensions.getByType(SourceSetContainer::class.java)
 val mainSourceSet = sourceSets.getByName("main")
 mainSourceSet.java.srcDir(layout.buildDirectory.dir("generated/mods/java"))
 for (mod in discoveredMods) {
-    mainSourceSet.java.srcDir(File(modsRoot, mod.getValue("source")).resolve("src/main/java"))
+    mainSourceSet.java.srcDir(File(modsRoot, mod.getValue("folder")).resolve("src/main/java"))
 }
 
 val generateModBootstrap = tasks.register("generateModBootstrap") {
     group = "build"
-    description = "Generates the build-time client mod bootstrap"
+    description = "Generates the bootstrap for Updraft's built-in feature modules"
     inputs.files(rootProject.fileTree("mods"))
     outputs.file(bootstrapFile)
 

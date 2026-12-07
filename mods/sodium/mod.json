@@ -1,8 +1,0 @@
-{
-  "id": "sodium",
-  "name": "Sodium",
-  "version": "1.0.0",
-  "description": "Renderer replacement; this client has its own renderer",
-  "category": "Performance",
-  "entrypoint": "updraftmod.sodium.Mod"
-}

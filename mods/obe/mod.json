@@ -1,8 +1,0 @@
-{
-  "id": "obe",
-  "name": "Optimized Block Entities",
-  "version": "1.0.0",
-  "description": "Block-entity optimisation; not applicable here",
-  "category": "Performance",
-  "entrypoint": "updraftmod.obe.Mod"
-}

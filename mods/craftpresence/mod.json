@@ -1,8 +1,0 @@
-{
-  "id": "craftpresence",
-  "name": "CraftPresence",
-  "version": "1.0.0",
-  "description": "Discord Rich Presence is not available in a browser",
-  "category": "Utility",
-  "entrypoint": "updraftmod.craftpresence.Mod"
-}

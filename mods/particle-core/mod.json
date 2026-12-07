@@ -1,8 +1,0 @@
-{
-  "id": "particle-core",
-  "name": "Particle Core",
-  "version": "1.0.0",
-  "description": "Particle culling is built into this renderer",
-  "category": "Performance",
-  "entrypoint": "updraftmod.particle_core.Mod"
-}

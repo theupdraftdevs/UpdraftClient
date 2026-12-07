@@ -1,8 +1,0 @@
-{
-  "id": "fancymenu",
-  "name": "FancyMenu",
-  "version": "1.0.0",
-  "description": "Title-screen editor; not ported to this build",
-  "category": "Visual",
-  "entrypoint": "updraftmod.fancymenu.Mod"
-}

@@ -1,8 +1,0 @@
-{
-  "id": "konkrete",
-  "name": "Konkrete",
-  "version": "1.0.0",
-  "description": "UI library used by Fabric mods; not needed here",
-  "category": "Utility",
-  "entrypoint": "updraftmod.konkrete.Mod"
-}

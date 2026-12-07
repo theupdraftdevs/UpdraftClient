@@ -1,8 +1,0 @@
-{
-  "id": "modmenu",
-  "name": "Mod Menu",
-  "version": "1.0.0",
-  "description": "This build-time mod browser replaces Mod Menu",
-  "category": "Utility",
-  "entrypoint": "updraftmod.modmenu.Mod"
-}

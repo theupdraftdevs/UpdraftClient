@@ -1,8 +1,0 @@
-{
-  "id": "ixeris",
-  "name": "Ixeris",
-  "version": "1.0.0",
-  "description": "Windows input optimisation; not applicable in a browser",
-  "category": "Performance",
-  "entrypoint": "updraftmod.ixeris.Mod"
-}

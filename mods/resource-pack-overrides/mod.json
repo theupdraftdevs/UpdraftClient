@@ -1,8 +1,0 @@
-{
-  "id": "resource-pack-overrides",
-  "name": "Resource Pack Overrides",
-  "version": "1.0.0",
-  "description": "The built-in pack list controls pack order",
-  "category": "Utility",
-  "entrypoint": "updraftmod.resource_pack_overrides.Mod"
-}

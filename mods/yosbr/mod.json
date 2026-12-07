@@ -1,8 +1,0 @@
-{
-  "id": "yosbr",
-  "name": "YOSBR",
-  "version": "1.0.0",
-  "description": "Default option merging is handled by the launcher",
-  "category": "Utility",
-  "entrypoint": "updraftmod.yosbr.Mod"
-}

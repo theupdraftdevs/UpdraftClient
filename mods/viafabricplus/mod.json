@@ -1,8 +1,0 @@
-{
-  "id": "viafabricplus",
-  "name": "ViaFabricPlus",
-  "version": "1.0.0",
-  "description": "Protocol translation is not possible in a WASM client",
-  "category": "Utility",
-  "entrypoint": "updraftmod.viafabricplus.Mod"
-}

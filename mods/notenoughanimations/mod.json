@@ -1,8 +1,9 @@
 {
   "id": "notenoughanimations",
-  "name": "Not Enough Animations",
+  "name": "Updraft Eating Animations",
   "version": "1.0.0",
-  "description": "Raises the active arm towards the head while you eat or drink in third person",
+  "description": "Adjusts the third-person arm pose while eating or drinking. This is a small client-side recreation.",
   "category": "Visual",
-  "entrypoint": "updraftmod.notenoughanimations.Mod"
+  "entrypoint": "updraftmod.notenoughanimations.Mod",
+  "status": "updraft-feature"
 }

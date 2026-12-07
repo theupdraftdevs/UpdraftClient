@@ -1,8 +1,9 @@
 {
   "id": "betterhurtcam",
-  "name": "BetterHurtCam",
+  "name": "Updraft Reduced Hurt Camera",
   "version": "1.0.0",
-  "description": "Softer damage camera tilt, from BetterHurtCam",
+  "description": "Reduces the vanilla damage camera tilt. This is an Updraft setting, not a port of the full BetterHurtCam mod.",
   "category": "Visual",
-  "entrypoint": "updraftmod.betterhurtcam.Mod"
+  "entrypoint": "updraftmod.betterhurtcam.Mod",
+  "status": "updraft-feature"
 }

@@ -1,8 +1,9 @@
 {
   "id": "ukus-armor-hud",
-  "name": "uku's Armor HUD",
+  "name": "Updraft Armor HUD",
   "version": "1.0.0",
-  "description": "Compact armor durability readout, from uku's Armor HUD",
+  "description": "Displays durability information for equipped armor pieces.",
   "category": "HUD",
-  "entrypoint": "updraftmod.ukus_armor_hud.Mod"
+  "entrypoint": "updraftmod.ukus_armor_hud.Mod",
+  "status": "updraft-feature"
 }

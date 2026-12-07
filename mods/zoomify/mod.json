@@ -1,8 +1,0 @@
-{
-  "id": "zoomify",
-  "name": "Zoomify",
-  "version": "1.0.0",
-  "description": "Uses the built-in Zoom key binding (C)",
-  "category": "World",
-  "entrypoint": "updraftmod.zoomify.Mod"
-}

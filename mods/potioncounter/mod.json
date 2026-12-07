@@ -1,8 +1,9 @@
 {
   "id": "potioncounter",
-  "name": "PotionCounter",
+  "name": "Updraft Potion Counter",
   "version": "1.0.0",
-  "description": "Counts the potions you are carrying, from PotionCounter",
+  "description": "Counts drinkable, splash and lingering potions in the inventory.",
   "category": "HUD",
-  "entrypoint": "updraftmod.potioncounter.Mod"
+  "entrypoint": "updraftmod.potioncounter.Mod",
+  "status": "updraft-feature"
 }

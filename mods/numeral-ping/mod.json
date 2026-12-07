@@ -1,8 +1,9 @@
 {
   "id": "numeral-ping",
-  "name": "Numeral Ping",
+  "name": "Updraft Numeric Ping",
   "version": "1.0.0",
-  "description": "Shows your latency as a number, from Numeral Ping",
+  "description": "Displays the current server latency as a numeric HUD value.",
   "category": "HUD",
-  "entrypoint": "updraftmod.numeral_ping.Mod"
+  "entrypoint": "updraftmod.numeral_ping.Mod",
+  "status": "updraft-feature"
 }

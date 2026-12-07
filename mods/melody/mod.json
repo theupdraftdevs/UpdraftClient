@@ -1,8 +1,0 @@
-{
-  "id": "melody",
-  "name": "Melody",
-  "version": "1.0.0",
-  "description": "Music player; not ported to this client",
-  "category": "Utility",
-  "entrypoint": "updraftmod.melody.Mod"
-}

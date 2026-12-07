@@ -1,8 +1,0 @@
-{
-  "id": "fabric-api",
-  "name": "Fabric API",
-  "version": "1.0.0",
-  "description": "Fabric API; mods here use the built-in client mod API",
-  "category": "Utility",
-  "entrypoint": "updraftmod.fabric_api.Mod"
-}

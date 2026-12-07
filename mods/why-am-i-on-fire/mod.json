@@ -1,8 +1,9 @@
 {
   "id": "why-am-i-on-fire",
-  "name": "Why Am I on Fire?",
+  "name": "Updraft Fire Cause",
   "version": "1.0.0",
-  "description": "Tells you what set you on fire, from Why Am I on Fire?",
+  "description": "Displays the likely cause while the local player is burning.",
   "category": "HUD",
-  "entrypoint": "updraftmod.why_am_i_on_fire.Mod"
+  "entrypoint": "updraftmod.why_am_i_on_fire.Mod",
+  "status": "updraft-feature"
 }

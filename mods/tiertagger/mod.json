@@ -1,8 +1,0 @@
-{
-  "id": "tiertagger",
-  "name": "TierTagger",
-  "version": "1.0.0",
-  "description": "Needs the TierTagger API; not ported",
-  "category": "Combat",
-  "entrypoint": "updraftmod.tiertagger.Mod"
-}

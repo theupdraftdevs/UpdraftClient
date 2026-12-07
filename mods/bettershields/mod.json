@@ -1,8 +1,0 @@
-{
-  "id": "bettershields",
-  "name": "BetterShields",
-  "version": "1.0.0",
-  "description": "Uses the built-in Low Shield option",
-  "category": "Visual",
-  "entrypoint": "updraftmod.bettershields.Mod"
-}

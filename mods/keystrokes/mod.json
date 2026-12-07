@@ -1,8 +1,9 @@
 {
   "id": "keystrokes",
-  "name": "Keystrokes",
+  "name": "Updraft Keystrokes",
   "version": "1.0.0",
-  "description": "WASD, mouse button and clicks-per-second overlay",
+  "description": "Displays movement keys, mouse buttons and clicks-per-second.",
   "category": "Combat",
-  "entrypoint": "updraftmod.keystrokes.Mod"
+  "entrypoint": "updraftmod.keystrokes.Mod",
+  "status": "updraft-feature"
 }

@@ -1,8 +1,9 @@
 {
   "id": "nowheel",
-  "name": "NoWheel",
+  "name": "Updraft Scroll Lock",
   "version": "1.0.0",
-  "description": "Blocks hotbar scrolling so a stray wheel tick cannot swap your slot",
+  "description": "Prevents mouse-wheel hotbar changes while playing in a world.",
   "category": "Utility",
-  "entrypoint": "updraftmod.nowheel.Mod"
+  "entrypoint": "updraftmod.nowheel.Mod",
+  "status": "updraft-feature"
 }

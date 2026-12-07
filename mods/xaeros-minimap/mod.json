@@ -1,8 +1,0 @@
-{
-  "id": "xaeros-minimap",
-  "name": "Xaero's Minimap",
-  "version": "1.0.0",
-  "description": "Waypoints are built in; the minimap is not ported",
-  "category": "World",
-  "entrypoint": "updraftmod.xaeros_minimap.Mod"
-}

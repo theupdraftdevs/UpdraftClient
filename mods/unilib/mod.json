@@ -1,8 +1,0 @@
-{
-  "id": "unilib",
-  "name": "UniLib",
-  "version": "1.0.0",
-  "description": "UI library used by Fabric mods; not needed here",
-  "category": "Utility",
-  "entrypoint": "updraftmod.unilib.Mod"
-}

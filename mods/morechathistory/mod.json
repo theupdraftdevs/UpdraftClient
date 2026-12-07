@@ -1,8 +1,9 @@
 {
   "id": "morechathistory",
-  "name": "More Chat History",
+  "name": "Updraft Chat Archive",
   "version": "1.0.0",
-  "description": "Keeps a much larger backlog of chat lines so you can scroll further back",
+  "description": "Keeps up to 10,000 chat lines in the local chat history.",
   "category": "Utility",
-  "entrypoint": "updraftmod.morechathistory.Mod"
+  "entrypoint": "updraftmod.morechathistory.Mod",
+  "status": "updraft-feature"
 }

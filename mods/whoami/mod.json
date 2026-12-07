@@ -1,8 +1,9 @@
 {
   "id": "whoami",
-  "name": "Who am I?",
+  "name": "Updraft Player Identity",
   "version": "1.0.0",
-  "description": "Shows your own username in the HUD, from Who am I?",
+  "description": "Displays the local player's username in the HUD.",
   "category": "HUD",
-  "entrypoint": "updraftmod.whoami.Mod"
+  "entrypoint": "updraftmod.whoami.Mod",
+  "status": "updraft-feature"
 }
