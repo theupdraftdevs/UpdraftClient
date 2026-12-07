@@ -352,10 +352,45 @@ public final class ModHud {
         }
         int width = mc.mainWindow.getScaledWidth();
         int height = mc.mainWindow.getScaledHeight();
-        int panelX = width - 78;
-        int panelY = height - 28 - equipped * 20;
-        IngameGui.fill(panelX, panelY, width - 4, panelY + equipped * 20, PANEL_BG);
-        IngameGui.fill(panelX, panelY, width - 4, panelY + 1, PANEL_BORDER);
+        int panelWidth = 82;
+        int panelHeight = equipped * 20;
+        int anchor = resolveAnchor(ANCHOR_RIGHT);
+        int panelX;
+        int panelY;
+
+        switch (anchor) {
+            case ANCHOR_LEFT:
+                panelX = 4;
+                panelY = Math.max(4, (height - panelHeight) / 2);
+                break;
+            case ANCHOR_TOP_LEFT:
+                panelX = 4;
+                panelY = 8;
+                break;
+            case ANCHOR_TOP_RIGHT:
+                panelX = width - panelWidth - 4;
+                panelY = 8;
+                break;
+            case ANCHOR_BOTTOM_LEFT:
+                panelX = 4;
+                panelY = height - 28 - panelHeight;
+                break;
+            case ANCHOR_BOTTOM_RIGHT:
+                panelX = width - panelWidth - 4;
+                panelY = height - 28 - panelHeight;
+                break;
+            case ANCHOR_RIGHT:
+            default:
+                panelX = width - panelWidth - 4;
+                panelY = height - 28 - panelHeight;
+                break;
+        }
+
+        panelX = Math.max(2, Math.min(panelX, width - panelWidth - 2));
+        panelY = Math.max(2, Math.min(panelY, height - panelHeight - 2));
+        IngameGui.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL_BG);
+        IngameGui.fill(panelX, panelY, panelX + panelWidth, panelY + 1, PANEL_BORDER);
+        IngameGui.fill(panelX, panelY, panelX + 1, panelY + panelHeight, PANEL_BORDER);
 
         int row = 0;
         for (int i = player.inventory.armorInventory.size() - 1; i >= 0; --i) {
@@ -363,16 +398,26 @@ public final class ModHud {
             if (stack == null || stack.isEmpty()) {
                 continue;
             }
-            int x = panelX + 3;
-            int y = panelY + row * 20 + 2;
-            drawItemStack(mc, gui, player, stack, x, y);
+
+            int rowY = panelY + row * 20;
+            drawItemStack(mc, gui, player, stack, panelX + 3, rowY + 2);
 
             int maxDamage = stack.getMaxDamage();
             int percent = maxDamage > 0
                     ? Math.max(0, Math.min(100, (maxDamage - stack.getDamage()) * 100 / maxDamage))
                     : 100;
+            int color = durabilityColor(percent);
             font.drawStringWithShadow(percent + "%", (float) (panelX + 25),
-                    (float) (panelY + row * 20 + 6), durabilityColor(percent));
+                    (float) (rowY + 3), color);
+
+            int barX = panelX + 25;
+            int barY = rowY + 14;
+            int barWidth = 51;
+            IngameGui.fill(barX, barY, barX + barWidth, barY + 3, 0xAA263441);
+            int fillWidth = Math.max(0, Math.min(barWidth, barWidth * percent / 100));
+            if (fillWidth > 0) {
+                IngameGui.fill(barX, barY, barX + fillWidth, barY + 3, color);
+            }
             ++row;
         }
     }
