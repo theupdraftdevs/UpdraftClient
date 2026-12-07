@@ -60,7 +60,7 @@
         var atValue = annotationValue(annotation, 'at');
         var at = atValue && atValue.tag === '@' ? atValue.annotation : null;
         if (!at || at.descriptor !== AT_ANNOTATION) {
-          plans.push({ injector: method.name, descriptor: method.descriptor, isStatic: (method.accessFlags & 0x0008) !== 0, methods: methodNames,
+          plans.push({ injector: method.name, descriptor: method.descriptor, isStatic: (method.access & 0x0008) !== 0, methods: methodNames,
             point: null, supported: false, reason: 'Missing or unsupported @At annotation' });
           return;
         }
@@ -69,7 +69,7 @@
         var ordinal = simpleValue(classFile, annotationValue(at, 'ordinal'));
         var supported = point === 'HEAD' || point === 'RETURN';
         plans.push({
-          injector: method.name, descriptor: method.descriptor, isStatic: (method.accessFlags & 0x0008) !== 0, methods: methodNames,
+          injector: method.name, descriptor: method.descriptor, isStatic: (method.access & 0x0008) !== 0, methods: methodNames,
           point: point, target: target, ordinal: ordinal,
           cancellable: simpleValue(classFile, annotationValue(annotation, 'cancellable')) === 1,
           require: simpleValue(classFile, annotationValue(annotation, 'require')),
