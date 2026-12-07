@@ -78,11 +78,11 @@ public class ModsScreen extends Screen {
         this.fill(this.panelLeft, this.panelTop, this.panelRight, this.panelTop + 38, 0xFF172536);
 
         this.drawCenteredString(this.font, "UPDRAFT MODS", this.width / 2, this.panelTop + 13, 0xFFFFFFFF);
-        this.drawCenteredString(this.font, "Install and manage your own Fabric mod JARs",
+        this.drawCenteredString(this.font, "Inspect compatible Java mod JARs",
                 this.width / 2, this.panelTop + 55, 0xFF8CE6D2);
-        this.drawCenteredString(this.font, "Installed archives are saved in this browser.",
+        this.drawCenteredString(this.font, "Archives are saved in this browser.",
                 this.width / 2, this.panelTop + 75, 0xFF9AAFC0);
-        this.drawCenteredString(this.font, "Mod code loading is not available yet.",
+        this.drawCenteredString(this.font, "Execution and Minecraft API support are still in development.",
                 this.width / 2, this.panelTop + 91, 0xFFE0B36B);
 
         super.render(mouseX, mouseY, partialTicks);

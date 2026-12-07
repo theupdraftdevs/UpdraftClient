@@ -1,11 +1,11 @@
 package net.minecraft.client.mod;
 
 /**
- * Entry point for a build-time client mod.
+ * Entry point for an Updraft-native client feature module.
  *
- * This intentionally mirrors Fabric's ClientModInitializer shape, but the mod is
- * compiled into the client bundle instead of being loaded from a JAR. See
- * mods/README.md for the porting rules.
+ * These modules are compiled into the client and use explicit Updraft hooks.
+ * This interface is not Fabric's ClientModInitializer and does not provide
+ * Fabric Loader compatibility.
  */
 public interface ClientMod {
 

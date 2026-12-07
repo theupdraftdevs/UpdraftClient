@@ -12,14 +12,14 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.ITextComponent;
 
 /**
- * Hooks the build-time client mods can listen to.
+ * Explicit event hooks for Updraft-native feature modules.
  *
- * The client is compiled ahead of time, so there is no bytecode weaving. Instead
- * the game calls these dispatchers at a few points, and each mod registers a
- * listener from its {@link ClientMod#onInitializeClient()} entry point.
+ * The client is compiled ahead of time, so these dispatchers are ordinary
+ * integration points, not Fabric API events or runtime bytecode weaving.
+ * Feature modules register listeners from their initialization entry point.
  *
- * Listeners registered by a disabled mod are skipped, so a mod can be turned off
- * from the mod menu without rebuilding.
+ * Listeners registered by a disabled feature are skipped, so its behavior can
+ * be switched off from the client module settings without rebuilding.
  */
 public final class ClientModEvents {
 

@@ -141,5 +141,5 @@ eaglercraftBuild {
 }
 
 
-// Build-time client mods: compiles mods/*/ sources into this client.
+// Updraft-native feature modules: compile the audited mods/*/ feature sources.
 apply(from = rootProject.file("gradle/build-time-mods.gradle.kts"))

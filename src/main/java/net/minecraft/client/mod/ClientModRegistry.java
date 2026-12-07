@@ -13,21 +13,15 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Registry of every module compiled into this build.
+ * Registry of Updraft-native feature modules and built-in client settings.
  *
- * <p>There are two kinds of entries:
- * <ul>
- *     <li><b>Build-time mods</b> discovered under {@code mods/}. Their enabled
- *     state is a list of disabled ids in {@code options.txt}.</li>
- *     <li><b>Built-in features</b> that ship with the client. Their enabled
- *     state is backed by a field in {@link net.minecraft.client.GameSettings},
- *     so users can control every visual, HUD and performance module from one
- *     place.</li>
- * </ul>
+ * <p>Compiled feature modules are discovered under {@code mods/} only when
+ * explicitly classified as {@code updraft-feature} in the audit catalog.
+ * Their enabled state is stored in {@code options.txt}. Built-in client
+ * settings are backed by fields in {@link net.minecraft.client.GameSettings}.
  *
- * <p>Fabric JARs cannot be loaded at runtime by this WASM build, so a mod must
- * be part of the build. The generated bootstrap registers every mod found under
- * {@code mods/} and calls its {@link ClientMod} entry point.
+ * <p>This registry is not Fabric Loader. Third-party JARs are handled separately
+ * by the experimental browser runtime and are not registered here.
  */
 public final class ClientModRegistry {
 
@@ -51,7 +45,7 @@ public final class ClientModRegistry {
     private ClientModRegistry() {
     }
 
-    /** Registers a build-time mod. Kept for generated bootstrap compatibility. */
+    /** Registers an Updraft-native feature module from the generated bootstrap. */
     public static void register(String id, String name, String version, String description, String source) {
         register(id, name, version, description, source, CATEGORY_UTILITY);
     }
