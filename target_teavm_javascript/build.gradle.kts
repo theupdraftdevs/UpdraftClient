@@ -1,4 +1,5 @@
 import com.resentclient.oss.eaglercraft.build.impl.js
+import org.gradle.api.tasks.compile.JavaCompile
 import org.teavm.gradle.api.OptimizationLevel
 import org.teavm.gradle.tasks.GenerateJavaScriptTask
 
@@ -25,6 +26,7 @@ sourceSets {
 		java.srcDirs(
 			"../src/main/java",
 			"../src/teavm/java",
+			layout.buildDirectory.dir("generated/modruntime/java")
 		)
 		resources.srcDirs(
 			"../src/teavm/resources"
@@ -38,6 +40,86 @@ dependencies {
 	compileOnly("org.teavm:teavm-core:0.9.2") // workaround for a few hacks
 	implementation(libs.jorbis)
 	implementation(libs.bundles.common)
+}
+
+// ---------------------------------------------------------------------------
+// Browser mod runtime embedding
+//
+// The runtime is plain JavaScript under src/teavm/javascript/runtime/ so it can
+// be executed and tested directly with Node. TeaVM's @JSBody needs the script
+// as a compile-time Java string, so each runtime file is turned into one
+// generated native method. Splitting across files also keeps every string
+// constant below the JVM's 64 KiB constant-pool limit.
+// ---------------------------------------------------------------------------
+val modRuntimeSourceDir = rootProject.file("src/teavm/javascript/runtime")
+val modRuntimeGenerated = layout.buildDirectory.dir("generated/modruntime/java").get().asFile
+val modRuntimeClassFile = File(modRuntimeGenerated, "net/lax1dude/eaglercraft/internal/ModRuntimeScript.java")
+
+fun escapeJavaString(value: String): String {
+	val out = StringBuilder(value.length + 64)
+	for (ch in value) {
+		when (ch) {
+			'\\' -> out.append("\\\\")
+			'"' -> out.append("\\\"")
+			'\n' -> out.append("\\n")
+			'\r' -> out.append("\\r")
+			'\t' -> out.append("\\t")
+			'\b' -> out.append("\\b")
+			'\u000c' -> out.append("\\f")
+			else -> {
+				if (ch.code in 0x20..0x7e) out.append(ch)
+				else out.append(String.format("\\u%04x", ch.code))
+			}
+		}
+	}
+	return out.toString()
+}
+
+val generateModRuntimeScript = tasks.register("generateModRuntimeScript") {
+	group = "build"
+	description = "Generates the TeaVM bridge that installs the browser mod runtime"
+	inputs.dir(modRuntimeSourceDir)
+	outputs.file(modRuntimeClassFile)
+
+	doLast {
+		val files = (modRuntimeSourceDir.listFiles() ?: emptyArray())
+			.filter { it.isFile && it.name.endsWith(".js") }
+			.sortedBy { it.name }
+		if (files.isEmpty()) {
+			throw GradleException("No mod runtime JavaScript found in ${modRuntimeSourceDir.path}")
+		}
+		val source = StringBuilder()
+		source.append("package net.lax1dude.eaglercraft.internal;\n\n")
+		source.append("import org.teavm.jso.JSBody;\n\n")
+		source.append("/** Generated from src/teavm/javascript/runtime/*.js. Do not edit. */\n")
+		source.append("final class ModRuntimeScript {\n\n")
+		source.append("   private static boolean installed = false;\n\n")
+		source.append("   private ModRuntimeScript() {\n")
+		source.append("   }\n\n")
+		source.append("   static void install() {\n")
+		source.append("      if (installed) {\n")
+		source.append("         return;\n")
+		source.append("      }\n")
+		source.append("      installed = true;\n")
+		for (index in files.indices) {
+			source.append("      part").append(index).append("();\n")
+		}
+		source.append("   }\n")
+		for ((index, file) in files.withIndex()) {
+			val script = file.readText(Charsets.UTF_8)
+			source.append("\n   @JSBody(params = {}, script = \"")
+				.append(escapeJavaString(script))
+				.append("\")\n")
+			source.append("   private static native void part").append(index).append("();\n")
+		}
+		source.append("}\n")
+		modRuntimeClassFile.parentFile.mkdirs()
+		modRuntimeClassFile.writeText(source.toString(), Charsets.UTF_8)
+	}
+}
+
+tasks.named<JavaCompile>("compileJava") {
+	dependsOn(generateModRuntimeScript)
 }
 
 val jsFolder = "javascript"
@@ -109,3 +191,6 @@ eaglercraftBuild {
 		}
 	}
 }
+
+// Build-time client mods: compiles mods/*/ sources into this client.
+apply(from = rootProject.file("gradle/build-time-mods.gradle.kts"))

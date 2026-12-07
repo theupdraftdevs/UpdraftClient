@@ -21,3 +21,6 @@ target_teavm_wasm_gc/javascript/classes.wast.html
 /sodium-old-1.16.x-next
 /target_teavm_wasm_gc/javascript_dist
 target_teavm_wasm_gc/javascript_dist/Eaglercraft_1.14.4_WASM-GC_Offline_Download.html
+/node_modules/
+/tests/fixtures/out/
+/tests/.cache/

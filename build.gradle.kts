@@ -47,6 +47,20 @@ dependencies {
 	implementation(libs.bundles.common)
 }
 
+// ---------------------------------------------------------------------------
+// Browser mod-runtime tests
+//
+// The mod runtime is plain JavaScript under src/teavm/javascript/runtime so it
+// can be executed with Node's built-in test runner. `modRuntimeTest` compiles
+// the Java fixtures with javac, then runs tests/mod-runtime.
+// ---------------------------------------------------------------------------
+tasks.register<Exec>("modRuntimeTest") {
+	group = "verification"
+	description = "Runs the browser mod-runtime parser and interpreter tests"
+	workingDir = project.projectDir
+	commandLine("node", "--test", "tests/mod-runtime")
+}
+
 tasks.withType<Jar> {
 	entryCompression = ZipEntryCompression.STORED
 	// TeaVM will fail if anything from platform-api is in the JAR

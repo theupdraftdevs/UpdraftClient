@@ -10,6 +10,10 @@ on:
       - 'src/lwjgl/java/**'
       - 'src/main/java/net/minecraft/world/lighting/starlight/**'
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
+      - 'src/lwjgl/java/**'
+      - 'src/teavm/java/**'
+      - 'src/wasm-gc-teavm/java/**'
+      - 'mods/**'
       - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
       - 'target_lwjgl_desktop/build.gradle.kts'
       - 'target_teavm_javascript/build.gradle.kts'
@@ -18,8 +22,13 @@ on:
       - 'settings.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+<<<<<<< HEAD
       - 'gradlew'
       - 'gradlew.bat'
+=======
+      - 'src/teavm/javascript/**'
+      - 'tests/**'
+>>>>>>> 0fb2206a (Strengthen browser mod parsers and add runtime tests)
       - '.github/workflows/gradle-build.yml'
   pull_request:
     paths:
@@ -29,6 +38,10 @@ on:
       - 'src/lwjgl/java/**'
       - 'src/main/java/net/minecraft/world/lighting/starlight/**'
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
+      - 'src/lwjgl/java/**'
+      - 'src/teavm/java/**'
+      - 'src/wasm-gc-teavm/java/**'
+      - 'mods/**'
       - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
       - 'target_lwjgl_desktop/build.gradle.kts'
       - 'target_teavm_javascript/build.gradle.kts'
@@ -37,8 +50,13 @@ on:
       - 'settings.gradle.kts'
       - 'gradle.properties'
       - 'gradle/**'
+<<<<<<< HEAD
       - 'gradlew'
       - 'gradlew.bat'
+=======
+      - 'src/teavm/javascript/**'
+      - 'tests/**'
+>>>>>>> 0fb2206a (Strengthen browser mod parsers and add runtime tests)
       - '.github/workflows/gradle-build.yml'
   workflow_dispatch:
 
@@ -62,6 +80,14 @@ jobs:
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run browser mod-runtime tests
+        run: node --test tests/mod-runtime
 
       - name: Compile desktop and TeaVM targets
         run: >-
