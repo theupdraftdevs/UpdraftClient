@@ -660,6 +660,8 @@
         x: Number(snapshot.x || 0),
         y: Number(snapshot.y || 0),
         z: Number(snapshot.z || 0),
+        yaw: Number(snapshot.yaw || 0),
+        onGround: snapshot.onGround === true,
         inWorld: snapshot.inWorld === true
       };
     };
