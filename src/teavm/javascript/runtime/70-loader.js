@@ -718,7 +718,9 @@
                     if (config.required) throw new Error('Required Mixin class is missing: ' + className);
                     return;
                   }
-                  var inspected = runtime.inspectMixinClass(item.classFile, config.path);\n                   mixinPlans.push(Object.freeze({ className: inspected.className, configPath: inspected.configPath,\n                     targets: inspected.targets, injectors: inspected.injectors, required: config.required, defaultRequire: config.defaultRequire }));
+                  var inspected = runtime.inspectMixinClass(item.classFile, config.path);
+                   mixinPlans.push(Object.freeze({ className: inspected.className, configPath: inspected.configPath,
+                     targets: inspected.targets, injectors: inspected.injectors, required: config.required, defaultRequire: config.defaultRequire }));
                 });
               });
               var mod = {
