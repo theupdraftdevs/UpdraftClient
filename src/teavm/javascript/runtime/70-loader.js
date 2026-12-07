@@ -207,20 +207,23 @@
     var playerControllerClass = 'net/minecraft/client/multiplayer/PlayerController';
     var keyBindingClass = 'net/minecraft/client/settings/KeyBinding';
     var keyBindingHelperClass = 'net/fabricmc/fabric/api/client/keybinding/v1/KeyBindingHelper';
-    function createFabricEvent() {
+    function createFabricEvent(hostClass) {
+      hostClass = hostClass || fabricEventClass;
       return {
-        __javaObject: jr.ensureHostClass(fabricEventClass),
-        __hostClass: fabricEventClass,
+        __javaObject: jr.ensureHostClass(hostClass),
+        __hostClass: hostClass,
         __listeners: []
       };
     }
     var clientStartTickEvent = createFabricEvent();
     var clientEndTickEvent = createFabricEvent();
+    var updraftEventClass = 'net/updraft/api/event/Event';
     var livingEntityJumpCallbackClass = 'net/updraft/api/event/LivingEntityJumpCallback';
     var livingEntityJumpContextClass = 'net/updraft/api/event/LivingEntityJumpContext';
     var updraftEventsClass = 'net/updraft/api/event/UpdraftEvents';
-    var livingEntityJumpEvent = createFabricEvent();
+    var livingEntityJumpEvent = createFabricEvent(updraftEventClass);
     jr.registerHostClass(fabricEventClass, 'java/lang/Object');
+    jr.registerHostClass(updraftEventClass, 'java/lang/Object');
     jr.registerHostClass(clientTickEventsClass, 'java/lang/Object');
     jr.registerHostClass(clientStartTickClass, 'java/lang/Object');
     jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
@@ -587,19 +590,21 @@
       return clientSnapshot ? clientSnapshot.saturation : 0;
     });
 
-    jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', function (receiver, args) {
+    function registerEventListener(receiver, args) {
       var listener = args[0];
       if (!listener || typeof listener !== 'object') {
-        jr.throwJava('java/lang/IllegalArgumentException', 'Fabric event listener must be an object');
+        jr.throwJava('java/lang/IllegalArgumentException', 'Event listener must be an object');
       }
       receiver.__listeners.push({ listener: listener, mod: loader.currentMod });
-    });
+    }
+    jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', registerEventListener);
+    jr.registerHostMethod(updraftEventClass, 'register', '(Ljava/lang/Object;)V', registerEventListener);
     jr.registerHostStaticField(clientTickEventsClass, 'START_CLIENT_TICK',
       'Lnet/fabricmc/fabric/api/event/Event;', clientStartTickEvent);
     jr.registerHostStaticField(clientTickEventsClass, 'END_CLIENT_TICK',
       'Lnet/fabricmc/fabric/api/event/Event;', clientEndTickEvent);
     jr.registerHostStaticField(updraftEventsClass, 'LIVING_ENTITY_JUMP',
-      'Lnet/fabricmc/fabric/api/event/Event;', livingEntityJumpEvent);
+      'Lnet/updraft/api/event/Event;', livingEntityJumpEvent);
     jr.registerHostMethod(livingEntityJumpContextClass, 'getEntityId', '()I', function (receiver) { return receiver.__jump.entityId; });
     jr.registerHostMethod(livingEntityJumpContextClass, 'getX', '()D', function (receiver) { return receiver.__jump.x; });
     jr.registerHostMethod(livingEntityJumpContextClass, 'getY', '()D', function (receiver) { return receiver.__jump.y; });
