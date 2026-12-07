@@ -428,6 +428,70 @@ test('exposes selected inventory item and read-only player abilities', () => {
   assert.equal(jr.invokeVirtualByName(otherSlot, 'isEmpty', '()Z', []), true);
 });
 
+test('exposes all 41 inventory slots with independent item stacks', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  const inventorySnapshot = Array.from({ length: 41 }, () => ({ empty: true, count: 0, name: '' }));
+  inventorySnapshot[0] = { empty: false, count: 64, name: 'Oak Planks' };
+  inventorySnapshot[9] = { empty: false, count: 12, name: 'Golden Apple' };
+  inventorySnapshot[36] = { empty: false, count: 1, name: 'Diamond Helmet' };
+  inventorySnapshot[40] = { empty: false, count: 1, name: 'Shield' };
+  loader.setClientSnapshot({
+    playerName: 'FullInventoryTester',
+    health: 20,
+    selectedSlot: 0,
+    inventory: inventorySnapshot,
+    inWorld: true
+  });
+
+  const minecraft = jr.invokeStaticByName(
+    'net/minecraft/client/Minecraft',
+    'getInstance',
+    '()Lnet/minecraft/client/Minecraft;',
+    []
+  );
+  const player = jr.getInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  );
+  const inventory = jr.getInstanceField(
+    player,
+    'inventory',
+    'Lnet/minecraft/entity/player/PlayerInventory;',
+    jr.classInfo('net/minecraft/entity/player/PlayerEntity')
+  );
+
+  function readSlot(index) {
+    return jr.invokeVirtualByName(inventory, 'getStackInSlot',
+      '(I)Lnet/minecraft/item/ItemStack;', [index]);
+  }
+  function readName(stack) {
+    const component = jr.invokeVirtualByName(stack, 'getDisplayName',
+      '()Lnet/minecraft/util/text/ITextComponent;', []);
+    return jr.invokeVirtualByName(component, 'getString', '()Ljava/lang/String;', []);
+  }
+
+  const mainSlot = readSlot(0);
+  assert.equal(jr.invokeVirtualByName(mainSlot, 'getCount', '()I', []), 64);
+  assert.equal(readName(mainSlot), 'Oak Planks');
+
+  const mainInventorySlot = readSlot(9);
+  assert.equal(jr.invokeVirtualByName(mainInventorySlot, 'getCount', '()I', []), 12);
+  assert.equal(readName(mainInventorySlot), 'Golden Apple');
+
+  const armorSlot = readSlot(36);
+  assert.equal(jr.invokeVirtualByName(armorSlot, 'getCount', '()I', []), 1);
+  assert.equal(readName(armorSlot), 'Diamond Helmet');
+
+  const offhandSlot = readSlot(40);
+  assert.equal(jr.invokeVirtualByName(offhandSlot, 'getCount', '()I', []), 1);
+  assert.equal(readName(offhandSlot), 'Shield');
+
+  assert.equal(jr.invokeVirtualByName(readSlot(41), 'isEmpty', '()Z', []), true);
+});
+
 test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
