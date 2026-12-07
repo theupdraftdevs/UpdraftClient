@@ -32,9 +32,14 @@ public final class ModRuntimeHooks {
      * Dispatches Fabric's END_CLIENT_TICK event after the native client tick.
      * The browser loader ignores this until installed mods have initialized.
      */
-    public static void clientTick() {
+    public static void clientTickStart() {
         ensureRuntime0();
-        dispatchFabricClientTick0();
+        dispatchFabricClientTick0("start");
+    }
+
+    public static void clientTickEnd() {
+        ensureRuntime0();
+        dispatchFabricClientTick0("end");
     }
 
     /**
@@ -76,15 +81,15 @@ public final class ModRuntimeHooks {
     )
     private static native void loadInstalledMods0();
 
-    @JSBody(params = {}, script =
+    @JSBody(params = { "phase" }, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
             "var runtime = root.updraftModRuntime;" +
             "if (runtime && typeof runtime.dispatchFabricClientTick === 'function') {" +
-            "  return runtime.dispatchFabricClientTick();" +
+            "  return runtime.dispatchFabricClientTick(phase);" +
             "}" +
             "return 0;"
     )
-    private static native int dispatchFabricClientTick0();
+    private static native int dispatchFabricClientTick0(String phase);
 
     @JSBody(params = {}, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
