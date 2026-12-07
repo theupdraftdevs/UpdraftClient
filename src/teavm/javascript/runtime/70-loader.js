@@ -215,6 +215,63 @@
     jr.registerHostClass(clientStartTickClass, 'java/lang/Object');
     jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
     jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
+    // A deliberately small, read-only Minecraft client surface. The browser
+    // game publishes snapshots; mod code never receives TeaVM's live objects.
+    var playerClass = 'net/minecraft/client/entity/player/ClientPlayerEntity';
+    var worldClass = 'net/minecraft/client/world/ClientWorld';
+    var textClass = 'net/minecraft/util/text/ITextComponent';
+    var clientSnapshot = null;
+    var minecraftClient = {
+      __javaObject: jr.ensureHostClass(minecraftClientClass),
+      __hostClass: minecraftClientClass
+    };
+    jr.registerHostClass(playerClass, 'java/lang/Object');
+    jr.registerHostClass(worldClass, 'java/lang/Object');
+    jr.registerHostClass(textClass, 'java/lang/Object');
+    jr.registerHostClass('net/minecraft/util/text/StringTextComponent', textClass);
+    jr.registerHostMethod(minecraftClientClass, 'getInstance', '()Lnet/minecraft/client/Minecraft;', function () {
+      return minecraftClient;
+    });
+    jr.registerHostField(minecraftClientClass, 'player',
+      'Lnet/minecraft/client/entity/player/ClientPlayerEntity;', function () {
+        if (!clientSnapshot || !clientSnapshot.playerName) return null;
+        return {
+          __javaObject: jr.ensureHostClass(playerClass),
+          __hostClass: playerClass,
+          __updraftPlayer: true
+        };
+      });
+    jr.registerHostField(minecraftClientClass, 'world',
+      'Lnet/minecraft/client/world/ClientWorld;', function () {
+        if (!clientSnapshot || !clientSnapshot.inWorld) return null;
+        return {
+          __javaObject: jr.ensureHostClass(worldClass),
+          __hostClass: worldClass
+        };
+      });
+    jr.registerHostMethod(playerClass, 'getName', '()Lnet/minecraft/util/text/ITextComponent;', function () {
+      return {
+        __javaObject: jr.ensureHostClass(textClass),
+        __hostClass: textClass,
+        __text: clientSnapshot && clientSnapshot.playerName ? String(clientSnapshot.playerName) : ''
+      };
+    });
+    jr.registerHostMethod(textClass, 'getString', '()Ljava/lang/String;', function (receiver) {
+      return receiver && receiver.__text ? receiver.__text : '';
+    });
+    jr.registerHostMethod(playerClass, 'getHealth', '()F', function () {
+      return clientSnapshot ? Number(clientSnapshot.health || 0) : 0;
+    });
+    jr.registerHostMethod(playerClass, 'getPosX', '()D', function () {
+      return clientSnapshot ? Number(clientSnapshot.x || 0) : 0;
+    });
+    jr.registerHostMethod(playerClass, 'getPosY', '()D', function () {
+      return clientSnapshot ? Number(clientSnapshot.y || 0) : 0;
+    });
+    jr.registerHostMethod(playerClass, 'getPosZ', '()D', function () {
+      return clientSnapshot ? Number(clientSnapshot.z || 0) : 0;
+    });
+
     jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', function (receiver, args) {
       var listener = args[0];
       if (!listener || typeof listener !== 'object') {
@@ -573,6 +630,22 @@
         }
       }
       return invoked;
+    };
+
+    loader.setClientSnapshot = function (snapshot) {
+      if (snapshot === null || snapshot === undefined) {
+        clientSnapshot = null;
+        return;
+      }
+      if (typeof snapshot !== 'object') throw new TypeError('Client snapshot must be an object');
+      clientSnapshot = {
+        playerName: snapshot.playerName == null ? '' : String(snapshot.playerName),
+        health: Number(snapshot.health || 0),
+        x: Number(snapshot.x || 0),
+        y: Number(snapshot.y || 0),
+        z: Number(snapshot.z || 0),
+        inWorld: snapshot.inWorld === true
+      };
     };
 
     loader.getCrashes = function () { return loader.crashes.slice(); };
