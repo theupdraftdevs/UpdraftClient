@@ -47,17 +47,52 @@
     var callbackInfoReturnableClass = 'org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable';
 
     javaRuntime.registerHostClass(callbackInfoClass, 'java/lang/Object');
-    javaRuntime.registerHostMethod(callbackInfoClass, 'isCancelled', '()Z', function (receiver) {
-      return !!(receiver.__callbackInfo && receiver.__callbackInfo.cancelled);
-    });
-    javaRuntime.registerHostMethod(callbackInfoClass, 'cancel', '()V', function (receiver) {
-      if (!receiver.__callbackInfo || !receiver.__callbackInfo.cancellable) {
+    function callbackState(receiver) {
+      if (!receiver || !receiver.__callbackInfo) {
+        javaRuntime.throwJava('java/lang/IllegalStateException', 'Invalid Mixin callback object');
+      }
+      return receiver.__callbackInfo;
+    }
+    function cancelCallback(receiver) {
+      var callback = callbackState(receiver);
+      if (!callback.cancellable) {
         javaRuntime.throwJava('org/spongepowered/asm/mixin/injection/throwables/InjectionError',
           'The callback is not cancellable');
       }
-      receiver.__callbackInfo.cancelled = true;
+      callback.cancelled = true;
+    }
+    javaRuntime.registerHostMethod(callbackInfoClass, 'getId', '()Ljava/lang/String;', function (receiver) {
+      return callbackState(receiver).id;
     });
+    javaRuntime.registerHostMethod(callbackInfoClass, 'isCancellable', '()Z', function (receiver) {
+      return !!callbackState(receiver).cancellable;
+    });
+    javaRuntime.registerHostMethod(callbackInfoClass, 'isCancelled', '()Z', function (receiver) {
+      return !!callbackState(receiver).cancelled;
+    });
+    javaRuntime.registerHostMethod(callbackInfoClass, 'cancel', '()V', cancelCallback);
     javaRuntime.registerHostClass(callbackInfoReturnableClass, callbackInfoClass);
+    javaRuntime.registerHostMethod(callbackInfoReturnableClass, 'getReturnValue', '()Ljava/lang/Object;', function (receiver) {
+      return callbackState(receiver).returnValue;
+    });
+    javaRuntime.registerHostMethod(callbackInfoReturnableClass, 'setReturnValue', '(Ljava/lang/Object;)V', function (receiver, value) {
+      var callback = callbackState(receiver);
+      cancelCallback(receiver);
+      callback.returnValue = value;
+    });
+    [
+      ['Z', 'Boolean'], ['B', 'Byte'], ['C', 'Character'], ['S', 'Short'],
+      ['I', 'Integer'], ['J', 'Long'], ['F', 'Float'], ['D', 'Double']
+    ].forEach(function (type) {
+      javaRuntime.registerHostMethod(callbackInfoReturnableClass, 'getReturnValue' + type[0], '()' + type[0], function (receiver) {
+        return callbackState(receiver).returnValue;
+      });
+      javaRuntime.registerHostMethod(callbackInfoReturnableClass, 'setReturnValue' + type[0], '(' + type[0] + ')V', function (receiver, value) {
+        var callback = callbackState(receiver);
+        cancelCallback(receiver);
+        callback.returnValue = value;
+      });
+    });
 
     (plans || []).forEach(function (plan) {
       if (plan.shadows && plan.shadows.length) {
