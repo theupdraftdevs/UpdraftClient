@@ -199,26 +199,26 @@ public class MainMenuScreen extends Screen {
         int buttonY = this.menuTop + 42;
         if (this.mc.isDemo()) {
             this.addDemoButtons(buttonY, 38);
-            this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 34,
+            this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 38,
                     I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
                 this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 114, this.menuWidth, 34,
+            this.addButton(new MenuButton(this.menuX, buttonY + 114, this.menuWidth, 38,
                     "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         } else {
-            this.addButton(new MenuButton(this.menuX, buttonY, this.menuWidth, 34,
+            this.addButton(new MenuButton(this.menuX, buttonY, this.menuWidth, 38,
                     I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, button -> {
                 this.mc.displayGuiScreen(new WorldSelectionScreen(this));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 38, this.menuWidth, 34,
+            this.addButton(new MenuButton(this.menuX, buttonY + 38, this.menuWidth, 38,
                     I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, button -> {
                 this.mc.displayGuiScreen(new MultiplayerScreen(this));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 34,
+            this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 38,
                     I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
                 this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
             }));
-            this.addButton(new MenuButton(this.menuX, buttonY + 114, this.menuWidth, 34,
+            this.addButton(new MenuButton(this.menuX, buttonY + 114, this.menuWidth, 38,
                     "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         }
 
@@ -320,13 +320,13 @@ public class MainMenuScreen extends Screen {
             int x = Math.floorMod(i * 113 + (int) (MathHelper.sin(phase) * 24.0F), Math.max(1, this.width));
             int y = Math.floorMod(i * 71 + (int) (MathHelper.cos(phase * 0.73F) * 18.0F), Math.max(1, this.height));
             int alpha = 20 + (int) ((MathHelper.sin(phase * 1.3F) + 1.0F) * 34.0F);
-            int color = (alpha << 24) | (i % 3 == 0 ? 0x008FCBB6 : 0x008FCBB6);
+            int color = (alpha << 24) | (i % 3 == 0 ? 0x008FCBB6 : 0x006B9C88);
             this.fill(x, y, x + (i % 5 == 0 ? 3 : 2), y + (i % 5 == 0 ? 3 : 2), color);
         }
     }
 
     private static void renderAquaPanel(int x, int y, int width, int height, boolean highlighted) {
-        AbstractGui.fill(x - 2, y - 2, x + width + 2, y + height + 2, highlighted ? 0x2242CFFF : 0x0E39E6B0);
+        AbstractGui.fill(x - 2, y - 2, x + width + 2, y + height + 2, highlighted ? 0x223B5B50 : 0x0E34483F);
         AbstractGui.fill(x, y, x + width, y + height, 0xE9080808);
         AbstractGui.fill(x, y, x + width, y + 1, 0xFF8FCBB6);
         AbstractGui.fill(x, y + height - 1, x + width, y + height, 0xFF426D61);
