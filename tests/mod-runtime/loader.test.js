@@ -300,10 +300,7 @@ test('dispatches a real Java mod LivingEntity jump callback and honors cancellat
     }),
     classes: [
       'fixtures.fabric.JumpMod',
-      'fixtures.fabric.JumpCounter',
-      'net.updraft.api.event.LivingEntityJumpCallback',
-      'net.updraft.api.event.LivingEntityJumpContext',
-      'net.updraft.api.event.UpdraftEvents'
+      'fixtures.fabric.JumpCounter'
     ]
   }));
 
