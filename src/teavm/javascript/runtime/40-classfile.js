@@ -291,6 +291,7 @@
     var classAttributeCount = u2();
     var classAttributes = [];
     var classAnnotations = [];
+    var bootstrapMethods = [];
     for (var c = 0; c < classAttributeCount; ++c) {
       var attributeName = utf(u2());
       var attributeLength = u4();
@@ -301,6 +302,20 @@
       classAttributes.push(attributeName);
       if (attributeName === 'RuntimeVisibleAnnotations' || attributeName === 'RuntimeInvisibleAnnotations') {
         classAnnotations = classAnnotations.concat(readAnnotations(attributeEnd));
+      } else if (attributeName === 'BootstrapMethods') {
+        var bootstrapCount = u2();
+        for (var bm = 0; bm < bootstrapCount; ++bm) {
+          var methodRef = u2();
+          requireEntry(methodRef, [15], 'BootstrapMethods handle');
+          var argumentCount = u2();
+          var args = [];
+          for (var arg = 0; arg < argumentCount; ++arg) {
+            var argumentIndex = u2();
+            requireEntry(argumentIndex, null, 'BootstrapMethods argument');
+            args.push(argumentIndex);
+          }
+          bootstrapMethods.push({ methodRef: methodRef, arguments: args });
+        }
       } else {
         skip(attributeLength);
       }
@@ -321,7 +336,8 @@
       constantPool: cp,
       fields: Object.freeze(fields),
       methods: Object.freeze(methods),
-      attributes: Object.freeze(classAttributes)
+      attributes: Object.freeze(classAttributes),
+      bootstrapMethods: Object.freeze(bootstrapMethods)
     });
   };
 })();

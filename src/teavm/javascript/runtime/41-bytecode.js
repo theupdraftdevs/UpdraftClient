@@ -145,6 +145,17 @@
           pc += 2;
         }
         name = 'wide ' + modifiedName;
+        result.push({
+          offset: start,
+          opcode: opcode,
+          modifiedOpcode: modified,
+          name: name,
+          operands: operands,
+          target: null,
+          switchTargets: null,
+          length: pc - start
+        });
+        continue;
       } else {
         var size = operandSize(opcode);
         if (pc + size > bytes.length) {

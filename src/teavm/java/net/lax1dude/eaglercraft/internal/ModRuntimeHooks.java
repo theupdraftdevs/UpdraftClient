@@ -3,11 +3,14 @@ package net.lax1dude.eaglercraft.internal;
 import org.teavm.jso.JSBody;
 
 /**
- * Small JavaScript-target hook bridge for the browser mod-runtime prototype.
+ * Small JavaScript-target hook bridge for the browser mod runtime.
  *
- * This is deliberately a narrow event hook, not a general bytecode or Mixin
- * implementation. The JavaScript target installs the browser API; other
- * runtimes provide no-op implementations so shared game sources still compile.
+ * The browser runtime now ships real ZIP/class parsers, a validated bytecode
+ * decoder, an optional constrained JVM interpreter and a host-library binding
+ * layer. This Java bridge still only exposes event hooks and the mod menu to
+ * the game; loading Fabric entrypoints and Mixin bytecode transformation are
+ * later milestones. Other runtimes provide no-op implementations so shared
+ * game sources still compile.
  */
 public final class ModRuntimeHooks {
 
