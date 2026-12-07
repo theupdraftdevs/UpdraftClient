@@ -11,6 +11,9 @@ public final class ModRuntimeHooks {
     public static void initialize() {
     }
 
+    public static void clientTick() {
+    }
+
     public static void openModMenu() {
     }
 
