@@ -231,7 +231,63 @@ test.describe('mod loader JAR handling', () => {
     assert.equal(loader.javaRuntime.classes['fixtures/loader/OrderLog'], undefined);
   });
 
-  test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
+  test('exposes a read-only Minecraft client and player snapshot to mod bytecode', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  loader.setClientSnapshot({
+    playerName: 'UpdraftTester',
+    health: 17.5,
+    x: 12.25,
+    y: 64,
+    z: -8.5,
+    inWorld: true
+  });
+
+  const minecraft = jr.invokeStaticByName(
+    'net/minecraft/client/Minecraft',
+    'getInstance',
+    '()Lnet/minecraft/client/Minecraft;',
+    []
+  );
+  assert.ok(minecraft);
+  const player = jr.getInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  );
+  assert.ok(player);
+
+  const nameComponent = jr.invokeVirtualByName(
+    player,
+    'getName',
+    '()Lnet/minecraft/util/text/ITextComponent;',
+    []
+  );
+  assert.equal(jr.invokeVirtualByName(nameComponent, 'getString', '()Ljava/lang/String;', []), 'UpdraftTester');
+  assert.equal(jr.invokeVirtualByName(player, 'getHealth', '()F', []), 17.5);
+  assert.equal(jr.invokeVirtualByName(player, 'getPosX', '()D', []), 12.25);
+  assert.equal(jr.invokeVirtualByName(player, 'getPosY', '()D', []), 64);
+  assert.equal(jr.invokeVirtualByName(player, 'getPosZ', '()D', []), -8.5);
+
+  assert.throws(() => jr.putInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    null,
+    jr.classInfo('net/minecraft/client/Minecraft')
+  ), /Cannot write host field player/);
+
+  loader.setClientSnapshot(null);
+  assert.equal(jr.getInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  ), null);
+});
+
+test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
       metadata: meta('tickmod', {
