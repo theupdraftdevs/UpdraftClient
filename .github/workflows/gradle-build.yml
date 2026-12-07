@@ -12,9 +12,14 @@ on:
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
       - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
       - 'target_lwjgl_desktop/build.gradle.kts'
+      - 'target_teavm_javascript/build.gradle.kts'
+      - 'target_teavm_wasm_gc/build.gradle.kts'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
+      - 'gradle.properties'
       - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
       - '.github/workflows/gradle-build.yml'
   pull_request:
     paths:
@@ -26,9 +31,14 @@ on:
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
       - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
       - 'target_lwjgl_desktop/build.gradle.kts'
+      - 'target_teavm_javascript/build.gradle.kts'
+      - 'target_teavm_wasm_gc/build.gradle.kts'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
+      - 'gradle.properties'
       - 'gradle/**'
+      - 'gradlew'
+      - 'gradlew.bat'
       - '.github/workflows/gradle-build.yml'
   workflow_dispatch:
 
