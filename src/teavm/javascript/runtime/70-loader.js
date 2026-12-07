@@ -182,7 +182,10 @@
       loaderVersion: options.loaderVersion || '0.14.0',
       javaVersion: options.javaVersion || '17',
       fabricApiVersion: options.fabricApiVersion || '0.0.0',
-      classBytes: 0
+      classBytes: 0,
+      lifecycle: 'collecting',
+      pendingAdds: [],
+      initializePromise: null
     };
 
     // Fabric entrypoint interfaces are registered so `instanceof` checks and
@@ -253,7 +256,10 @@
     }
 
     loader.addJar = function (input) {
-      return toArrayBuffer(input).then(function (buffer) {
+      if (loader.lifecycle !== 'collecting') {
+        return Promise.reject(new Error('Cannot add JARs after initialization has started'));
+      }
+      var addPromise = toArrayBuffer(input).then(function (buffer) {
         var zip = runtime.readZipDirectory(buffer);
         var metadataEntry = findMetadataEntry(zip);
         return runtime.extractZipEntry(zip, metadataEntry).then(function (metadataBuffer) {
@@ -299,6 +305,10 @@
           });
         });
       });
+      // Keep initialization aware of installs already in flight, without
+      // turning an individual install failure into a loader-wide rejection.
+      loader.pendingAdds.push(addPromise.then(function () {}, function () {}));
+      return addPromise;
     };
 
     function dependencyVersion(id) {
@@ -398,7 +408,13 @@
     }
 
     loader.initialize = function () {
-      return Promise.resolve().then(function () {
+      // Initialization is a one-way transition. Returning the same promise
+      // makes concurrent and repeated calls safe and prevents entrypoints
+      // from being invoked more than once.
+      if (loader.initializePromise) return loader.initializePromise;
+      loader.lifecycle = 'initializing';
+
+      loader.initializePromise = Promise.all(loader.pendingAdds.slice()).then(function () {
         loader.mods.forEach(function (mod) {
           if (mod.status === 'loaded') checkModDependencies(mod);
         });
@@ -420,8 +436,14 @@
             recordCrash(mod, error);
           }
         });
+        loader.lifecycle = 'initialized';
         return loader.getMods();
+      }, function (error) {
+        loader.lifecycle = 'failed';
+        throw error;
       });
+
+      return loader.initializePromise;
     };
 
     loader.getMods = function () {
