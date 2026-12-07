@@ -74,7 +74,7 @@ public final class ModRuntimeHooks {
     private static void publishClientSnapshot() {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
-            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false, false, "[]");
+            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false, false, "[]", "{}");
             return;
         }
         updateClientSnapshot0(client.player.getName().getString(),
@@ -87,7 +87,7 @@ public final class ModRuntimeHooks {
                 client.player.isSneaking(), client.player.abilities.disableDamage,
                 client.player.abilities.isFlying, client.player.abilities.allowFlying,
                 client.player.abilities.isCreativeMode, client.player.abilities.allowEdit,
-                client.world != null, serializeInventory(client.player.inventory));
+                client.world != null, serializeInventory(client.player.inventory), serializeClientOptions(client));
     }
 
     private static String serializeInventory(net.minecraft.entity.player.PlayerInventory inventory) {
@@ -129,19 +129,60 @@ public final class ModRuntimeHooks {
         return escaped.toString();
     }
 
+    private static String serializeClientOptions(Minecraft client) {
+        StringBuilder json = new StringBuilder("{");
+        net.minecraft.client.GameSettings settings = client.gameSettings;
+        if (settings != null) {
+            json.append("\\"fov\\":").append(settings.fov);
+            json.append(",\\"gamma\\":").append(settings.gamma);
+            json.append(",\\"renderDistanceChunks\\":").append(settings.renderDistanceChunks);
+            json.append(",\\"framerateLimit\\":").append(settings.framerateLimit);
+            json.append(",\\"guiScale\\":").append(settings.guiScale);
+            json.append(",\\"thirdPersonView\\":").append(settings.thirdPersonView);
+            json.append(",\\"hideGUI\\":").append(settings.hideGUI);
+            json.append(",\\"showDebugInfo\\":").append(settings.showDebugInfo);
+            json.append(",\\"vsync\\":").append(settings.vsync);
+            json.append(",\\"fullscreen\\":").append(settings.fullscreen);
+            json.append(",\\"viewBobbing\\":").append(settings.viewBobbing);
+            json.append(",\\"fancyGraphics\\":").append(settings.fancyGraphics);
+            json.append(",\\"pauseOnLostFocus\\":").append(settings.pauseOnLostFocus);
+            json.append(",\\"autoJump\\":").append(settings.autoJump);
+            json.append(",\\"smoothCamera\\":").append(settings.smoothCamera);
+            json.append(",\\"toggleSprintActive\\":").append(settings.toggleSprintActive);
+            json.append(",\\"toggleSneakActive\\":").append(settings.toggleSneakActive);
+        }
+        json.append(",\\"controller\\":{");
+        net.minecraft.client.multiplayer.PlayerController controller = client.playerController;
+        if (controller != null) {
+            json.append("\\"available\\":true");
+            json.append(",\\"creative\\":").append(controller.isInCreativeMode());
+            json.append(",\\"spectator\\":").append(controller.isSpectatorMode());
+            json.append(",\\"notCreative\\":").append(controller.isNotCreative());
+            json.append(",\\"survivalOrAdventure\\":").append(controller.gameIsSurvivalOrAdventure());
+            json.append(",\\"shouldDrawHUD\\":").append(controller.shouldDrawHUD());
+            json.append(",\\"extendedReach\\":").append(controller.extendedReach());
+            json.append(",\\"hittingBlock\\":").append(controller.getIsHittingBlock());
+            json.append(",\\"blockReachDistance\\":").append(controller.getBlockReachDistance());
+        } else {
+            json.append("\\"available\\":false");
+        }
+        json.append("}}");
+        return json.toString();
+    }
+
     @JSBody(params = { "playerName", "health", "x", "y", "z", "yaw", "onGround", "foodLevel", "saturation", "selectedSlot", "heldItemName", "heldItemCount",
             "sprinting", "sneaking", "disableDamage", "isFlying", "allowFlying",
-            "isCreativeMode", "allowEdit", "inWorld", "inventoryJson" }, script =
+            "isCreativeMode", "allowEdit", "inWorld", "inventoryJson", "optionsJson" }, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
             "var runtime = root.updraftModRuntime;" +
             "if (runtime && typeof runtime.setClientSnapshot === 'function') {" +
-            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, selectedSlot: selectedSlot, heldItemName: heldItemName, heldItemCount: heldItemCount, sprinting: sprinting, sneaking: sneaking, abilities: { disableDamage: disableDamage, isFlying: isFlying, allowFlying: allowFlying, isCreativeMode: isCreativeMode, allowEdit: allowEdit }, inWorld: inWorld, inventory: JSON.parse(inventoryJson) });" +
+            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, selectedSlot: selectedSlot, heldItemName: heldItemName, heldItemCount: heldItemCount, sprinting: sprinting, sneaking: sneaking, abilities: { disableDamage: disableDamage, isFlying: isFlying, allowFlying: allowFlying, isCreativeMode: isCreativeMode, allowEdit: allowEdit }, inWorld: inWorld, inventory: JSON.parse(inventoryJson), options: JSON.parse(optionsJson) });" +
             "}"
     )
     private static native void updateClientSnapshot0(String playerName, float health, double x, double y, double z, float yaw, boolean onGround, int foodLevel, float saturation, int selectedSlot,
             String heldItemName, int heldItemCount, boolean sprinting, boolean sneaking,
             boolean disableDamage, boolean isFlying, boolean allowFlying,
-            boolean isCreativeMode, boolean allowEdit, boolean inWorld, String inventoryJson);
+            boolean isCreativeMode, boolean allowEdit, boolean inWorld, String inventoryJson, String optionsJson);
 
 
     public static void openModMenu() {
