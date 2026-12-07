@@ -74,7 +74,7 @@ public final class ModRuntimeHooks {
     private static void publishClientSnapshot() {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
-            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false);
+            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, 0, "", 0, false, false, false, false, false, false, false, false);
             return;
         }
         updateClientSnapshot0(client.player.getName().getString(),
