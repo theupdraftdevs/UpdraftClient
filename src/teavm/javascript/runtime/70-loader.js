@@ -194,6 +194,32 @@
     jr.registerHostClass('net/fabricmc/api/ClientModInitializer', 'java/lang/Object');
     jr.registerHostClass('net/fabricmc/api/DedicatedServerModInitializer', 'java/lang/Object');
 
+    // Minimal Fabric client-tick event surface. The event object is scoped to
+    // this loader, and registrations retain their owning mod for isolation.
+    var fabricEventClass = 'net/fabricmc/fabric/api/event/Event';
+    var clientTickEventsClass = 'net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents';
+    var clientEndTickClass = clientTickEventsClass + '$EndTick';
+    var minecraftClientClass = 'net/minecraft/client/Minecraft';
+    var clientTickEvent = {
+      __javaObject: jr.ensureHostClass(fabricEventClass),
+      __hostClass: fabricEventClass,
+      __listeners: []
+    };
+    jr.registerHostClass(fabricEventClass, 'java/lang/Object');
+    jr.registerHostClass(clientTickEventsClass, 'java/lang/Object');
+    jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
+    jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
+    jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', function (receiver, args) {
+      var listener = args[0];
+      if (!listener || typeof listener !== 'object') {
+        jr.throwJava('java/lang/IllegalArgumentException', 'Fabric event listener must be an object');
+      }
+      receiver.__listeners.push({ listener: listener, mod: loader.currentMod });
+    });
+    jr.registerHostStaticField(clientTickEventsClass, 'END_CLIENT_TICK',
+      'Lnet/fabricmc/fabric/api/event/Event;', clientTickEvent);
+
+
     function recordCrash(mod, error) {
       var message = error && error.message ? error.message : String(error);
       mod.status = 'crashed';
@@ -431,8 +457,14 @@
       if (!jr.findMethod(info, method, '()V')) {
         throw new Error('Entrypoint ' + value + ' is missing ' + method + '()V');
       }
-      var instance = jr.construct(className, '()V', []);
-      jr.invokeVirtualByName(instance, method, '()V', []);
+      var previousMod = loader.currentMod;
+      loader.currentMod = mod;
+      try {
+        var instance = jr.construct(className, '()V', []);
+        jr.invokeVirtualByName(instance, method, '()V', []);
+      } finally {
+        loader.currentMod = previousMod;
+      }
       mod.entrypointsRun.push({ key: key, value: value });
     }
 
@@ -510,6 +542,28 @@
       });
     };
 
+    loader.dispatchClientTick = function () {
+      if (loader.lifecycle !== 'initialized') return 0;
+      var listeners = clientTickEvent.__listeners.slice();
+      var client = {
+        __javaObject: jr.ensureHostClass(minecraftClientClass),
+        __hostClass: minecraftClientClass
+      };
+      var invoked = 0;
+      for (var i = 0; i < listeners.length; i++) {
+        var registration = listeners[i];
+        if (!registration.mod || registration.mod.status !== 'initialized') continue;
+        try {
+          jr.invokeVirtualByName(registration.listener, 'onEndTick',
+            '(Lnet/minecraft/client/Minecraft;)V', [client]);
+          invoked++;
+        } catch (error) {
+          recordCrash(registration.mod, error);
+        }
+      }
+      return invoked;
+    };
+
     loader.getCrashes = function () { return loader.crashes.slice(); };
 
     return loader;
@@ -536,6 +590,9 @@
       return loader.initialize();
     }).then(function (mods) {
       runtime.lastModLoader = loader;
+      runtime.dispatchFabricClientTick = function () {
+        return loader.dispatchClientTick();
+      };
       return {
         mods: mods,
         crashes: loader.getCrashes().concat(failures),
