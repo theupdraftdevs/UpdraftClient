@@ -96,11 +96,11 @@ public final class ModRuntimeHooks {
             if (i > 0) json.append(',');
             net.minecraft.item.ItemStack stack = inventory.getStackInSlot(i);
             boolean empty = stack == null || stack.isEmpty();
-            json.append("{\\"empty\\":").append(empty);
-            json.append(",\\"count\\":").append(empty ? 0 : stack.getCount());
-            json.append(",\\"name\\":\\"");
+            json.append("{\"empty\":").append(empty);
+            json.append(",\"count\":").append(empty ? 0 : stack.getCount());
+            json.append(",\"name\":\"");
             if (!empty) json.append(escapeJson(stack.getDisplayName().getString()));
-            json.append("\\"}");
+            json.append("\"}");
         }
         return json.append(']').toString();
     }
@@ -110,15 +110,15 @@ public final class ModRuntimeHooks {
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
             switch (c) {
-                case '\\\\': escaped.append("\\\\\\\\"); break;
-                case '\\"': escaped.append("\\\\ით"); break;
-                case '\\n': escaped.append("\\\\n"); break;
-                case '\\r': escaped.append("\\\\r"); break;
-                case '\\t': escaped.append("\\\\t"); break;
+                case '\\': escaped.append("\\\\"); break;
+                case '"': escaped.append("\\\""); break;
+                case '\n': escaped.append("\\n"); break;
+                case '\r': escaped.append("\\r"); break;
+                case '\t': escaped.append("\\t"); break;
                 default:
                     if (c < 32) {
                         String hex = Integer.toHexString(c);
-                        escaped.append("\\\\u");
+                        escaped.append("\\u");
                         for (int pad = hex.length(); pad < 4; pad++) escaped.append('0');
                         escaped.append(hex);
                     } else {
