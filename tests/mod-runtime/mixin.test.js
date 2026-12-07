@@ -149,7 +149,7 @@ test('parses injector descriptors and dispatches matching HEAD/RETURN injections
       injector: 'onRender',
       descriptor: '(FLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V',
       isStatic: true,
-      methods: ['renderGameOverlay'],
+      methods: ['renderGameOverlay(F)V'],
       point: 'HEAD',
       cancellable: true,
       supported: true
@@ -157,9 +157,36 @@ test('parses injector descriptors and dispatches matching HEAD/RETURN injections
   }]);
 
   assert.equal(dispatcher.count, 1);
-  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', 'HEAD', [0.5]), false);
+  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(F)V', 'HEAD', [0.5]), false);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].args[0], 0.5);
-  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', 'RETURN', [0.5]), true);
-  assert.equal(dispatcher.dispatch('net/minecraft/client/Minecraft', 'renderGameOverlay', 'HEAD', [0.5]), true);
+  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(F)V', 'RETURN', [0.5]), true);
+  assert.equal(dispatcher.dispatch('net/minecraft/client/Minecraft', 'renderGameOverlay', '(F)V', 'HEAD', [0.5]), true);
+  // A selector with a descriptor must not match a different overload.
+  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(D)V', 'HEAD', [0.5]), true);
+});
+
+test('rejects required non-static injectors until target-object binding exists', () => {
+  const { runtime } = loadRuntime();
+  const javaRuntime = {
+    registerHostClass() {},
+    registerHostMethod() {},
+    ensureHostClass(name) { return { name }; },
+    invokeStaticByName() {},
+    throwJava(name, message) { throw new Error(name + ': ' + message); }
+  };
+  assert.throws(() => runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/InstanceMixin',
+    targets: ['net/minecraft/client/gui/IngameGui'],
+    required: true,
+    injectors: [{
+      injector: 'onRender',
+      descriptor: '(FLorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V',
+      isStatic: false,
+      methods: ['renderGameOverlay(F)V'],
+      point: 'HEAD',
+      cancellable: false,
+      supported: true
+    }]
+  }]), /requires target-object binding/);
 });
