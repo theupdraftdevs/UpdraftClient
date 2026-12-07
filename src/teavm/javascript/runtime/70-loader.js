@@ -348,6 +348,13 @@
       return { __javaObject: jr.ensureHostClass(textClass), __hostClass: textClass,
         __text: receiver && !receiver.__empty ? receiver.__name : '' };
     });
+    jr.registerHostMethod(inventoryClass, 'getCurrentItem', '()Lnet/minecraft/item/ItemStack;', function () {
+      var slot = clientSnapshot && clientSnapshot.inventory[clientSnapshot.selectedSlot];
+      return createItemStack(slot || null);
+    });
+    jr.registerHostMethod(inventoryClass, 'getSizeInventory', '()I', function () {
+      return 41;
+    });
     jr.registerHostMethod(inventoryClass, 'getStackInSlot', '(I)Lnet/minecraft/item/ItemStack;', function (receiver, args) {
       var index = Number(args[0]);
       if (!clientSnapshot || !Number.isInteger(index) || index < 0 || index >= clientSnapshot.inventory.length) {
