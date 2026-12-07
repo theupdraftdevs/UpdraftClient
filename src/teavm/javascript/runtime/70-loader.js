@@ -216,10 +216,17 @@
     }
     var clientStartTickEvent = createFabricEvent();
     var clientEndTickEvent = createFabricEvent();
+    var livingEntityJumpCallbackClass = 'net/updraft/api/event/LivingEntityJumpCallback';
+    var livingEntityJumpContextClass = 'net/updraft/api/event/LivingEntityJumpContext';
+    var updraftEventsClass = 'net/updraft/api/event/UpdraftEvents';
+    var livingEntityJumpEvent = createFabricEvent();
     jr.registerHostClass(fabricEventClass, 'java/lang/Object');
     jr.registerHostClass(clientTickEventsClass, 'java/lang/Object');
     jr.registerHostClass(clientStartTickClass, 'java/lang/Object');
     jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
+    jr.registerHostClass(livingEntityJumpCallbackClass, 'java/lang/Object');
+    jr.registerHostClass(livingEntityJumpContextClass, 'java/lang/Object');
+    jr.registerHostClass(updraftEventsClass, 'java/lang/Object');
     jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
     jr.registerHostClass(gameSettingsClass, 'java/lang/Object');
     jr.registerHostClass(playerControllerClass, 'java/lang/Object');
@@ -591,6 +598,14 @@
       'Lnet/fabricmc/fabric/api/event/Event;', clientStartTickEvent);
     jr.registerHostStaticField(clientTickEventsClass, 'END_CLIENT_TICK',
       'Lnet/fabricmc/fabric/api/event/Event;', clientEndTickEvent);
+    jr.registerHostStaticField(updraftEventsClass, 'LIVING_ENTITY_JUMP',
+      'Lnet/fabricmc/fabric/api/event/Event;', livingEntityJumpEvent);
+    jr.registerHostMethod(livingEntityJumpContextClass, 'getEntityId', '()I', function (receiver) { return receiver.__jump.entityId; });
+    jr.registerHostMethod(livingEntityJumpContextClass, 'getX', '()D', function (receiver) { return receiver.__jump.x; });
+    jr.registerHostMethod(livingEntityJumpContextClass, 'getY', '()D', function (receiver) { return receiver.__jump.y; });
+    jr.registerHostMethod(livingEntityJumpContextClass, 'getZ', '()D', function (receiver) { return receiver.__jump.z; });
+    jr.registerHostMethod(livingEntityJumpContextClass, 'getYaw', '()F', function (receiver) { return receiver.__jump.yaw; });
+    jr.registerHostMethod(livingEntityJumpContextClass, 'isSprinting', '()Z', function (receiver) { return receiver.__jump.sprinting; });
 
 
     function recordCrash(mod, error) {
@@ -940,6 +955,39 @@
       return invoked;
     };
 
+    loader.dispatchLivingEntityJump = function (context) {
+      if (loader.lifecycle !== 'initialized') return true;
+      context = context || {};
+      var snapshot = {
+        entityId: Math.floor(Number(context.entityId || 0)),
+        x: Number(context.x || (context.position && context.position.x) || 0),
+        y: Number(context.y || (context.position && context.position.y) || 0),
+        z: Number(context.z || (context.position && context.position.z) || 0),
+        yaw: Number(context.yaw || 0),
+        sprinting: context.sprinting === true
+      };
+      var javaContext = {
+        __javaObject: jr.ensureHostClass(livingEntityJumpContextClass),
+        __hostClass: livingEntityJumpContextClass,
+        __jump: snapshot
+      };
+      var listeners = livingEntityJumpEvent.__listeners.slice();
+      var allowed = true;
+      for (var i = 0; i < listeners.length; i++) {
+        var registration = listeners[i];
+        if (!registration.mod || registration.mod.status !== 'initialized') continue;
+        try {
+          if (jr.invokeVirtualByName(registration.listener, 'onJump',
+            '(Lnet/updraft/api/event/LivingEntityJumpContext;)Z', [javaContext]) === false) {
+            allowed = false;
+          }
+        } catch (error) {
+          recordCrash(registration.mod, error);
+        }
+      }
+      return allowed;
+    };
+
     loader.setClientSnapshot = function (snapshot) {
       if (snapshot === null || snapshot === undefined) {
         clientSnapshot = null;
@@ -1016,6 +1064,9 @@
       return loader.initialize();
     }).then(function (mods) {
       runtime.lastModLoader = loader;
+      runtime.dispatchLivingEntityJump = function (context) {
+        return loader.dispatchLivingEntityJump(context);
+      };
       runtime.dispatchFabricClientTick = function (phase) {
         return loader.dispatchClientTick(phase);
       };

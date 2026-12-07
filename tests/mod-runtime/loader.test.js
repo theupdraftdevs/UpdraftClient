@@ -292,6 +292,43 @@ test.describe('mod loader JAR handling', () => {
   ), null);
 });
 
+test('dispatches a real Java mod LivingEntity jump callback and honors cancellation', async () => {
+  const { loader } = makeLoader();
+  await loader.addJar(makeJar({
+    metadata: meta('jump-hook-test', {
+      entrypoints: { client: ['fixtures.fabric.JumpMod'] }
+    }),
+    classes: [
+      'fixtures.fabric.JumpMod',
+      'fixtures.fabric.JumpCounter',
+      'net.updraft.api.event.LivingEntityJumpCallback',
+      'net.updraft.api.event.LivingEntityJumpContext',
+      'net.updraft.api.event.UpdraftEvents'
+    ]
+  }));
+
+  const mods = await loader.initialize();
+  assert.equal(mods[0].status, 'initialized');
+  assert.equal(loader.dispatchLivingEntityJump({
+    entityId: 42,
+    position: { x: 12.5, y: 64, z: -3.25 },
+    yaw: 90,
+    sprinting: true
+  }), false);
+  assert.equal(loader.javaRuntime.getStaticByName(
+    'fixtures/fabric/JumpCounter', 'calls', 'I'
+  ), 1);
+  assert.equal(loader.javaRuntime.getStaticByName(
+    'fixtures/fabric/JumpCounter', 'lastEntityId', 'I'
+  ), 42);
+  assert.equal(loader.javaRuntime.getStaticByName(
+    'fixtures/fabric/JumpCounter', 'lastX', 'D'
+  ), 12.5);
+  assert.equal(loader.javaRuntime.getStaticByName(
+    'fixtures/fabric/JumpCounter', 'lastSprinting', 'Z'
+  ), true);
+});
+
 test('exposes player hunger, saturation and client-world state', () => {
   const { loader } = makeLoader();
   const jr = loader.javaRuntime;

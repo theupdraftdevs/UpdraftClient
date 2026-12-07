@@ -237,7 +237,12 @@ public final class ModRuntimeHooks {
             "  yaw: yaw," +
             "  sprinting: sprinting" +
             "});" +
-            "return root.updraftModRuntime.dispatch('living_entity.jump', context);"
+            "var allowed = root.updraftModRuntime.dispatch('living_entity.jump', context);" +
+            "if (!allowed) return false;" +
+            "if (typeof root.updraftModRuntime.dispatchLivingEntityJump === 'function') {" +
+            "  return root.updraftModRuntime.dispatchLivingEntityJump(context);" +
+            "}" +
+            "return true;"
     )
     private static native boolean dispatchLivingEntityJump0(int entityId, double x, double y, double z, float yaw, boolean sprinting);
 }
