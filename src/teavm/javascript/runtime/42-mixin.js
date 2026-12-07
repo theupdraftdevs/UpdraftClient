@@ -33,7 +33,7 @@
       throw new Error(path + ': required must be a boolean');
     }
     if (config.package !== undefined &&
-        (typeof config.package !== 'string' || !/^[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(config.package))) {
+        (typeof config.package !== 'string' || !/^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(config.package))) {
       throw new Error(path + ': invalid Mixin package');
     }
     if (config.compatibilityLevel !== undefined &&
