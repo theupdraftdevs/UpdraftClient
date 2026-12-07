@@ -103,7 +103,7 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
             descriptor: 'Lorg/spongepowered/asm/mixin/injection/At;',
             values: [{ name: 'value', value: { tag: 's', constantIndex: 5 } }]
           } } },
-          { name: 'cancellable', value: { tag: 'Z', constantIndex: 5 } }
+          { name: 'cancellable', value: { tag: 'Z', constantIndex: 4 } }
         ]
       }]
     }]
