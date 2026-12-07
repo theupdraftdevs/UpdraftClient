@@ -412,7 +412,7 @@
       }
       var value = entrypointValue(entry);
       var className = toInternalName(value);
-      var method = key === 'client' ? 'onClientInitialize' :
+      var method = key === 'client' ? 'onInitializeClient' :
         (key === 'server' ? 'onInitializeServer' : 'onInitialize');
       var info = jr.classInfo(className);
       jr.initializeClass(info);
