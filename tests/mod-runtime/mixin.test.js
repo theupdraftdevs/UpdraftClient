@@ -164,6 +164,8 @@ test('parses injector descriptors and dispatches matching HEAD/RETURN injections
   assert.equal(dispatcher.dispatch('net/minecraft/client/Minecraft', 'renderGameOverlay', '(F)V', 'HEAD', [0.5]), true);
   // A selector with a descriptor must not match a different overload.
   assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(D)V', 'HEAD', [0.5]), true);
+  // A descriptor-qualified selector must not run without a target descriptor.
+  assert.equal(dispatcher.dispatch('net/minecraft/client/gui/IngameGui', 'renderGameOverlay', null, 'HEAD', [0.5]), true);
 });
 
 test('rejects required non-static injectors until target-object binding exists', () => {
