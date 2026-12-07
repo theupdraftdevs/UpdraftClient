@@ -949,7 +949,15 @@
       var inventory = Array.isArray(snapshot.inventory) ? snapshot.inventory.slice(0, 41).map(function (slot) {
         slot = slot && typeof slot === 'object' ? slot : {};
         var count = Math.max(0, Math.floor(Number(slot.count || 0)));
-        return { empty: slot.empty === true || count <= 0, count: count, name: String(slot.name || '') };
+        return {
+          empty: slot.empty === true || count <= 0,
+          count: count,
+          name: String(slot.name || ''),
+          damage: Math.max(0, Math.floor(Number(slot.damage || 0))),
+          maxDamage: Math.max(0, Math.floor(Number(slot.maxDamage || 0))),
+          damageable: slot.damageable === true,
+          damaged: slot.damaged === true
+        };
       }) : [];
       var selectedSlot = Math.max(0, Math.min(8, Math.floor(Number(snapshot.selectedSlot || 0))));
       if (!Array.isArray(snapshot.inventory) && Number(snapshot.heldItemCount || 0) > 0) {

@@ -727,7 +727,7 @@ test('exposes read-only item durability data for armor HUD mods', () => {
     empty: false, count: 1, name: 'Golden Leggings',
     damage: 12, maxDamage: 105, damageable: true, damaged: true
   };
-  loader.setClientSnapshot({ inventory: inventorySnapshot, selectedSlot: 0 });
+  loader.setClientSnapshot({ playerName: 'Armor HUD Test', inventory: inventorySnapshot, selectedSlot: 0 });
 
   const minecraft = jr.invokeStaticByName(
     'net/minecraft/client/Minecraft',
