@@ -133,6 +133,7 @@ test('parses injector descriptors and dispatches matching HEAD/RETURN injections
       hostMethods[owner + '.' + name + descriptor] = fn;
     },
     ensureHostClass(name) { return { name: name }; },
+    invokeVirtualByName() {},
     invokeStaticByName(owner, name, descriptor, args) {
       calls.push({ owner, name, args });
       const callback = args[args.length - 1];
