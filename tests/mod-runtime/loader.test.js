@@ -177,6 +177,28 @@ test.describe('mod loader JAR handling', () => {
     assert.equal(orderLog(loader), 'alpha;');
   });
 
+  test('does not initialize dependants when a required mod crashes', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('broken', { entrypoints: { main: ['fixtures.loader.BrokenMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.BrokenMod']
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('dependent', {
+        depends: { broken: '*' },
+        entrypoints: { main: ['fixtures.loader.AlphaMod'] }
+      }),
+      classes: ['fixtures.loader.AlphaMod']
+    }));
+
+    const mods = await loader.initialize();
+    assert.equal(mods.find((mod) => mod.id === 'broken').status, 'crashed');
+    const dependent = mods.find((mod) => mod.id === 'dependent');
+    assert.equal(dependent.status, 'dependency_failed');
+    assert.match(dependent.error, /Dependency broken did not initialize/);
+    assert.equal(orderLog(loader), 'broken;');
+  });
+
   test('detects dependency cycles instead of recursing forever', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
