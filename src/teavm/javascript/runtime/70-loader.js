@@ -185,7 +185,9 @@
       classBytes: 0,
       lifecycle: 'collecting',
       pendingAdds: [],
-      initializePromise: null
+      initializePromise: null,
+      keyBindings: [],
+      keyStates: Object.create(null)
     };
 
     // Fabric entrypoint interfaces are registered so `instanceof` checks and
@@ -203,6 +205,8 @@
     var minecraftClientClass = 'net/minecraft/client/Minecraft';
     var gameSettingsClass = 'net/minecraft/client/GameSettings';
     var playerControllerClass = 'net/minecraft/client/multiplayer/PlayerController';
+    var keyBindingClass = 'net/minecraft/client/settings/KeyBinding';
+    var keyBindingHelperClass = 'net/fabricmc/fabric/api/client/keybinding/v1/KeyBindingHelper';
     function createFabricEvent() {
       return {
         __javaObject: jr.ensureHostClass(fabricEventClass),
@@ -219,6 +223,8 @@
     jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
     jr.registerHostClass(gameSettingsClass, 'java/lang/Object');
     jr.registerHostClass(playerControllerClass, 'java/lang/Object');
+    jr.registerHostClass(keyBindingClass, 'java/lang/Object');
+    jr.registerHostClass(keyBindingHelperClass, 'java/lang/Object');
     // A deliberately small, read-only Minecraft 1.14.4 client surface.
     // The hierarchy mirrors the real game classes so inherited calls resolve.
     var entityClass = 'net/minecraft/entity/Entity';
@@ -308,6 +314,145 @@
         return controller && controller.available ? controller[key] : (descriptor === '()Z' ? false : 0);
       });
     });
+    function getKeyState(keyCode) {
+      return loader.keyStates[String(Number(keyCode))] || null;
+    }
+    function keyName(keyCode) {
+      if (keyCode >= 65 && keyCode <= 90) return String.fromCharCode(keyCode);
+      if (keyCode >= 48 && keyCode <= 57) return String.fromCharCode(keyCode);
+      if (keyCode >= 290 && keyCode <= 314) return 'F' + (keyCode - 289);
+      var names = { 32: 'SPACE', 256: 'ESC', 257: 'ENTER', 258: 'TAB',
+        259: 'BACKSPACE', 260: 'INSERT', 261: 'DELETE', 262: 'RIGHT',
+        263: 'LEFT', 264: 'DOWN', 265: 'UP', 340: 'LEFT SHIFT',
+        341: 'LEFT CTRL', 342: 'LEFT ALT', 344: 'RIGHT SHIFT',
+        345: 'RIGHT CTRL', 346: 'RIGHT ALT' };
+      return names[keyCode] || 'KEY ' + keyCode;
+    }
+    function createKeyBinding(receiver, args) {
+      var description = String(args[0] || '');
+      var keyCode = Math.floor(Number(args[1]));
+      var category = String(args[2] || 'key.categories.misc');
+      receiver.__keyBinding = {
+        description: description,
+        keyCode: keyCode,
+        defaultKeyCode: keyCode,
+        category: category,
+        pressed: false,
+        pressTime: 0,
+        modId: loader.currentMod ? loader.currentMod.id : null
+      };
+      loader.keyBindings.push(receiver);
+      return receiver;
+    }
+    jr.registerHostMethod(keyBindingClass, '<init>',
+      '(Ljava/lang/String;ILjava/lang/String;)V', function (receiver, args) {
+        createKeyBinding(receiver, args);
+      });
+    jr.registerHostMethod(keyBindingClass, 'isKeyDown', '()Z', function (receiver) {
+      return !!(receiver.__keyBinding && receiver.__keyBinding.pressed);
+    });
+    jr.registerHostMethod(keyBindingClass, 'isPressed', '()Z', function (receiver) {
+      if (!receiver.__keyBinding || receiver.__keyBinding.pressTime <= 0) return false;
+      receiver.__keyBinding.pressTime--;
+      return true;
+    });
+    jr.registerHostMethod(keyBindingClass, 'getKeyDescription', '()Ljava/lang/String;', function (receiver) {
+      return receiver.__keyBinding ? receiver.__keyBinding.description : '';
+    });
+    jr.registerHostMethod(keyBindingClass, 'getKeyCategory', '()Ljava/lang/String;', function (receiver) {
+      return receiver.__keyBinding ? receiver.__keyBinding.category : 'key.categories.misc';
+    });
+    jr.registerHostMethod(keyBindingClass, 'getLocalizedName', '()Ljava/lang/String;', function (receiver) {
+      return receiver.__keyBinding ? keyName(receiver.__keyBinding.keyCode) : 'UNKNOWN';
+    });
+    jr.registerHostMethod(keyBindingClass, 'getTranslationKey', '()Ljava/lang/String;', function (receiver) {
+      return receiver.__keyBinding ? 'key.keyboard.' + keyName(receiver.__keyBinding.keyCode).toLowerCase().replace(/ /g, '.') : 'key.keyboard.unknown';
+    });
+    jr.registerHostMethod(keyBindingClass, 'isDefault', '()Z', function (receiver) {
+      return !!(receiver.__keyBinding && receiver.__keyBinding.keyCode === receiver.__keyBinding.defaultKeyCode);
+    });
+    jr.registerHostMethod(keyBindingClass, 'isInvalid', '()Z', function (receiver) {
+      return !receiver.__keyBinding || receiver.__keyBinding.keyCode < 0;
+    });
+    jr.registerHostMethod(keyBindingClass, 'matchesKey', '(II)Z', function (receiver, args) {
+      return !!(receiver.__keyBinding && receiver.__keyBinding.keyCode === Number(args[0]));
+    });
+    jr.registerHostMethod(keyBindingClass, 'matchesMouseKey', '(I)Z', function () { return false; });
+    jr.registerHostMethod(keyBindingHelperClass, 'registerKeyBinding',
+      '(Lnet/minecraft/client/settings/KeyBinding;)Lnet/minecraft/client/settings/KeyBinding;',
+      function (receiver, args) {
+        var binding = args[0];
+        if (!binding || !binding.__keyBinding) throw new TypeError('Expected a KeyBinding instance');
+        if (loader.keyBindings.indexOf(binding) === -1) loader.keyBindings.push(binding);
+        return binding;
+      });
+    loader.setKeyState = function (keyCode, pressed, repeat) {
+      keyCode = Math.floor(Number(keyCode));
+      if (!isFinite(keyCode)) return;
+      var key = String(keyCode);
+      var state = loader.keyStates[key] || (loader.keyStates[key] = { pressed: false });
+      if (pressed) {
+        if (!state.pressed && !repeat) {
+          for (var i = 0; i < loader.keyBindings.length; i++) {
+            var binding = loader.keyBindings[i].__keyBinding;
+            if (binding && binding.keyCode === keyCode) binding.pressTime++;
+          }
+        }
+        state.pressed = true;
+      } else {
+        state.pressed = false;
+      }
+      for (var j = 0; j < loader.keyBindings.length; j++) {
+        var registered = loader.keyBindings[j].__keyBinding;
+        if (registered && registered.keyCode === keyCode) registered.pressed = !!pressed;
+      }
+    };
+    loader.clearKeyStates = function () {
+      Object.keys(loader.keyStates).forEach(function (key) {
+        loader.setKeyState(Number(key), false, false);
+      });
+    };
+    function eventKeyCode(event) {
+      var code = event && event.code || '';
+      if (/^Key[A-Z]$/.test(code)) return code.charCodeAt(3);
+      if (/^Digit[0-9]$/.test(code)) return code.charCodeAt(5);
+      if (/^Numpad[0-9]$/.test(code)) return 320 + Number(code.slice(6));
+      if (/^F([1-9]|1[0-9]|2[0-5])$/.test(code)) return 289 + Number(code.slice(1));
+      var codes = {
+        Space: 32, Escape: 256, Enter: 257, NumpadEnter: 335, Tab: 258,
+        Backspace: 259, Insert: 260, Delete: 261, ArrowRight: 262,
+        ArrowLeft: 263, ArrowDown: 264, ArrowUp: 265, PageUp: 266,
+        PageDown: 267, Home: 268, End: 269, CapsLock: 280, NumLock: 282,
+        ScrollLock: 281, Pause: 284, PrintScreen: 283, ShiftLeft: 340,
+        ControlLeft: 341, AltLeft: 342, MetaLeft: 343, ShiftRight: 344,
+        ControlRight: 345, AltRight: 346, MetaRight: 347, Minus: 45,
+        Equal: 61, BracketLeft: 91, BracketRight: 93, Backslash: 92,
+        Semicolon: 59, Quote: 39, Backquote: 96, Comma: 44,
+        Period: 46, Slash: 47, NumpadAdd: 334, NumpadSubtract: 333,
+        NumpadMultiply: 332, NumpadDivide: 331, NumpadDecimal: 330
+      };
+      if (Object.prototype.hasOwnProperty.call(codes, code)) return codes[code];
+      var legacy = Number(event && event.keyCode);
+      if (legacy >= 65 && legacy <= 90 || legacy >= 48 && legacy <= 57) return legacy;
+      var legacyCodes = { 8: 259, 9: 258, 13: 257, 27: 256, 32: 32,
+        16: 340, 17: 341, 18: 342, 37: 263, 38: 265, 39: 262, 40: 264 };
+      if (legacy >= 112 && legacy <= 123) return 290 + legacy - 112;
+      return legacyCodes[legacy] === undefined ? -1 : legacyCodes[legacy];
+    }
+    if (root.document && typeof root.addEventListener === 'function' && !loader.__keyboardBridgeInstalled) {
+      loader.__keyboardBridgeInstalled = true;
+      root.addEventListener('keydown', function (event) {
+        var target = event && event.target;
+        if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || '') || target.isContentEditable)) return;
+        var keyCode = eventKeyCode(event);
+        if (keyCode >= 0) loader.setKeyState(keyCode, true, !!event.repeat);
+      });
+      root.addEventListener('keyup', function (event) {
+        var keyCode = eventKeyCode(event);
+        if (keyCode >= 0) loader.setKeyState(keyCode, false, false);
+      });
+      root.addEventListener('blur', loader.clearKeyStates);
+    }
     jr.registerHostField(minecraftClientClass, 'player',
       'Lnet/minecraft/client/entity/player/ClientPlayerEntity;', function () {
         if (!clientSnapshot || !clientSnapshot.playerName) return null;
