@@ -977,8 +977,10 @@
         var registration = listeners[i];
         if (!registration.mod || registration.mod.status !== 'initialized') continue;
         try {
-          if (jr.invokeVirtualByName(registration.listener, 'onJump',
-            '(Lnet/updraft/api/event/LivingEntityJumpContext;)Z', [javaContext]) === false) {
+          var callbackResult = jr.invokeVirtualByName(registration.listener, 'onJump',
+            '(Lnet/updraft/api/event/LivingEntityJumpContext;)Z', [javaContext]);
+          // Interpreted Java boolean returns use JVM int values (0/1).
+          if (callbackResult === false || callbackResult === 0) {
             allowed = false;
           }
         } catch (error) {
