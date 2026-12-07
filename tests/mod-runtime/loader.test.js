@@ -497,6 +497,71 @@ test('exposes all 41 inventory slots with independent item stacks', () => {
   assert.equal(jr.invokeVirtualByName(readSlot(41), 'isEmpty', '()Z', []), true);
 });
 
+test('exposes read-only GameSettings and player controller state', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  loader.setClientSnapshot({
+    playerName: 'SettingsTester',
+    health: 20,
+    inWorld: true,
+    options: {
+      fov: 92,
+      gamma: 0.75,
+      renderDistanceChunks: 12,
+      framerateLimit: 144,
+      guiScale: 2,
+      thirdPersonView: 1,
+      hideGUI: true,
+      showDebugInfo: false,
+      vsync: false,
+      fullscreen: true,
+      viewBobbing: false,
+      fancyGraphics: true,
+      pauseOnLostFocus: false,
+      autoJump: false,
+      smoothCamera: true,
+      toggleSprintActive: true,
+      toggleSneakActive: false,
+      controller: {
+        available: true,
+        creative: false,
+        spectator: false,
+        notCreative: true,
+        survivalOrAdventure: true,
+        shouldDrawHUD: true,
+        extendedReach: false,
+        hittingBlock: true,
+        blockReachDistance: 4.5
+      }
+    }
+  });
+
+  const minecraft = jr.invokeStaticByName('net/minecraft/client/Minecraft',
+    'getInstance', '()Lnet/minecraft/client/Minecraft;', []);
+  const settings = jr.getInstanceField(minecraft, 'gameSettings',
+    'Lnet/minecraft/client/GameSettings;', jr.classInfo('net/minecraft/client/Minecraft'));
+  const settingsClass = jr.classInfo('net/minecraft/client/GameSettings');
+  assert.equal(jr.getInstanceField(settings, 'fov', 'D', settingsClass), 92);
+  assert.equal(jr.getInstanceField(settings, 'gamma', 'D', settingsClass), 0.75);
+  assert.equal(jr.getInstanceField(settings, 'renderDistanceChunks', 'I', settingsClass), 12);
+  assert.equal(jr.getInstanceField(settings, 'framerateLimit', 'I', settingsClass), 144);
+  assert.equal(jr.getInstanceField(settings, 'guiScale', 'I', settingsClass), 2);
+  assert.equal(jr.getInstanceField(settings, 'thirdPersonView', 'I', settingsClass), 1);
+  assert.equal(jr.getInstanceField(settings, 'hideGUI', 'Z', settingsClass), true);
+  assert.equal(jr.getInstanceField(settings, 'vsync', 'Z', settingsClass), false);
+  assert.throws(() => jr.putInstanceField(settings, 'fov', 'D', 110, settingsClass),
+    /Cannot write host field fov/);
+
+  const controller = jr.getInstanceField(minecraft, 'playerController',
+    'Lnet/minecraft/client/multiplayer/PlayerController;', jr.classInfo('net/minecraft/client/Minecraft'));
+  assert.equal(jr.invokeVirtualByName(controller, 'isInCreativeMode', '()Z', []), false);
+  assert.equal(jr.invokeVirtualByName(controller, 'isNotCreative', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(controller, 'gameIsSurvivalOrAdventure', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(controller, 'shouldDrawHUD', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(controller, 'getIsHittingBlock', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(controller, 'getBlockReachDistance', '()F', []), 4.5);
+});
+
 test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
