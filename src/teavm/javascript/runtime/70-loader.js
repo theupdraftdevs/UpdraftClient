@@ -816,7 +816,8 @@
         sprinting: snapshot.sprinting === true,
         sneaking: snapshot.sneaking === true,
         abilities: snapshot.abilities || {},
-        inWorld: snapshot.inWorld === true
+        inWorld: snapshot.inWorld === true,
+        options: snapshot.options && typeof snapshot.options === 'object' ? snapshot.options : {}
       };
     };
 
