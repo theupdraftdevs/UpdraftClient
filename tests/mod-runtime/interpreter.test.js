@@ -10,7 +10,7 @@ function makeRuntime(options = {}) {
     log: (message) => logs.push(message),
     ...options
   });
-  for (const name of ['fixtures.Counter', 'fixtures.InterpSample']) {
+  for (const name of ['fixtures.Counter', 'fixtures.InterpSample', 'fixtures.Callback', 'fixtures.LambdaSample']) {
     jr.addClassBuffer(readClass(name), name);
   }
   return { runtime, jr, logs };
@@ -88,6 +88,12 @@ test.describe('interpreter arrays and strings', () => {
     assert.equal(matrix.data.length, 3);
     assert.deepEqual(Array.from(matrix.data[2].data), [6, 7, 8]);
     assert.equal(call(jr, 'matrixSum', '([[I)I', [matrix]), 36);
+  });
+
+  test('creates captured lambdas and invokes static method references', () => {
+    const { jr } = makeRuntime();
+    assert.equal(jr.invokeStaticByName('fixtures/LambdaSample', 'capturedValue', '(I)I', [5]), 12);
+    assert.equal(jr.invokeStaticByName('fixtures/LambdaSample', 'staticMethodReference', '(I)I', [6]), 12);
   });
 
   test('evaluates string concatenation through invokedynamic', () => {
