@@ -16,7 +16,8 @@
   }
   function simpleValue(classFile, value) {
     if (!value) return null;
-    if (value.tag === 's' || value.tag === 'c') return runtime.constantUtf8(classFile, value.constantIndex);
+    if (value.tag === 's') return runtime.constantUtf8(classFile, value.constantIndex);
+    if (value.tag === 'c') return runtime.constantClassName(classFile, value.constantIndex);
     if ('BCDFIJSZ'.indexOf(value.tag) !== -1) return runtime.resolveConstant(classFile, value.constantIndex);
     if (value.tag === 'e') return value.constantName;
     return null;
@@ -27,9 +28,11 @@
     return value.values.map(function (item) { return simpleValue(classFile, item); });
   }
   function classTarget(descriptor) {
-    if (typeof descriptor !== 'string' || descriptor.charAt(0) !== 'L' ||
-        descriptor.charAt(descriptor.length - 1) !== ';') return null;
-    return descriptor.slice(1, -1);
+    if (typeof descriptor !== 'string' || !descriptor.length) return null;
+    if (descriptor.charAt(0) === 'L' && descriptor.charAt(descriptor.length - 1) === ';') {
+      return descriptor.slice(1, -1);
+    }
+    return descriptor;
   }
   function parseMixinTargets(classFile) {
     var annotation = classFile.annotations.find(function (item) { return item.descriptor === MIXIN_ANNOTATION; });
