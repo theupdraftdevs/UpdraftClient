@@ -83,8 +83,9 @@ public class MainMenuScreen extends Screen {
     private int profileWidth;
     private int quickX;
     private int quickWidth;
-    private static final int MENU_PANEL_HEIGHT = 204;
+    private static final int MENU_PANEL_HEIGHT = 224;
     private static final int PROFILE_HEIGHT = MENU_PANEL_HEIGHT;
+    private static final int WIDE_LAYOUT_MIN_WIDTH = 760;
 
     /** True when the mouse is over the full profile card. */
     private boolean isOverProfile(double mouseX, double mouseY) {
@@ -172,22 +173,18 @@ public class MainMenuScreen extends Screen {
         this.widthCopyright = this.font.getStringWidth("Copyright Mojang AB. Do not distribute!");
         this.widthCopyrightRest = this.width - this.widthCopyright - 2;
 
-        int totalWidth = 552;
-        int left = Math.max(12, (this.width - totalWidth) / 2);
+        boolean wideLayout = this.width >= WIDE_LAYOUT_MIN_WIDTH;
+        int totalWidth = 720;
+        int left = Math.max(18, (this.width - totalWidth) / 2);
+        this.profileWidth = 190;
+        this.menuWidth = 260;
+        this.quickWidth = 190;
         this.profileX = left;
-        this.profileWidth = 160;
-        this.menuX = left + 176;
-        this.menuWidth = 200;
-        this.quickX = left + 392;
-        this.quickWidth = 160;
-        this.menuTop = Math.max(122, Math.min(this.height - MENU_PANEL_HEIGHT - 28, 132));
-        this.menuBottom = this.menuTop + MENU_PANEL_HEIGHT;
-        this.profileY = this.menuTop;
+        this.menuX = left + 210;
+        this.quickX = left + 490;
 
-        if (this.width < totalWidth + 24) {
-            // Keep the primary actions centered on compact windows. The side
-            // cards become a compact top/bottom strip instead of overlapping.
-            this.menuWidth = Math.min(220, this.width - 32);
+        if (!wideLayout) {
+            this.menuWidth = Math.max(180, Math.min(300, this.width - 40));
             this.menuX = (this.width - this.menuWidth) / 2;
             this.profileX = this.menuX;
             this.profileWidth = this.menuWidth;
@@ -195,7 +192,11 @@ public class MainMenuScreen extends Screen {
             this.quickWidth = this.menuWidth;
         }
 
-        int buttonY = this.menuTop + 38;
+        this.menuTop = Math.max(118, Math.min(this.height - MENU_PANEL_HEIGHT - 28, 132));
+        this.menuBottom = this.menuTop + MENU_PANEL_HEIGHT;
+        this.profileY = this.menuTop;
+
+        int buttonY = this.menuTop + 42;
         if (this.mc.isDemo()) {
             this.addDemoButtons(buttonY, 38);
             this.addButton(new MenuButton(this.menuX, buttonY + 76, this.menuWidth, 34,
@@ -221,16 +222,16 @@ public class MainMenuScreen extends Screen {
                     "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         }
 
-        if (this.width >= 576) {
-            int quickY = this.menuTop + 42;
-            this.addButton(new MenuButton(this.quickX, quickY, this.quickWidth, 32,
+        if (wideLayout) {
+            int quickY = this.menuTop + 48;
+            this.addButton(new MenuButton(this.quickX + 10, quickY, this.quickWidth - 20, 38,
                     "Discord", MenuIcon.DISCORD, button -> this.joindiscord()));
-            this.addButton(new MenuButton(this.quickX, quickY + 42, this.quickWidth, 32,
+            this.addButton(new MenuButton(this.quickX + 10, quickY + 48, this.quickWidth - 20, 38,
                     "Mods", MenuIcon.MODS, button -> {
                 this.mc.displayGuiScreen(new ModsScreen(this));
             }));
-            this.addButton(new MenuButton(this.profileX + 8, this.profileY + 145, this.profileWidth - 16, 30,
-                    "OPEN PROFILE", MenuIcon.PROFILE, button -> {
+            this.addButton(new MenuButton(this.profileX + 10, this.profileY + 174, this.profileWidth - 20, 34,
+                    "EDIT PROFILE", MenuIcon.PROFILE, button -> {
                 this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
             }));
         }
@@ -286,13 +287,13 @@ public class MainMenuScreen extends Screen {
      * username next to it. Clicking anywhere on the row opens the full editor.
      */
     private void renderProfileCard(int mouseX, int mouseY, float alpha) {
-        if (this.width < 576) {
+        if (this.width < WIDE_LAYOUT_MIN_WIDTH) {
             return;
         }
         int x = this.profileX;
         int y = this.profileY;
         boolean hovered = this.isOverProfile(mouseX, mouseY);
-        this.drawCenteredString(this.font, "YOUR PROFILE", x + this.profileWidth / 2, y + 13, 0xFF42CFFF);
+        this.drawCenteredString(this.font, "YOUR PROFILE", x + this.profileWidth / 2, y + 13, 0xFF8FCBB6);
 
         int headSize = 42;
         int headX = x + (this.profileWidth - headSize) / 2;
@@ -305,8 +306,8 @@ public class MainMenuScreen extends Screen {
         blit(headX, headY, headSize, headSize, 40.0F, 8.0F, 8, 8, 64, 64);
 
         this.drawCenteredString(this.font, EaglerProfile.getName(), x + this.profileWidth / 2, y + 84,
-                hovered ? 0xFFFFFFFF : 0xFFE6F8FF);
-        this.drawCenteredString(this.font, "• READY TO PLAY", x + this.profileWidth / 2, y + 100, 0xFFB0B0B0);
+                hovered ? 0xFFFFFFFF : 0xFFE6F0EA);
+        this.drawCenteredString(this.font, "• READY TO PLAY", x + this.profileWidth / 2, y + 100, 0xFF9BAAA3);
         if (hovered) {
             Mouse.showCursor(EnumCursorType.HAND);
         }
@@ -314,12 +315,12 @@ public class MainMenuScreen extends Screen {
 
     private void renderAquaAtmosphere() {
         long time = net.minecraft.util.Util.milliTime();
-        for (int i = 0; i < 52; ++i) {
+        for (int i = 0; i < 22; ++i) {
             float phase = (time * 0.00028F) + i * 1.71F;
-            int x = Math.floorMod(i * 83 + (int) (MathHelper.sin(phase) * 24.0F), Math.max(1, this.width));
-            int y = Math.floorMod(i * 47 + (int) (MathHelper.cos(phase * 0.73F) * 18.0F), Math.max(1, this.height));
+            int x = Math.floorMod(i * 113 + (int) (MathHelper.sin(phase) * 24.0F), Math.max(1, this.width));
+            int y = Math.floorMod(i * 71 + (int) (MathHelper.cos(phase * 0.73F) * 18.0F), Math.max(1, this.height));
             int alpha = 20 + (int) ((MathHelper.sin(phase * 1.3F) + 1.0F) * 34.0F);
-            int color = (alpha << 24) | (i % 3 == 0 ? 0x0039E6B0 : 0x0042CFFF);
+            int color = (alpha << 24) | (i % 3 == 0 ? 0x008FCBB6 : 0x008FCBB6);
             this.fill(x, y, x + (i % 5 == 0 ? 3 : 2), y + (i % 5 == 0 ? 3 : 2), color);
         }
     }
@@ -327,18 +328,18 @@ public class MainMenuScreen extends Screen {
     private static void renderAquaPanel(int x, int y, int width, int height, boolean highlighted) {
         AbstractGui.fill(x - 2, y - 2, x + width + 2, y + height + 2, highlighted ? 0x2242CFFF : 0x0E39E6B0);
         AbstractGui.fill(x, y, x + width, y + height, 0xE9080808);
-        AbstractGui.fill(x, y, x + width, y + 1, 0xFF39E6B0);
-        AbstractGui.fill(x, y + height - 1, x + width, y + height, 0xFF147D79);
-        AbstractGui.fill(x, y, x + 1, y + height, 0xFF39E6B0);
-        AbstractGui.fill(x + width - 1, y, x + width, y + height, 0xFF147D79);
+        AbstractGui.fill(x, y, x + width, y + 1, 0xFF8FCBB6);
+        AbstractGui.fill(x, y + height - 1, x + width, y + height, 0xFF426D61);
+        AbstractGui.fill(x, y, x + 1, y + height, 0xFF8FCBB6);
+        AbstractGui.fill(x + width - 1, y, x + width, y + height, 0xFF426D61);
     }
 
     private static void renderAquaButton(int x, int y, int width, int height, boolean hovered, boolean active, float alpha) {
         int a = MathHelper.ceil(alpha * 255.0F);
-        int fill = !active ? 0xFF07111B : (hovered ? 0xFF0B2634 : 0xFF0A1722);
-        int border = !active ? 0xFF23495A : (hovered ? 0xFF42CFFF : 0xFF237D83);
+        int fill = !active ? 0xFF111916 : (hovered ? 0xFF263A35 : 0xFF17221F);
+        int border = !active ? 0xFF344A42 : (hovered ? 0xFF8FCBB6 : 0xFF426D61);
         if (active && hovered) {
-            AbstractGui.fill(x - 3, y - 3, x + width + 3, y + height + 3, (Math.min(75, a / 3) << 24) | 0x0042CFFF);
+            AbstractGui.fill(x - 3, y - 3, x + width + 3, y + height + 3, (Math.min(75, a / 3) << 24) | 0x008FCBB6);
         }
         AbstractGui.fill(x, y, x + width, y + height, (a << 24) | (fill & 0xFFFFFF));
         AbstractGui.fill(x, y, x + width, y + 1, (a << 24) | (border & 0xFFFFFF));
@@ -376,17 +377,17 @@ public class MainMenuScreen extends Screen {
             float bob = MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 4000L) / 4000.0F * ((float) Math.PI * 2.0F)) * 2.0F;
             int logoTop = 12 + (int) bob;
             int glowAlpha = 16 + (int) ((MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 2600L) / 2600.0F * ((float) Math.PI * 2.0F)) + 1.0F) * 9.0F);
-            fill(titleCenter - 120, logoTop - 5, titleCenter + 120, logoTop + 82, (glowAlpha << 24) | 0x0042CFFF);
+            fill(titleCenter - 120, logoTop - 5, titleCenter + 120, logoTop + 82, (glowAlpha << 24) | 0x008FCBB6);
             GlStateManager.pushMatrix();
             GlStateManager.translatef((float) titleCenter, (float) logoTop, 0.0F);
             float titleScale = Math.min(1.0F, (this.width - 36) / (float) Math.max(1, net.minecraft.client.gui.TitleLogo.logoWidth()));
             GlStateManager.scalef(titleScale, titleScale, 1.0F);
-            GlStateManager.color4f(0.28F, 0.84F, 1.0F, f1);
+            GlStateManager.color4f(0.86F, 0.96F, 0.92F, f1);
             net.minecraft.client.gui.TitleLogo.drawLockup(0, 0);
             GlStateManager.popMatrix();
 
             this.drawCenteredString(this.font, "UPDRAFT CLIENT  •  " + EaglercraftVersion.projectForkVersion,
-                    titleCenter, 91, 0x0042CFFF | l);
+                    titleCenter, 91, 0x008FCBB6 | l);
             if (this.splashText != null) {
                 float splashPulse = 1.0F + MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 1800L) / 1800.0F * ((float) Math.PI * 2.0F)) * 0.025F;
                 GlStateManager.pushMatrix();
@@ -432,7 +433,7 @@ public class MainMenuScreen extends Screen {
                 fill(this.widthCopyrightRest, this.height - 1, this.widthCopyrightRest + this.widthCopyright, this.height, 16777215 | l);
             }
 
-            boolean wideLayout = this.width >= 576;
+            boolean wideLayout = this.width >= WIDE_LAYOUT_MIN_WIDTH;
             renderAquaPanel(this.menuX - 10, this.menuTop - 8, this.menuWidth + 20,
                     (this.menuBottom - this.menuTop) + 16, false);
             if (wideLayout) {
@@ -441,20 +442,20 @@ public class MainMenuScreen extends Screen {
                 renderAquaPanel(this.quickX - 8, this.menuTop - 8, this.quickWidth + 16,
                         PROFILE_HEIGHT + 16, false);
                 this.drawCenteredString(this.font, "SHORTCUTS", this.quickX + this.quickWidth / 2,
-                        this.menuTop + 14, 0xFF42CFFF);
+                        this.menuTop + 14, 0xFF8FCBB6);
             }
             this.drawCenteredString(this.font, "PLAY", this.menuX + this.menuWidth / 2,
-                    this.menuTop + 17, 0xFF42CFFF);
+                    this.menuTop + 17, 0xFF8FCBB6);
             this.renderProfileCard(p_render_1_, p_render_2_, f1);
 
-            // A thin animated gold rule anchors the footer without competing
-            // with the three-column menu.
+            // A restrained mint rule anchors the footer without competing
+            // with the menu.
             int lineWidth = Math.max(80, this.width / 3);
             int lineX = (this.width - lineWidth) / 2;
             int shimmer = (int) (net.minecraft.util.Util.milliTime() % Math.max(1, lineWidth));
             fill(lineX, this.height - 24, lineX + lineWidth, this.height - 23, 0xFF123A49);
             fill(lineX + shimmer, this.height - 25, Math.min(lineX + lineWidth, lineX + shimmer + 24),
-                    this.height - 22, 0xFF42CFFF);
+                    this.height - 22, 0xFF8FCBB6);
 
             if (this.openGLWarning1 != null) {
                 this.openGLWarning1.render(l);
@@ -482,7 +483,7 @@ public class MainMenuScreen extends Screen {
                 this.mc.displayGuiScreen(new CreditsScreen());
             }
         }
-        if (p_mouseClicked_5_ == 0 && this.width >= 576 && this.isOverProfile(p_mouseClicked_1_, p_mouseClicked_3_)) {
+        if (p_mouseClicked_5_ == 0 && this.width >= WIDE_LAYOUT_MIN_WIDTH && this.isOverProfile(p_mouseClicked_1_, p_mouseClicked_3_)) {
             net.minecraft.client.mod.ModSounds.click(this.mc);
             this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
             return true;
@@ -610,15 +611,15 @@ public class MainMenuScreen extends Screen {
             GlStateManager.disableDepthTest();
             renderAquaButton(this.x, this.y, this.width, this.height,
                     this.isHovered(), this.active, this.alpha);
-            this.renderBg(minecraft, mouseX, mouseY);
             int textColor = net.minecraft.client.gui.theme.ClientTheme.buttonTextColor(this.isHovered(), this.active);
             int alpha = MathHelper.ceil(this.alpha * 255.0F) << 24;
             int argb = (textColor & 0xFFFFFF) | alpha;
             if (this.icon != null) {
-                this.icon.draw(this.x + 6, this.y + (this.height - 8) / 2, argb);
+                this.icon.draw(this.x + 14, this.y + (this.height - 8) / 2, argb);
             }
+            int labelCenter = this.x + (this.width + 18) / 2;
             this.drawCenteredString(minecraft.fontRenderer, this.getMessage(),
-                    this.x + this.width / 2, this.y + (this.height - 8) / 2, argb);
+                    labelCenter, this.y + (this.height - 8) / 2, argb);
         }
     }
 
