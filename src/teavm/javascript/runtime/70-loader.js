@@ -516,7 +516,11 @@
         __hostClass: itemStackClass,
         __empty: empty,
         __count: empty ? 0 : Math.max(0, Math.floor(Number(slot.count || 0))),
-        __name: empty ? '' : String(slot.name || '')
+        __name: empty ? '' : String(slot.name || ''),
+        __damage: empty ? 0 : Math.max(0, Math.floor(Number(slot.damage || 0))),
+        __maxDamage: empty ? 0 : Math.max(0, Math.floor(Number(slot.maxDamage || 0))),
+        __damageable: !empty && slot.damageable === true,
+        __damaged: !empty && slot.damaged === true
       };
     }
     jr.registerHostMethod(livingEntityClass, 'getHeldItemMainhand', '()Lnet/minecraft/item/ItemStack;', function () {
@@ -532,6 +536,18 @@
     });
     jr.registerHostMethod(itemStackClass, 'getCount', '()I', function (receiver) {
       return receiver && !receiver.__empty ? receiver.__count : 0;
+    });
+    jr.registerHostMethod(itemStackClass, 'getDamage', '()I', function (receiver) {
+      return receiver && !receiver.__empty ? receiver.__damage : 0;
+    });
+    jr.registerHostMethod(itemStackClass, 'getMaxDamage', '()I', function (receiver) {
+      return receiver && !receiver.__empty ? receiver.__maxDamage : 0;
+    });
+    jr.registerHostMethod(itemStackClass, 'isDamageable', '()Z', function (receiver) {
+      return !!(receiver && !receiver.__empty && receiver.__damageable);
+    });
+    jr.registerHostMethod(itemStackClass, 'isDamaged', '()Z', function (receiver) {
+      return !!(receiver && !receiver.__empty && receiver.__damaged);
     });
     jr.registerHostMethod(itemStackClass, 'getDisplayName', '()Lnet/minecraft/util/text/ITextComponent;', function (receiver) {
       return { __javaObject: jr.ensureHostClass(textClass), __hostClass: textClass,
