@@ -24,3 +24,4 @@ target_teavm_wasm_gc/javascript_dist/Eaglercraft_1.14.4_WASM-GC_Offline_Download
 /node_modules/
 /tests/fixtures/out/
 /tests/.cache/
+/.idea/
