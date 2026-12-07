@@ -215,9 +215,14 @@
     jr.registerHostClass(clientStartTickClass, 'java/lang/Object');
     jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
     jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
-    // A deliberately small, read-only Minecraft client surface. The browser
-    // game publishes snapshots; mod code never receives TeaVM's live objects.
+    // A deliberately small, read-only Minecraft 1.14.4 client surface.
+    // The hierarchy mirrors the real game classes so inherited calls resolve.
+    var entityClass = 'net/minecraft/entity/Entity';
+    var livingEntityClass = 'net/minecraft/entity/LivingEntity';
+    var playerEntityClass = 'net/minecraft/entity/player/PlayerEntity';
+    var abstractClientPlayerClass = 'net/minecraft/client/entity/player/AbstractClientPlayerEntity';
     var playerClass = 'net/minecraft/client/entity/player/ClientPlayerEntity';
+    var worldBaseClass = 'net/minecraft/world/World';
     var worldClass = 'net/minecraft/client/world/ClientWorld';
     var textClass = 'net/minecraft/util/text/ITextComponent';
     var clientSnapshot = null;
@@ -225,8 +230,13 @@
       __javaObject: jr.ensureHostClass(minecraftClientClass),
       __hostClass: minecraftClientClass
     };
-    jr.registerHostClass(playerClass, 'java/lang/Object');
-    jr.registerHostClass(worldClass, 'java/lang/Object');
+    jr.registerHostClass(entityClass, 'java/lang/Object');
+    jr.registerHostClass(livingEntityClass, entityClass);
+    jr.registerHostClass(playerEntityClass, livingEntityClass);
+    jr.registerHostClass(abstractClientPlayerClass, playerEntityClass);
+    jr.registerHostClass(playerClass, abstractClientPlayerClass);
+    jr.registerHostClass(worldBaseClass, 'java/lang/Object');
+    jr.registerHostClass(worldClass, worldBaseClass);
     jr.registerHostClass(textClass, 'java/lang/Object');
     jr.registerHostClass('net/minecraft/util/text/StringTextComponent', textClass);
     jr.registerHostMethod(minecraftClientClass, 'getInstance', '()Lnet/minecraft/client/Minecraft;', function () {
@@ -249,27 +259,33 @@
           __hostClass: worldClass
         };
       });
-    jr.registerHostMethod(playerClass, 'getName', '()Lnet/minecraft/util/text/ITextComponent;', function () {
+    jr.registerHostField(entityClass, 'posX', 'D', function () {
+      return clientSnapshot ? clientSnapshot.x : 0;
+    });
+    jr.registerHostField(entityClass, 'posY', 'D', function () {
+      return clientSnapshot ? clientSnapshot.y : 0;
+    });
+    jr.registerHostField(entityClass, 'posZ', 'D', function () {
+      return clientSnapshot ? clientSnapshot.z : 0;
+    });
+    jr.registerHostField(entityClass, 'rotationYaw', 'F', function () {
+      return clientSnapshot ? clientSnapshot.yaw : 0;
+    });
+    jr.registerHostField(entityClass, 'onGround', 'Z', function () {
+      return !!(clientSnapshot && clientSnapshot.onGround);
+    });
+    jr.registerHostMethod(entityClass, 'getName', '()Lnet/minecraft/util/text/ITextComponent;', function () {
       return {
         __javaObject: jr.ensureHostClass(textClass),
         __hostClass: textClass,
-        __text: clientSnapshot && clientSnapshot.playerName ? String(clientSnapshot.playerName) : ''
+        __text: clientSnapshot ? clientSnapshot.playerName : ''
       };
     });
     jr.registerHostMethod(textClass, 'getString', '()Ljava/lang/String;', function (receiver) {
       return receiver && receiver.__text ? receiver.__text : '';
     });
-    jr.registerHostMethod(playerClass, 'getHealth', '()F', function () {
-      return clientSnapshot ? Number(clientSnapshot.health || 0) : 0;
-    });
-    jr.registerHostMethod(playerClass, 'getPosX', '()D', function () {
-      return clientSnapshot ? Number(clientSnapshot.x || 0) : 0;
-    });
-    jr.registerHostMethod(playerClass, 'getPosY', '()D', function () {
-      return clientSnapshot ? Number(clientSnapshot.y || 0) : 0;
-    });
-    jr.registerHostMethod(playerClass, 'getPosZ', '()D', function () {
-      return clientSnapshot ? Number(clientSnapshot.z || 0) : 0;
+    jr.registerHostMethod(livingEntityClass, 'getHealth', '()F', function () {
+      return clientSnapshot ? clientSnapshot.health : 0;
     });
 
     jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', function (receiver, args) {
