@@ -228,7 +228,7 @@ test.describe('mod loader JAR handling', () => {
     assert.equal(skipped.error, 'This mod is client-only');
     const mods = await loader.initialize();
     assert.equal(mods[0].status, 'skipped_environment');
-    assert.equal(orderLog(loader), '');
+    assert.equal(loader.javaRuntime.classes['fixtures/loader/OrderLog'], undefined);
   });
 
   test('honours Fabric breaks declarations', async () => {
