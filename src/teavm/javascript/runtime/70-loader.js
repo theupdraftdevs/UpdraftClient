@@ -226,6 +226,9 @@
     var worldClass = 'net/minecraft/client/world/ClientWorld';
     var textClass = 'net/minecraft/util/text/ITextComponent';
     var foodStatsClass = 'net/minecraft/util/FoodStats';
+    var inventoryClass = 'net/minecraft/entity/player/PlayerInventory';
+    var abilitiesClass = 'net/minecraft/entity/player/PlayerAbilities';
+    var itemStackClass = 'net/minecraft/item/ItemStack';
     var clientSnapshot = null;
     var minecraftClient = {
       __javaObject: jr.ensureHostClass(minecraftClientClass),
@@ -240,9 +243,26 @@
     jr.registerHostClass(worldClass, worldBaseClass);
     jr.registerHostClass(textClass, 'java/lang/Object');
     jr.registerHostClass(foodStatsClass, 'java/lang/Object');
+    jr.registerHostClass(inventoryClass, 'java/lang/Object');
+    jr.registerHostClass(abilitiesClass, 'java/lang/Object');
+    jr.registerHostClass(itemStackClass, 'java/lang/Object');
     jr.registerHostClass('net/minecraft/util/text/StringTextComponent', textClass);
     jr.registerHostMethod(minecraftClientClass, 'getInstance', '()Lnet/minecraft/client/Minecraft;', function () {
       return minecraftClient;
+    });
+    jr.registerHostField(playerEntityClass, 'inventory', 'Lnet/minecraft/entity/player/PlayerInventory;', function () {
+      return { __javaObject: jr.ensureHostClass(inventoryClass), __hostClass: inventoryClass };
+    });
+    jr.registerHostField(playerEntityClass, 'abilities', 'Lnet/minecraft/entity/player/PlayerAbilities;', function () {
+      return { __javaObject: jr.ensureHostClass(abilitiesClass), __hostClass: abilitiesClass };
+    });
+    jr.registerHostField(inventoryClass, 'currentItem', 'I', function () {
+      return clientSnapshot ? clientSnapshot.selectedSlot : 0;
+    });
+    ['disableDamage', 'isFlying', 'allowFlying', 'isCreativeMode', 'allowEdit'].forEach(function (field) {
+      jr.registerHostField(abilitiesClass, field, 'Z', function () {
+        return !!(clientSnapshot && clientSnapshot.abilities && clientSnapshot.abilities[field]);
+      });
     });
     jr.registerHostField(minecraftClientClass, 'player',
       'Lnet/minecraft/client/entity/player/ClientPlayerEntity;', function () {
@@ -293,6 +313,31 @@
     });
     jr.registerHostMethod(livingEntityClass, 'isAlive', '()Z', function () {
       return !!(clientSnapshot && clientSnapshot.health > 0);
+    });
+    jr.registerHostMethod(entityClass, 'isSneaking', '()Z', function () {
+      return !!(clientSnapshot && clientSnapshot.sneaking);
+    });
+    jr.registerHostMethod(entityClass, 'isSprinting', '()Z', function () {
+      return !!(clientSnapshot && clientSnapshot.sprinting);
+    });
+    jr.registerHostMethod(livingEntityClass, 'getHeldItemMainhand', '()Lnet/minecraft/item/ItemStack;', function () {
+      return { __javaObject: jr.ensureHostClass(itemStackClass), __hostClass: itemStackClass };
+    });
+    jr.registerHostMethod(itemStackClass, 'isEmpty', '()Z', function () {
+      return !clientSnapshot || clientSnapshot.heldItemCount <= 0 || arguments[0].__empty === true;
+    });
+    jr.registerHostMethod(itemStackClass, 'getCount', '()I', function () {
+      return clientSnapshot && !arguments[0].__empty ? clientSnapshot.heldItemCount : 0;
+    });
+    jr.registerHostMethod(itemStackClass, 'getDisplayName', '()Lnet/minecraft/util/text/ITextComponent;', function () {
+      return { __javaObject: jr.ensureHostClass(textClass), __hostClass: textClass,
+        __text: clientSnapshot ? clientSnapshot.heldItemName : '' };
+    });
+    jr.registerHostMethod(inventoryClass, 'getStackInSlot', '(I)Lnet/minecraft/item/ItemStack;', function (receiver, args) {
+      if (Number(args[0]) !== (clientSnapshot ? clientSnapshot.selectedSlot : 0)) {
+        return { __javaObject: jr.ensureHostClass(itemStackClass), __hostClass: itemStackClass, __empty: true };
+      }
+      return { __javaObject: jr.ensureHostClass(itemStackClass), __hostClass: itemStackClass };
     });
     jr.registerHostMethod(playerEntityClass, 'getFoodStats', '()Lnet/minecraft/util/FoodStats;', function () {
       return {
@@ -683,6 +728,12 @@
         onGround: snapshot.onGround === true,
         foodLevel: Math.max(0, Math.min(20, Math.floor(Number(snapshot.foodLevel || 0)))),
         saturation: Math.max(0, Number(snapshot.saturation || 0)),
+        selectedSlot: Math.max(0, Math.min(8, Math.floor(Number(snapshot.selectedSlot || 0)))),
+        heldItemName: String(snapshot.heldItemName || ''),
+        heldItemCount: Math.max(0, Math.floor(Number(snapshot.heldItemCount || 0))),
+        sprinting: snapshot.sprinting === true,
+        sneaking: snapshot.sneaking === true,
+        abilities: snapshot.abilities || {},
         inWorld: snapshot.inWorld === true
       };
     };
