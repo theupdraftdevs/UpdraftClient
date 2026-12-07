@@ -133,38 +133,38 @@ public final class ModRuntimeHooks {
         StringBuilder json = new StringBuilder("{");
         net.minecraft.client.GameSettings settings = client.gameSettings;
         if (settings != null) {
-            json.append("\\"fov\\":").append(settings.fov);
-            json.append(",\\"gamma\\":").append(settings.gamma);
-            json.append(",\\"renderDistanceChunks\\":").append(settings.renderDistanceChunks);
-            json.append(",\\"framerateLimit\\":").append(settings.framerateLimit);
-            json.append(",\\"guiScale\\":").append(settings.guiScale);
-            json.append(",\\"thirdPersonView\\":").append(settings.thirdPersonView);
-            json.append(",\\"hideGUI\\":").append(settings.hideGUI);
-            json.append(",\\"showDebugInfo\\":").append(settings.showDebugInfo);
-            json.append(",\\"vsync\\":").append(settings.vsync);
-            json.append(",\\"fullscreen\\":").append(settings.fullscreen);
-            json.append(",\\"viewBobbing\\":").append(settings.viewBobbing);
-            json.append(",\\"fancyGraphics\\":").append(settings.fancyGraphics);
-            json.append(",\\"pauseOnLostFocus\\":").append(settings.pauseOnLostFocus);
-            json.append(",\\"autoJump\\":").append(settings.autoJump);
-            json.append(",\\"smoothCamera\\":").append(settings.smoothCamera);
-            json.append(",\\"toggleSprintActive\\":").append(settings.toggleSprintActive);
-            json.append(",\\"toggleSneakActive\\":").append(settings.toggleSneakActive);
+            json.append("\"fov\":").append(settings.fov);
+            json.append(",\"gamma\":").append(settings.gamma);
+            json.append(",\"renderDistanceChunks\":").append(settings.renderDistanceChunks);
+            json.append(",\"framerateLimit\":").append(settings.framerateLimit);
+            json.append(",\"guiScale\":").append(settings.guiScale);
+            json.append(",\"thirdPersonView\":").append(settings.thirdPersonView);
+            json.append(",\"hideGUI\":").append(settings.hideGUI);
+            json.append(",\"showDebugInfo\":").append(settings.showDebugInfo);
+            json.append(",\"vsync\":").append(settings.vsync);
+            json.append(",\"fullscreen\":").append(settings.fullscreen);
+            json.append(",\"viewBobbing\":").append(settings.viewBobbing);
+            json.append(",\"fancyGraphics\":").append(settings.fancyGraphics);
+            json.append(",\"pauseOnLostFocus\":").append(settings.pauseOnLostFocus);
+            json.append(",\"autoJump\":").append(settings.autoJump);
+            json.append(",\"smoothCamera\":").append(settings.smoothCamera);
+            json.append(",\"toggleSprintActive\":").append(settings.toggleSprintActive);
+            json.append(",\"toggleSneakActive\":").append(settings.toggleSneakActive);
         }
-        json.append(",\\"controller\\":{");
+        json.append(",\"controller\":{");
         net.minecraft.client.multiplayer.PlayerController controller = client.playerController;
         if (controller != null) {
-            json.append("\\"available\\":true");
-            json.append(",\\"creative\\":").append(controller.isInCreativeMode());
-            json.append(",\\"spectator\\":").append(controller.isSpectatorMode());
-            json.append(",\\"notCreative\\":").append(controller.isNotCreative());
-            json.append(",\\"survivalOrAdventure\\":").append(controller.gameIsSurvivalOrAdventure());
-            json.append(",\\"shouldDrawHUD\\":").append(controller.shouldDrawHUD());
-            json.append(",\\"extendedReach\\":").append(controller.extendedReach());
-            json.append(",\\"hittingBlock\\":").append(controller.getIsHittingBlock());
-            json.append(",\\"blockReachDistance\\":").append(controller.getBlockReachDistance());
+            json.append("\"available\":true");
+            json.append(",\"creative\":").append(controller.isInCreativeMode());
+            json.append(",\"spectator\":").append(controller.isSpectatorMode());
+            json.append(",\"notCreative\":").append(controller.isNotCreative());
+            json.append(",\"survivalOrAdventure\":").append(controller.gameIsSurvivalOrAdventure());
+            json.append(",\"shouldDrawHUD\":").append(controller.shouldDrawHUD());
+            json.append(",\"extendedReach\":").append(controller.extendedReach());
+            json.append(",\"hittingBlock\":").append(controller.getIsHittingBlock());
+            json.append(",\"blockReachDistance\":").append(controller.getBlockReachDistance());
         } else {
-            json.append("\\"available\\":false");
+            json.append("\"available\":false");
         }
         json.append("}}");
         return json.toString();
