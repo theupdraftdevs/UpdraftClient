@@ -38,8 +38,8 @@
 
   runtime.createMixinDispatcher = function (javaRuntime, plans, options) {
     options = options || {};
-    if (!javaRuntime || typeof javaRuntime.invokeVirtualByName !== 'function') {
-      throw new TypeError('A JavaRuntime is required for Mixin dispatch');
+    if (!javaRuntime || typeof javaRuntime.invokeStaticByName !== 'function') {
+      throw new TypeError('A JavaRuntime with static invocation support is required for Mixin dispatch');
     }
 
     var entries = [];
@@ -78,23 +78,34 @@
           }
           return;
         }
+        // Instance injectors need the real target object as their receiver.
+        // Until the game-to-interpreter object bridge exists, never construct a
+        // detached mixin instance and pretend it has target state.
+        if (!injector.isStatic) {
+          var instanceMessage = 'Instance Mixin injector requires target-object binding: ' +
+            plan.className + '.' + injector.injector;
+          if (plan.required) throw new Error(instanceMessage);
+          return;
+        }
         var methodArgs = args.slice(0, -1);
         entries.push({
           plan: plan,
           injector: injector,
           methodArgs: methodArgs,
-          callbackType: callbackType,
-          instance: null
+          callbackType: callbackType
         });
       });
     });
 
-    function matches(entry, targetClass, targetMethod, point) {
+    function matches(entry, targetClass, targetMethod, targetDescriptor, point) {
       if (entry.plan.targets.indexOf(targetClass) < 0) return false;
       if (entry.injector.point !== point) return false;
       return entry.injector.methods.some(function (selector) {
         var paren = selector.indexOf('(');
-        return (paren < 0 ? selector : selector.slice(0, paren)) === targetMethod;
+        if ((paren < 0 ? selector : selector.slice(0, paren)) !== targetMethod) return false;
+        // A selector without a descriptor intentionally matches all overloads.
+        // A fully-qualified selector must match the exact JVM descriptor.
+        return paren < 0 || !targetDescriptor || selector.slice(paren) === targetDescriptor;
       });
     }
 
@@ -124,23 +135,17 @@
       if (method.isStatic) {
         javaRuntime.invokeStaticByName(entry.plan.className, method.injector,
           method.descriptor, callArgs);
-      } else {
-        if (!entry.instance) {
-          entry.instance = javaRuntime.construct(entry.plan.className, '()V', []);
-        }
-        javaRuntime.invokeVirtualByName(entry.instance, method.injector,
-          method.descriptor, callArgs);
       }
       return callbackInfo.__callbackInfo.cancelled;
     }
 
     return Object.freeze({
       count: entries.length,
-      dispatch: function (targetClass, targetMethod, point, targetArgs) {
+      dispatch: function (targetClass, targetMethod, targetDescriptor, point, targetArgs) {
         var cancelled = false;
         var args = Array.isArray(targetArgs) ? targetArgs : [];
         entries.forEach(function (entry) {
-          if (matches(entry, targetClass, targetMethod, point)) {
+          if (matches(entry, targetClass, targetMethod, targetDescriptor, point)) {
             if (invoke(entry, args)) cancelled = true;
           }
         });
