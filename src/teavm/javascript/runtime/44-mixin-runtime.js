@@ -102,6 +102,14 @@
         }
         return;
       }
+      if (plan.unsupportedMembers && plan.unsupportedMembers.length) {
+        var unsupported = plan.unsupportedMembers[0];
+        if (plan.required) {
+          throw new Error('Required Mixin uses unsupported ' + unsupported.annotation + ' member: ' +
+            plan.className + '.' + unsupported.name);
+        }
+        return;
+      }
       (plan.injectors || []).forEach(function (injector) {
         if (!injector.supported) {
           if (plan.required) {
