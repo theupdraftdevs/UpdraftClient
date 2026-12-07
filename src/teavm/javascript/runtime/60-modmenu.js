@@ -288,19 +288,23 @@
         var initialized = 0;
         var issues = 0;
 
+        var reportedIssues = Object.create(null);
         result.mods.forEach(function (mod) {
           if (mod.status === 'initialized') {
             initialized++;
             lastRunResults[mod.id] = 'SANDBOX  ·  INITIALIZED';
           } else {
             issues++;
+            reportedIssues[mod.id] = true;
             lastRunResults[mod.id] = 'SANDBOX  ·  ' + mod.status.toUpperCase() +
               (mod.error ? '  ·  ' + mod.error : '');
           }
         });
 
         result.crashes.forEach(function (crash) {
-          issues++;
+          if (!reportedIssues[crash.mod]) {
+            issues++;
+          }
           lastRunResults[crash.mod] = 'SANDBOX ERROR  ·  ' + crash.error;
         });
 
