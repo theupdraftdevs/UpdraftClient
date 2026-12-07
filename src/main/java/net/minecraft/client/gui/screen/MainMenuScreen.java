@@ -230,7 +230,7 @@ public class MainMenuScreen extends Screen {
                 this.mc.displayGuiScreen(new ModsScreen(this));
             }));
             this.addButton(new MenuButton(this.profileX + 8, this.profileY + 145, this.profileWidth - 16, 30,
-                    "Edit Skin / Cape", MenuIcon.PROFILE, button -> {
+                    "OPEN PROFILE", MenuIcon.PROFILE, button -> {
                 this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
             }));
         }
@@ -246,13 +246,13 @@ public class MainMenuScreen extends Screen {
     }
 
     private void addSingleplayerMultiplayerButtons(int yIn, int rowHeightIn) {
-        this.addButton(new MenuButton(this.menuX, yIn, this.menuWidth, 20, I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, (p_213089_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn, this.menuWidth, 32, I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, (p_213089_1_) -> {
             this.mc.displayGuiScreen(new WorldSelectionScreen(this));
         }));
-        this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 1, this.menuWidth, 20, I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, (p_213086_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 1, this.menuWidth, 32, I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, (p_213086_1_) -> {
             this.mc.displayGuiScreen(new MultiplayerScreen(this));
         }));
-        this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 2, this.menuWidth, 20, I18n.format("Join the Discord"), MenuIcon.DISCORD, (p_213095_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 2, this.menuWidth, 32, I18n.format("Join the Discord"), MenuIcon.DISCORD, (p_213095_1_) -> {
             this.joindiscord();
         }));
     }
@@ -306,7 +306,7 @@ public class MainMenuScreen extends Screen {
 
         this.drawCenteredString(this.font, EaglerProfile.getName(), x + this.profileWidth / 2, y + 84,
                 hovered ? 0xFFFFFFFF : 0xFFE6F8FF);
-        this.drawCenteredString(this.font, "• ACCOUNT READY", x + this.profileWidth / 2, y + 100, 0xFFB0B0B0);
+        this.drawCenteredString(this.font, "• READY TO PLAY", x + this.profileWidth / 2, y + 100, 0xFFB0B0B0);
         if (hovered) {
             Mouse.showCursor(EnumCursorType.HAND);
         }
@@ -381,7 +381,7 @@ public class MainMenuScreen extends Screen {
             GlStateManager.translatef((float) titleCenter, (float) logoTop, 0.0F);
             float titleScale = Math.min(1.0F, (this.width - 36) / (float) Math.max(1, net.minecraft.client.gui.TitleLogo.logoWidth()));
             GlStateManager.scalef(titleScale, titleScale, 1.0F);
-            GlStateManager.color4f(1.0F, 0.78F, 0.28F, f1);
+            GlStateManager.color4f(0.28F, 0.84F, 1.0F, f1);
             net.minecraft.client.gui.TitleLogo.drawLockup(0, 0);
             GlStateManager.popMatrix();
 
@@ -565,8 +565,6 @@ public class MainMenuScreen extends Screen {
                 ".##....."),
         PROFILE(
                 "..####..", ".######.", "##.####.#", "##.####.#", ".######.", "..####..", "...##...", "........"),
-        PACKS(
-                "########", "#......#", "#.####.#", "#.#..#.#", "#.####.#", "#......#", "########", "...##..."),
         MODS(
                 "..####..", ".##..##.", "##.##.##", "##.##.##", ".##..##.", "..####..", "...##...", "........"),
         RESET(
