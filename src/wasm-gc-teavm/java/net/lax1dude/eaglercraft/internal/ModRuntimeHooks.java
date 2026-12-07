@@ -20,6 +20,10 @@ public final class ModRuntimeHooks {
     public static void openModMenu() {
     }
 
+    public static boolean dispatchMixinInjections(String targetClass, String targetMethod, String targetDescriptor, String point, float partialTicks) {
+        return true;
+    }
+
     public static boolean allow(String eventName) {
         return true;
     }
