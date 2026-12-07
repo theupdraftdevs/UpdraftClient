@@ -320,24 +320,40 @@
     jr.registerHostMethod(entityClass, 'isSprinting', '()Z', function () {
       return !!(clientSnapshot && clientSnapshot.sprinting);
     });
+    function createItemStack(slot) {
+      var empty = !slot || slot.empty === true || Number(slot.count || 0) <= 0;
+      return {
+        __javaObject: jr.ensureHostClass(itemStackClass),
+        __hostClass: itemStackClass,
+        __empty: empty,
+        __count: empty ? 0 : Math.max(0, Math.floor(Number(slot.count || 0))),
+        __name: empty ? '' : String(slot.name || '')
+      };
+    }
     jr.registerHostMethod(livingEntityClass, 'getHeldItemMainhand', '()Lnet/minecraft/item/ItemStack;', function () {
-      return { __javaObject: jr.ensureHostClass(itemStackClass), __hostClass: itemStackClass };
+      var slot = clientSnapshot && clientSnapshot.inventory[clientSnapshot.selectedSlot];
+      return createItemStack(slot || {
+        empty: !clientSnapshot || clientSnapshot.heldItemCount <= 0,
+        count: clientSnapshot ? clientSnapshot.heldItemCount : 0,
+        name: clientSnapshot ? clientSnapshot.heldItemName : ''
+      });
     });
-    jr.registerHostMethod(itemStackClass, 'isEmpty', '()Z', function () {
-      return !clientSnapshot || clientSnapshot.heldItemCount <= 0 || arguments[0].__empty === true;
+    jr.registerHostMethod(itemStackClass, 'isEmpty', '()Z', function (receiver) {
+      return !receiver || receiver.__empty === true;
     });
-    jr.registerHostMethod(itemStackClass, 'getCount', '()I', function () {
-      return clientSnapshot && !arguments[0].__empty ? clientSnapshot.heldItemCount : 0;
+    jr.registerHostMethod(itemStackClass, 'getCount', '()I', function (receiver) {
+      return receiver && !receiver.__empty ? receiver.__count : 0;
     });
-    jr.registerHostMethod(itemStackClass, 'getDisplayName', '()Lnet/minecraft/util/text/ITextComponent;', function () {
+    jr.registerHostMethod(itemStackClass, 'getDisplayName', '()Lnet/minecraft/util/text/ITextComponent;', function (receiver) {
       return { __javaObject: jr.ensureHostClass(textClass), __hostClass: textClass,
-        __text: clientSnapshot ? clientSnapshot.heldItemName : '' };
+        __text: receiver && !receiver.__empty ? receiver.__name : '' };
     });
     jr.registerHostMethod(inventoryClass, 'getStackInSlot', '(I)Lnet/minecraft/item/ItemStack;', function (receiver, args) {
-      if (Number(args[0]) !== (clientSnapshot ? clientSnapshot.selectedSlot : 0)) {
-        return { __javaObject: jr.ensureHostClass(itemStackClass), __hostClass: itemStackClass, __empty: true };
+      var index = Number(args[0]);
+      if (!clientSnapshot || !Number.isInteger(index) || index < 0 || index >= clientSnapshot.inventory.length) {
+        return createItemStack(null);
       }
-      return { __javaObject: jr.ensureHostClass(itemStackClass), __hostClass: itemStackClass };
+      return createItemStack(clientSnapshot.inventory[index]);
     });
     jr.registerHostMethod(playerEntityClass, 'getFoodStats', '()Lnet/minecraft/util/FoodStats;', function () {
       return {
@@ -731,6 +747,11 @@
         selectedSlot: Math.max(0, Math.min(8, Math.floor(Number(snapshot.selectedSlot || 0)))),
         heldItemName: String(snapshot.heldItemName || ''),
         heldItemCount: Math.max(0, Math.floor(Number(snapshot.heldItemCount || 0))),
+        inventory: Array.isArray(snapshot.inventory) ? snapshot.inventory.slice(0, 41).map(function (slot) {
+          slot = slot && typeof slot === 'object' ? slot : {};
+          var count = Math.max(0, Math.floor(Number(slot.count || 0)));
+          return { empty: slot.empty === true || count <= 0, count: count, name: String(slot.name || '') };
+        }) : [],
         sprinting: snapshot.sprinting === true,
         sneaking: snapshot.sneaking === true,
         abilities: snapshot.abilities || {},
