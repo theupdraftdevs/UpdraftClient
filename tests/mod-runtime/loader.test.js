@@ -214,6 +214,38 @@ test.describe('mod loader JAR handling', () => {
     assert.equal(mods.find((mod) => mod.id === 'cycleb').status, 'dependency_cycle');
   });
 
+  test('skips client-only mods in a server environment', async () => {
+    const { loader } = makeLoader({ environment: 'server' });
+    const skipped = await loader.addJar(makeJar({
+      metadata: meta('clientonly', {
+        environment: 'client',
+        entrypoints: { main: ['fixtures.loader.AlphaMod'] }
+      }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+
+    assert.equal(skipped.status, 'skipped_environment');
+    assert.equal(skipped.error, 'This mod is client-only');
+    const mods = await loader.initialize();
+    assert.equal(mods[0].status, 'skipped_environment');
+    assert.equal(orderLog(loader), '');
+  });
+
+  test('honours Fabric breaks declarations', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('legacy_api', { version: '1.4.0' })
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('new_client', { breaks: { legacy_api: '>=1.3.0 <2.0.0' } })
+    }));
+
+    const mods = await loader.initialize();
+    const newer = mods.find((mod) => mod.id === 'new_client');
+    assert.equal(newer.status, 'breaks_dependency');
+    assert.match(newer.error, /Breaks loaded mod legacy_api/);
+  });
+
   test('skips server-only mods on the client and unsupported adapters crash', async () => {
     const { loader } = makeLoader();
     const skipped = await loader.addJar(makeJar({
