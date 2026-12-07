@@ -192,3 +192,20 @@ test('rejects required non-static injectors until target-object binding exists',
     }]
   }]), /requires target-object binding/);
 });
+
+
+test('forwards target JVM descriptors through the initialized mod loader', async () => {
+  const { runtime } = loadRuntime();
+  const loader = runtime.createModLoader();
+  await loader.initialize();
+  assert.equal(
+    loader.dispatchMixinInjections(
+      'net/minecraft/client/gui/IngameGui',
+      'renderGameOverlay',
+      '(F)V',
+      'HEAD',
+      [0.25]
+    ),
+    true
+  );
+});
