@@ -14,11 +14,27 @@ import org.teavm.jso.JSBody;
  */
 public final class ModRuntimeHooks {
 
+    private static boolean initialized;
+
     private ModRuntimeHooks() {
     }
 
     public static void initialize() {
+        if (initialized) {
+            return;
+        }
+        initialized = true;
         ensureRuntime0();
+        loadInstalledMods0();
+    }
+
+    /**
+     * Dispatches Fabric's END_CLIENT_TICK event after the native client tick.
+     * The browser loader ignores this until installed mods have initialized.
+     */
+    public static void clientTick() {
+        ensureRuntime0();
+        dispatchFabricClientTick0();
     }
 
     /**
@@ -47,6 +63,28 @@ public final class ModRuntimeHooks {
         ensureRuntime0();
         openModMenu0();
     }
+
+    @JSBody(params = {}, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "var runtime = root.updraftModRuntime;" +
+            "if (runtime && typeof runtime.loadInstalledMods === 'function' && !runtime.__updraftInstalledModsPromise) {" +
+            "  runtime.__updraftInstalledModsPromise = runtime.loadInstalledMods({ environment: 'client', minecraftVersion: '1.14.4' }).catch(function(error) {" +
+            "    if (typeof console !== 'undefined' && console.error) console.error('[Updraft Fabric Loader] Startup failed:', error);" +
+            "    return null;" +
+            "  });" +
+            "}"
+    )
+    private static native void loadInstalledMods0();
+
+    @JSBody(params = {}, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "var runtime = root.updraftModRuntime;" +
+            "if (runtime && typeof runtime.dispatchFabricClientTick === 'function') {" +
+            "  return runtime.dispatchFabricClientTick();" +
+            "}" +
+            "return 0;"
+    )
+    private static native int dispatchFabricClientTick0();
 
     @JSBody(params = {}, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
