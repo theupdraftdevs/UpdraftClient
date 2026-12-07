@@ -74,23 +74,24 @@ public final class ModRuntimeHooks {
     private static void publishClientSnapshot() {
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null) {
-            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, false);
+            updateClientSnapshot0("", 0.0F, 0.0D, 0.0D, 0.0D, 0.0F, false, 0, 0.0F, false);
             return;
         }
         updateClientSnapshot0(client.player.getName().getString(),
                 client.player.getHealth(), client.player.posX, client.player.posY,
                 client.player.posZ, client.player.rotationYaw, client.player.onGround,
-                client.world != null);
+                client.player.getFoodStats().getFoodLevel(),
+                client.player.getFoodStats().getSaturationLevel(), client.world != null);
     }
 
-    @JSBody(params = { "playerName", "health", "x", "y", "z", "yaw", "onGround", "inWorld" }, script =
+    @JSBody(params = { "playerName", "health", "x", "y", "z", "yaw", "onGround", "foodLevel", "saturation", "inWorld" }, script =
             "var root = (typeof window !== 'undefined') ? window : self;" +
             "var runtime = root.updraftModRuntime;" +
             "if (runtime && typeof runtime.setClientSnapshot === 'function') {" +
-            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, inWorld: inWorld });" +
+            "  runtime.setClientSnapshot({ playerName: playerName, health: health, x: x, y: y, z: z, yaw: yaw, onGround: onGround, foodLevel: foodLevel, saturation: saturation, inWorld: inWorld });" +
             "}"
     )
-    private static native void updateClientSnapshot0(String playerName, float health, double x, double y, double z, float yaw, boolean onGround, boolean inWorld);
+    private static native void updateClientSnapshot0(String playerName, float health, double x, double y, double z, float yaw, boolean onGround, int foodLevel, float saturation, boolean inWorld);
 
 
     public static void openModMenu() {
