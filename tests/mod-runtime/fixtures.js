@@ -3,11 +3,14 @@
 // real javac output rather than hand-written bytecode.
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { execFileSync } = require('child_process');
 
 const root = path.join(__dirname, '..', '..');
 const sourceDir = path.join(root, 'tests', 'fixtures', 'java');
-const outDir = path.join(root, 'tests', 'fixtures', 'out');
+// Node's test runner executes files in parallel worker processes. Keep each
+// worker's javac output isolated so one compile cannot delete another's files.
+const outDir = path.join(os.tmpdir(), 'updraft-mod-runtime-fixtures-' + process.pid);
 
 function newestMtime(dir) {
   let newest = 0;
