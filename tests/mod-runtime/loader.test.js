@@ -344,6 +344,90 @@ test('exposes player hunger, saturation and client-world state', () => {
   assert.equal(jr.invokeVirtualByName(player, 'isAlive', '()Z', []), false);
 });
 
+test('exposes selected inventory item and read-only player abilities', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  loader.setClientSnapshot({
+    playerName: 'InventoryTester',
+    health: 20,
+    selectedSlot: 2,
+    heldItemName: 'Diamond Sword',
+    heldItemCount: 1,
+    sprinting: true,
+    sneaking: false,
+    abilities: {
+      disableDamage: false,
+      isFlying: true,
+      allowFlying: true,
+      isCreativeMode: false,
+      allowEdit: true
+    },
+    inWorld: true
+  });
+
+  const minecraft = jr.invokeStaticByName(
+    'net/minecraft/client/Minecraft',
+    'getInstance',
+    '()Lnet/minecraft/client/Minecraft;',
+    []
+  );
+  const player = jr.getInstanceField(
+    minecraft,
+    'player',
+    'Lnet/minecraft/client/entity/player/ClientPlayerEntity;',
+    jr.classInfo('net/minecraft/client/Minecraft')
+  );
+  const inventory = jr.getInstanceField(
+    player,
+    'inventory',
+    'Lnet/minecraft/entity/player/PlayerInventory;',
+    jr.classInfo('net/minecraft/entity/player/PlayerEntity')
+  );
+  assert.equal(jr.getInstanceField(
+    inventory,
+    'currentItem',
+    'I',
+    jr.classInfo('net/minecraft/entity/player/PlayerInventory')
+  ), 2);
+
+  const stack = jr.invokeVirtualByName(
+    inventory,
+    'getStackInSlot',
+    '(I)Lnet/minecraft/item/ItemStack;',
+    [2]
+  );
+  assert.equal(jr.invokeVirtualByName(stack, 'getCount', '()I', []), 1);
+  const displayName = jr.invokeVirtualByName(
+    stack,
+    'getDisplayName',
+    '()Lnet/minecraft/util/text/ITextComponent;',
+    []
+  );
+  assert.equal(jr.invokeVirtualByName(displayName, 'getString', '()Ljava/lang/String;', []), 'Diamond Sword');
+  assert.equal(jr.invokeVirtualByName(stack, 'isEmpty', '()Z', []), false);
+
+  const abilities = jr.getInstanceField(
+    player,
+    'abilities',
+    'Lnet/minecraft/entity/player/PlayerAbilities;',
+    jr.classInfo('net/minecraft/entity/player/PlayerEntity')
+  );
+  const abilitiesClass = jr.classInfo('net/minecraft/entity/player/PlayerAbilities');
+  assert.equal(jr.getInstanceField(abilities, 'isFlying', 'Z', abilitiesClass), true);
+  assert.equal(jr.getInstanceField(abilities, 'allowFlying', 'Z', abilitiesClass), true);
+  assert.equal(jr.getInstanceField(abilities, 'isCreativeMode', 'Z', abilitiesClass), false);
+  assert.equal(jr.invokeVirtualByName(player, 'isSprinting', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(player, 'isSneaking', '()Z', []), false);
+
+  const otherSlot = jr.invokeVirtualByName(
+    inventory,
+    'getStackInSlot',
+    '(I)Lnet/minecraft/item/ItemStack;',
+    [3]
+  );
+  assert.equal(jr.invokeVirtualByName(otherSlot, 'isEmpty', '()Z', []), true);
+});
+
 test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
