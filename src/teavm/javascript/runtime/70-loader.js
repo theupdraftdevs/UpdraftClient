@@ -720,7 +720,7 @@
                   }
                   var inspected = runtime.inspectMixinClass(item.classFile, config.path);
                    mixinPlans.push(Object.freeze({ className: inspected.className, configPath: inspected.configPath,
-                     targets: inspected.targets, injectors: inspected.injectors, required: config.required, defaultRequire: config.defaultRequire }));
+                     targets: inspected.targets, shadows: inspected.shadows, injectors: inspected.injectors, required: config.required, defaultRequire: config.defaultRequire }));
                 });
               });
               var mod = {
