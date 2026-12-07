@@ -311,6 +311,72 @@ public final class ModHud {
         return total;
     }
 
+    /**
+     * Draws an item stack using the game's normal GUI item renderer, including
+     * enchantment glint and the standard count/durability overlays.
+     *
+     * <p>Coordinates are in scaled GUI pixels, matching the HUD listener's
+     * width and height arguments.
+     */
+    public static void drawItemStack(Minecraft mc, IngameGui gui, PlayerEntity player,
+                                     ItemStack stack, int x, int y) {
+        if (mc == null || gui == null || player == null || stack == null || stack.isEmpty()) {
+            return;
+        }
+        mc.getItemRenderer().renderItemAndEffectIntoGUI(player, stack, x, y);
+        mc.getItemRenderer().renderItemOverlays(gui.getFontRenderer(), stack, x, y);
+    }
+
+    /**
+     * Draws equipped armor as compact item icons with colour-coded remaining
+     * durability. The panel is positioned above the hotbar in the lower-right.
+     */
+    public static void drawArmorDurability(Minecraft mc, IngameGui gui, PlayerEntity player) {
+        if (mc == null || gui == null || player == null || player.inventory == null) {
+            return;
+        }
+        int equipped = 0;
+        for (int i = player.inventory.armorInventory.size() - 1; i >= 0; --i) {
+            ItemStack stack = player.inventory.armorInventory.get(i);
+            if (stack != null && !stack.isEmpty()) {
+                ++equipped;
+            }
+        }
+        if (equipped == 0) {
+            return;
+        }
+
+        FontRenderer font = gui.getFontRenderer();
+        if (font == null) {
+            return;
+        }
+        int width = mc.mainWindow.getScaledWidth();
+        int height = mc.mainWindow.getScaledHeight();
+        int panelX = width - 78;
+        int panelY = height - 28 - equipped * 20;
+        IngameGui.fill(panelX, panelY, width - 4, panelY + equipped * 20, PANEL_BG);
+        IngameGui.fill(panelX, panelY, width - 4, panelY + 1, PANEL_BORDER);
+
+        int row = 0;
+        for (int i = player.inventory.armorInventory.size() - 1; i >= 0; --i) {
+            ItemStack stack = player.inventory.armorInventory.get(i);
+            if (stack == null || stack.isEmpty()) {
+                continue;
+            }
+            int x = panelX + 3;
+            int y = panelY + row * 20 + 2;
+            drawItemStack(mc, gui, player, stack, x, y);
+
+            int maxDamage = stack.getMaxDamage();
+            int percent = maxDamage > 0
+                    ? Math.max(0, Math.min(100, (maxDamage - stack.getDamage()) * 100 / maxDamage))
+                    : 100;
+            font.drawStringWithShadow(percent + "%", (float) (panelX + 25),
+                    (float) (panelY + row * 20 + 6), durabilityColor(percent));
+            ++row;
+        }
+    }
+
     /** "Iron Helmet 82%" style label used by the durability HUDs. */
     public static String durability(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {

@@ -1,7 +1,5 @@
 package updraftmod.ukus_armor_hud;
 
-import java.util.ArrayList;
-import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.IngameGui;
@@ -24,14 +22,7 @@ public final class Mod implements ClientMod {
                 if (player == null || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo) {
                     return;
                 }
-                List<String> lines = new ArrayList<String>();
-                for (int slot = player.inventory.armorInventory.size() - 1; slot >= 0; --slot) {
-                    ItemStack stack = player.inventory.armorInventory.get(slot);
-                    if (!stack.isEmpty()) {
-                        lines.add(ModHud.durability(stack));
-                    }
-                }
-                ModHud.drawRight(mc, gui, lines);
+                ModHud.drawArmorDurability(mc, gui, player);
             }
         });
     }
