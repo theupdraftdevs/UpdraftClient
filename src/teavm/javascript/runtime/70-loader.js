@@ -267,12 +267,13 @@
           if (loader.byId[metadata.id]) {
             throw new Error('A mod with id "' + metadata.id + '" is already loaded');
           }
-          if (metadata.environment === 'server' && loader.environment === 'client') {
+          if ((metadata.environment === 'server' && loader.environment === 'client') ||
+              (metadata.environment === 'client' && loader.environment === 'server')) {
             var skipped = {
               id: metadata.id,
               metadata: metadata,
               status: 'skipped_environment',
-              error: 'This mod is server-only',
+              error: 'This mod is ' + metadata.environment + '-only',
               classes: [],
               entrypointsRun: [],
               classCount: 0,
@@ -341,14 +342,30 @@
         }
       }
       var conflicts = mod.metadata.conflicts || null;
-      if (!conflicts) return;
-      var conflictIds = Object.keys(conflicts);
-      for (var c = 0; c < conflictIds.length; c++) {
-        var other = loader.byId[conflictIds[c]];
-        if (other && other !== mod && satisfiesVersion(other.metadata.version, conflicts[conflictIds[c]])) {
-          mod.status = 'conflict';
-          mod.error = 'Conflicts with loaded mod ' + other.id;
-          return;
+      if (conflicts) {
+        var conflictIds = Object.keys(conflicts);
+        for (var c = 0; c < conflictIds.length; c++) {
+          var other = loader.byId[conflictIds[c]];
+          if (other && other !== mod && satisfiesVersion(other.metadata.version, conflicts[conflictIds[c]])) {
+            mod.status = 'conflict';
+            mod.error = 'Conflicts with loaded mod ' + other.id;
+            return;
+          }
+        }
+      }
+
+      // Fabric's "breaks" declarations are directional: this mod explicitly
+      // declares which versions of another mod it cannot run alongside.
+      var breaks = mod.metadata.breaks || null;
+      if (breaks) {
+        var brokenIds = Object.keys(breaks);
+        for (var b = 0; b < brokenIds.length; b++) {
+          var broken = loader.byId[brokenIds[b]];
+          if (broken && broken !== mod && satisfiesVersion(broken.metadata.version, breaks[brokenIds[b]])) {
+            mod.status = 'breaks_dependency';
+            mod.error = 'Breaks loaded mod ' + broken.id;
+            return;
+          }
         }
       }
     }
