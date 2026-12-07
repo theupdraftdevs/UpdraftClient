@@ -706,6 +706,21 @@
             runtime.extractZipEntry).then(function (mixinConfigs) {
             return parseClasses(zip).then(function (parsed) {
               checkDuplicateClasses(parsed);
+              var mixinPlans = [];
+              mixinConfigs.forEach(function (config) {
+                var names = config.mixins.slice();
+                if (loader.environment === 'client') names = names.concat(config.client);
+                else if (loader.environment === 'server') names = names.concat(config.server);
+                names.forEach(function (name) {
+                  var className = config.package ? config.package.split('.').join('/') + '/' + name : name;
+                  var item = parsed.find(function (candidate) { return candidate.classFile.name === className; });
+                  if (!item) {
+                    if (config.required) throw new Error('Required Mixin class is missing: ' + className);
+                    return;
+                  }
+                  mixinPlans.push(runtime.inspectMixinClass(item.classFile, config.path));
+                });
+              });
               var mod = {
                 id: metadata.id,
                 metadata: metadata,
@@ -713,6 +728,7 @@
                 error: null,
                 classes: [],
                 mixinConfigs: mixinConfigs,
+                mixinPlans: Object.freeze(mixinPlans),
                 entrypointsRun: [],
                 classCount: parsed.length,
                 jar: buffer

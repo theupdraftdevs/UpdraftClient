@@ -72,4 +72,48 @@ test('rejects unsafe Mixin config paths', () => {
   const { runtime } = loadRuntime();
   assert.throws(() => runtime.getMixinConfigPaths(['../escape.json']), /Invalid Mixin config path/);
   assert.throws(() => runtime.getMixinConfigPaths([{ config: '/absolute.json' }]), /Invalid Mixin config path/);
+
+test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations', () => {
+  const { runtime } = loadRuntime();
+  const classFile = {
+    name: 'example/mixin/HudMixin',
+    constantPool: [
+      null,
+      { tag: 1, value: 'Lnet/minecraft/client/Minecraft;' },
+      { tag: 1, value: 'net.minecraft.client.gui.IngameGui' },
+      { tag: 1, value: 'render' },
+      { tag: 3, value: 1 },
+      { tag: 1, value: 'HEAD' }
+    ],
+    annotations: [{
+      descriptor: 'Lorg/spongepowered/asm/mixin/Mixin;',
+      values: [{ name: 'value', value: { tag: '[', values: [
+        { tag: 'c', constantIndex: 1 }
+      ] } }]
+    }],
+    methods: [{
+      name: 'onRender',
+      descriptor: '(Lnet/minecraft/client/gui/MatrixStack;F)V',
+      annotations: [{
+        descriptor: 'Lorg/spongepowered/asm/mixin/injection/Inject;',
+        values: [
+          { name: 'method', value: { tag: '[', values: [{ tag: 's', constantIndex: 3 }] } },
+          { name: 'at', value: { tag: '@', annotation: {
+            descriptor: 'Lorg/spongepowered/asm/mixin/injection/At;',
+            values: [{ name: 'value', value: { tag: 's', constantIndex: 5 } }]
+          } } },
+          { name: 'cancellable', value: { tag: 'Z', constantIndex: 4 } }
+        ]
+      }]
+    }]
+  };
+  const plan = runtime.inspectMixinClass(classFile, 'mixins.example.json');
+  assert.deepEqual(Array.from(plan.targets), ['net/minecraft/client/Minecraft']);
+  assert.equal(plan.injectors.length, 1);
+  assert.deepEqual(Array.from(plan.injectors[0].methods), ['render']);
+  assert.equal(plan.injectors[0].point, 'HEAD');
+  assert.equal(plan.injectors[0].cancellable, true);
+  assert.equal(plan.injectors[0].supported, true);
+});
+
 });

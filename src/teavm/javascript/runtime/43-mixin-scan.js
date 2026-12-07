@@ -1,0 +1,92 @@
+(function () {
+  'use strict';
+  var root = (typeof window !== 'undefined') ? window : self;
+  var state = root.__updraftModState;
+  if (!state) return;
+  var runtime = state.runtime;
+  var MIXIN_ANNOTATION = 'Lorg/spongepowered/asm/mixin/Mixin;';
+  var INJECT_ANNOTATION = 'Lorg/spongepowered/asm/mixin/injection/Inject;';
+  var AT_ANNOTATION = 'Lorg/spongepowered/asm/mixin/injection/At;';
+
+  function annotationValue(annotation, name) {
+    for (var i = 0; i < annotation.values.length; i++) {
+      if (annotation.values[i].name === name) return annotation.values[i].value;
+    }
+    return null;
+  }
+  function simpleValue(classFile, value) {
+    if (!value) return null;
+    if (value.tag === 's' || value.tag === 'c') return runtime.constantUtf8(classFile, value.constantIndex);
+    if ('BCDFIJSZ'.indexOf(value.tag) !== -1) return runtime.resolveConstant(classFile, value.constantIndex);
+    if (value.tag === 'e') return value.constantName;
+    return null;
+  }
+  function arrayValues(classFile, value) {
+    if (!value) return [];
+    if (value.tag !== '[') return [simpleValue(classFile, value)];
+    return value.values.map(function (item) { return simpleValue(classFile, item); });
+  }
+  function classTarget(descriptor) {
+    if (typeof descriptor !== 'string' || descriptor.charAt(0) !== 'L' ||
+        descriptor.charAt(descriptor.length - 1) !== ';') return null;
+    return descriptor.slice(1, -1);
+  }
+  function parseMixinTargets(classFile) {
+    var annotation = classFile.annotations.find(function (item) { return item.descriptor === MIXIN_ANNOTATION; });
+    if (!annotation) return [];
+    var targets = [];
+    arrayValues(classFile, annotationValue(annotation, 'value')).forEach(function (value) {
+      var target = classTarget(value);
+      if (target && targets.indexOf(target) === -1) targets.push(target);
+    });
+    arrayValues(classFile, annotationValue(annotation, 'targets')).forEach(function (value) {
+      if (typeof value === 'string' && value.length) {
+        var target = value.split('.').join('/');
+        if (targets.indexOf(target) === -1) targets.push(target);
+      }
+    });
+    return targets;
+  }
+  function parseInjectors(classFile) {
+    var plans = [];
+    classFile.methods.forEach(function (method) {
+      method.annotations.forEach(function (annotation) {
+        if (annotation.descriptor !== INJECT_ANNOTATION) return;
+        var methodNames = arrayValues(classFile, annotationValue(annotation, 'method'))
+          .filter(function (name) { return typeof name === 'string' && name.length > 0; });
+        var atValue = annotationValue(annotation, 'at');
+        var at = atValue && atValue.tag === '@' ? atValue.annotation : null;
+        if (!at || at.descriptor !== AT_ANNOTATION) {
+          plans.push({ injector: method.name, descriptor: method.descriptor, methods: methodNames,
+            point: null, supported: false, reason: 'Missing or unsupported @At annotation' });
+          return;
+        }
+        var point = simpleValue(classFile, annotationValue(at, 'value'));
+        var target = simpleValue(classFile, annotationValue(at, 'target'));
+        var ordinal = simpleValue(classFile, annotationValue(at, 'ordinal'));
+        var supported = point === 'HEAD' || point === 'RETURN';
+        plans.push({
+          injector: method.name, descriptor: method.descriptor, methods: methodNames,
+          point: point, target: target, ordinal: ordinal,
+          cancellable: simpleValue(classFile, annotationValue(annotation, 'cancellable')) === 1,
+          require: simpleValue(classFile, annotationValue(annotation, 'require')),
+          supported: supported,
+          reason: supported ? null : 'Injection point ' + String(point) + ' is not implemented'
+        });
+      });
+    });
+    return plans;
+  }
+  runtime.inspectMixinClass = function (classFile, configPath) {
+    if (!classFile || !Array.isArray(classFile.annotations) || !Array.isArray(classFile.methods)) {
+      throw new TypeError('Expected a parsed Mixin class file');
+    }
+    var targets = parseMixinTargets(classFile);
+    if (!targets.length) throw new Error(classFile.name + ' is listed as a Mixin but has no valid @Mixin targets');
+    return Object.freeze({
+      className: classFile.name, configPath: configPath,
+      targets: Object.freeze(targets),
+      injectors: Object.freeze(parseInjectors(classFile).map(function (plan) { return Object.freeze(plan); }))
+    });
+  };
+})();
