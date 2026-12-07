@@ -242,13 +242,21 @@ test.describe('mod loader JAR handling', () => {
 
     const mods = await loader.initialize();
     assert.equal(mods[0].status, 'initialized');
-    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'ticks', 'I'), 0);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'startTicks', 'I'), 0);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'endTicks', 'I'), 0);
 
-    assert.equal(loader.dispatchClientTick(), 1);
-    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'ticks', 'I'), 1);
+    assert.equal(loader.dispatchClientTick('start'), 1);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'startTicks', 'I'), 1);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'endTicks', 'I'), 0);
 
-    assert.equal(loader.dispatchClientTick(), 1);
-    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'ticks', 'I'), 2);
+    assert.equal(loader.dispatchClientTick('end'), 1);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'startTicks', 'I'), 1);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'endTicks', 'I'), 1);
+
+    loader.dispatchClientTick('start');
+    loader.dispatchClientTick('end');
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'startTicks', 'I'), 2);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'endTicks', 'I'), 2);
   });
 
   test('honours Fabric breaks declarations', async () => {
