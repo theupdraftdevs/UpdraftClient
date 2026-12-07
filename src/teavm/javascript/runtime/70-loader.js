@@ -198,15 +198,21 @@
     // this loader, and registrations retain their owning mod for isolation.
     var fabricEventClass = 'net/fabricmc/fabric/api/event/Event';
     var clientTickEventsClass = 'net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents';
+    var clientStartTickClass = clientTickEventsClass + '$StartTick';
     var clientEndTickClass = clientTickEventsClass + '$EndTick';
     var minecraftClientClass = 'net/minecraft/client/Minecraft';
-    var clientTickEvent = {
-      __javaObject: jr.ensureHostClass(fabricEventClass),
-      __hostClass: fabricEventClass,
-      __listeners: []
-    };
+    function createFabricEvent() {
+      return {
+        __javaObject: jr.ensureHostClass(fabricEventClass),
+        __hostClass: fabricEventClass,
+        __listeners: []
+      };
+    }
+    var clientStartTickEvent = createFabricEvent();
+    var clientEndTickEvent = createFabricEvent();
     jr.registerHostClass(fabricEventClass, 'java/lang/Object');
     jr.registerHostClass(clientTickEventsClass, 'java/lang/Object');
+    jr.registerHostClass(clientStartTickClass, 'java/lang/Object');
     jr.registerHostClass(clientEndTickClass, 'java/lang/Object');
     jr.registerHostClass(minecraftClientClass, 'java/lang/Object');
     jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', function (receiver, args) {
@@ -216,8 +222,10 @@
       }
       receiver.__listeners.push({ listener: listener, mod: loader.currentMod });
     });
+    jr.registerHostStaticField(clientTickEventsClass, 'START_CLIENT_TICK',
+      'Lnet/fabricmc/fabric/api/event/Event;', clientStartTickEvent);
     jr.registerHostStaticField(clientTickEventsClass, 'END_CLIENT_TICK',
-      'Lnet/fabricmc/fabric/api/event/Event;', clientTickEvent);
+      'Lnet/fabricmc/fabric/api/event/Event;', clientEndTickEvent);
 
 
     function recordCrash(mod, error) {
@@ -542,9 +550,12 @@
       });
     };
 
-    loader.dispatchClientTick = function () {
+    loader.dispatchClientTick = function (phase) {
       if (loader.lifecycle !== 'initialized') return 0;
-      var listeners = clientTickEvent.__listeners.slice();
+      var isStart = phase === 'start';
+      var event = isStart ? clientStartTickEvent : clientEndTickEvent;
+      var callback = isStart ? 'onStartTick' : 'onEndTick';
+      var listeners = event.__listeners.slice();
       var client = {
         __javaObject: jr.ensureHostClass(minecraftClientClass),
         __hostClass: minecraftClientClass
@@ -554,7 +565,7 @@
         var registration = listeners[i];
         if (!registration.mod || registration.mod.status !== 'initialized') continue;
         try {
-          jr.invokeVirtualByName(registration.listener, 'onEndTick',
+          jr.invokeVirtualByName(registration.listener, callback,
             '(Lnet/minecraft/client/Minecraft;)V', [client]);
           invoked++;
         } catch (error) {
@@ -590,8 +601,8 @@
       return loader.initialize();
     }).then(function (mods) {
       runtime.lastModLoader = loader;
-      runtime.dispatchFabricClientTick = function () {
-        return loader.dispatchClientTick();
+      runtime.dispatchFabricClientTick = function (phase) {
+        return loader.dispatchClientTick(phase);
       };
       return {
         mods: mods,
