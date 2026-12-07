@@ -184,6 +184,10 @@ public class IngameGui extends AbstractGui {
    }
 
    public void renderGameOverlay(float partialTicks) {
+      if (!net.lax1dude.eaglercraft.internal.ModRuntimeHooks.dispatchMixinInjections(
+            "net/minecraft/client/gui/IngameGui", "renderGameOverlay", "HEAD", partialTicks)) {
+         return;
+      }
       this.scaledWidth = this.mc.mainWindow.getScaledWidth();
       this.scaledHeight = this.mc.mainWindow.getScaledHeight();
       FontRenderer fontrenderer = this.getFontRenderer();
@@ -412,6 +416,8 @@ public class IngameGui extends AbstractGui {
       GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager.disableLighting();
       GlStateManager.enableAlphaTest();
+      net.lax1dude.eaglercraft.internal.ModRuntimeHooks.dispatchMixinInjections(
+            "net/minecraft/client/gui/IngameGui", "renderGameOverlay", "RETURN", partialTicks);
    }
 
    private void func_212909_a(FontRenderer p_212909_1_, int p_212909_2_, int p_212909_3_) {
