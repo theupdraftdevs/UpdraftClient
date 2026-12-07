@@ -687,6 +687,9 @@ public class SoundEvents {
    public static final SoundEvent ENTITY_TURTLE_SHAMBLE_BABY = register("entity.turtle.shamble_baby");
    public static final SoundEvent ENTITY_TURTLE_SWIM = register("entity.turtle.swim");
    public static final SoundEvent UI_BUTTON_CLICK = register("ui.button.click");
+   public static final SoundEvent UPDRAFT_UI_CLICK = register("updraft.ui.click");
+   public static final SoundEvent UPDRAFT_UI_TOGGLE = register("updraft.ui.toggle");
+   public static final SoundEvent UPDRAFT_UI_CONFIRM = register("updraft.ui.confirm");
    public static final SoundEvent UI_LOOM_SELECT_PATTERN = register("ui.loom.select_pattern");
    public static final SoundEvent UI_LOOM_TAKE_RESULT = register("ui.loom.take_result");
    public static final SoundEvent UI_CARTOGRAPHY_TABLE_TAKE_RESULT = register("ui.cartography_table.take_result");

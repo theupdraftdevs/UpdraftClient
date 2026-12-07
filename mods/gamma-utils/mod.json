@@ -1,0 +1,8 @@
+{
+  "id": "gamma-utils",
+  "name": "Gamma Utils (Fullbright)",
+  "version": "1.0.0",
+  "description": "Uses the built-in Fullbright option in Options",
+  "category": "Visual",
+  "entrypoint": "updraftmod.gamma_utils.Mod"
+}

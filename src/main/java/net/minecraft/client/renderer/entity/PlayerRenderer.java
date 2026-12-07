@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
+import net.minecraft.client.mod.ClientModRegistry;
 import net.minecraft.client.renderer.entity.layers.*;
 import net.minecraft.client.renderer.entity.model.BipedModel;
 import net.minecraft.client.renderer.entity.model.PlayerModel;
@@ -65,12 +66,13 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
             ItemStack itemstack = clientPlayer.getHeldItemMainhand();
             ItemStack itemstack1 = clientPlayer.getHeldItemOffhand();
             playermodel.setVisible(true);
-            playermodel.bipedHeadwear.showModel = clientPlayer.isWearing(PlayerModelPart.HAT);
-            playermodel.bipedBodyWear.showModel = clientPlayer.isWearing(PlayerModelPart.JACKET);
-            playermodel.bipedLeftLegwear.showModel = clientPlayer.isWearing(PlayerModelPart.LEFT_PANTS_LEG);
-            playermodel.bipedRightLegwear.showModel = clientPlayer.isWearing(PlayerModelPart.RIGHT_PANTS_LEG);
-            playermodel.bipedLeftArmwear.showModel = clientPlayer.isWearing(PlayerModelPart.LEFT_SLEEVE);
-            playermodel.bipedRightArmwear.showModel = clientPlayer.isWearing(PlayerModelPart.RIGHT_SLEEVE);
+            boolean thickSkin = ClientModRegistry.isEnabled("3d-skin-layers");
+            playermodel.bipedHeadwear.showModel = thickSkin && clientPlayer.isWearing(PlayerModelPart.HAT);
+            playermodel.bipedBodyWear.showModel = thickSkin && clientPlayer.isWearing(PlayerModelPart.JACKET);
+            playermodel.bipedLeftLegwear.showModel = thickSkin && clientPlayer.isWearing(PlayerModelPart.LEFT_PANTS_LEG);
+            playermodel.bipedRightLegwear.showModel = thickSkin && clientPlayer.isWearing(PlayerModelPart.RIGHT_PANTS_LEG);
+            playermodel.bipedLeftArmwear.showModel = thickSkin && clientPlayer.isWearing(PlayerModelPart.LEFT_SLEEVE);
+            playermodel.bipedRightArmwear.showModel = thickSkin && clientPlayer.isWearing(PlayerModelPart.RIGHT_SLEEVE);
             playermodel.isSneak = clientPlayer.shouldRenderSneaking();
             BipedModel.ArmPose bipedmodel$armpose = this.func_217766_a(clientPlayer, itemstack, itemstack1, Hand.MAIN_HAND);
             BipedModel.ArmPose bipedmodel$armpose1 = this.func_217766_a(clientPlayer, itemstack, itemstack1, Hand.OFF_HAND);

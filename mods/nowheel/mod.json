@@ -1,0 +1,8 @@
+{
+  "id": "nowheel",
+  "name": "NoWheel",
+  "version": "1.0.0",
+  "description": "Blocks hotbar scrolling so a stray wheel tick cannot swap your slot",
+  "category": "Utility",
+  "entrypoint": "updraftmod.nowheel.Mod"
+}

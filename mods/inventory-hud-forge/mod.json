@@ -1,0 +1,8 @@
+{
+  "id": "inventory-hud-forge",
+  "name": "Inventory HUD+",
+  "version": "1.0.0",
+  "description": "Arrow, pearl and held-item HUD, from Inventory HUD+",
+  "category": "HUD",
+  "entrypoint": "updraftmod.inventory_hud_forge.Mod"
+}

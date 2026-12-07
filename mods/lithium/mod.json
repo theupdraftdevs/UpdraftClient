@@ -1,0 +1,8 @@
+{
+  "id": "lithium",
+  "name": "Lithium",
+  "version": "1.0.0",
+  "description": "Server tick optimisations; this client only ships the world",
+  "category": "Performance",
+  "entrypoint": "updraftmod.lithium.Mod"
+}

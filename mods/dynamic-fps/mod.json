@@ -1,0 +1,8 @@
+{
+  "id": "dynamic-fps",
+  "name": "Dynamic FPS",
+  "version": "1.0.0",
+  "description": "Caps the framerate while the window is unfocused, from Dynamic FPS",
+  "category": "Performance",
+  "entrypoint": "updraftmod.dynamic_fps.Mod"
+}

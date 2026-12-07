@@ -1,0 +1,8 @@
+{
+  "id": "totemcounter",
+  "name": "TotemCounter",
+  "version": "1.0.0",
+  "description": "Counts your Totems of Undying, from TotemCounter",
+  "category": "HUD",
+  "entrypoint": "updraftmod.totemcounter.Mod"
+}

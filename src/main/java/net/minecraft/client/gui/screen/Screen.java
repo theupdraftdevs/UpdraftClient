@@ -14,6 +14,7 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.theme.ClientTheme;
 import net.minecraft.client.gui.IRenderable;
+import net.minecraft.client.mod.ClientModEvents;
 import net.minecraft.client.gui.widget.Widget;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.ItemRenderer;
@@ -160,6 +161,8 @@ public abstract class Screen extends FocusableGui implements IRenderable {
             list1.add(itextcomponent.getFormattedText());
         }
 
+        ClientModEvents.modifyTooltip(p_getTooltipFromItem_1_, list1,
+                this.mc.gameSettings.advancedItemTooltips);
         return list1;
     }
 

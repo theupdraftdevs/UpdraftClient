@@ -1,0 +1,8 @@
+{
+  "id": "potion-hud",
+  "name": "Potion HUD",
+  "version": "1.0.0",
+  "description": "Active potion effects with amplifier and remaining time",
+  "category": "HUD",
+  "entrypoint": "updraftmod.potion_hud.Mod"
+}

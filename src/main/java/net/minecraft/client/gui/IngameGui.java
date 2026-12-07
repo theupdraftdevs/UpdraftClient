@@ -37,6 +37,7 @@ import net.minecraft.client.gui.overlay.DebugOverlayGui;
 import net.minecraft.client.gui.overlay.PlayerTabOverlayGui;
 import net.minecraft.client.gui.overlay.SubtitleOverlayGui;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
+import net.minecraft.client.mod.ClientModEvents;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.ItemRenderer;
@@ -121,6 +122,15 @@ public class IngameGui extends AbstractGui {
    private long healthUpdateCounter;
    private int scaledWidth;
    private int scaledHeight;
+   private static final int HUD_BG = 0xC80B1520;
+   private static final int HUD_BORDER = 0x5538C7AD;
+   private static final int HUD_ACCENT = 0xFF4FD1B5;
+   private static final int HUD_LABEL = 0xFF8FA6BA;
+   private static final String[] DIRECTION_NAMES = new String[]{"S", "W", "N", "E"};
+   private final int[] fpsHistory = new int[48];
+   private int fpsHistoryPos;
+   private int fpsHistoryCount;
+   private long lastFpsSampleTime;
    private final Map<ChatType, List<IChatListener>> chatListeners = Maps.newHashMap();
    private final List<Score> sidebarScoreScratch = new ArrayList<>(16);
    private final List<SidebarEntry> sidebarEntries = new ArrayList<>(15);
@@ -370,7 +380,8 @@ public class IngameGui extends AbstractGui {
             this.mc.getProfiler().endSection();
          }
 
-         if (this.mc.voiceOverlay != null) {
+         if (this.mc.voiceOverlay != null
+                 && net.minecraft.client.mod.ClientModRegistry.isEnabled("simple-voice-chat")) {
             this.mc.getProfiler().startSection("voice_overlay");
             this.mc.voiceOverlay.drawOverlay();
             this.mc.getProfiler().endSection();
@@ -396,7 +407,7 @@ public class IngameGui extends AbstractGui {
          }
       }
 
-      renderClientModHud(partialTicks);
+      ClientModEvents.renderHud(this.mc, this, partialTicks, this.scaledWidth, this.scaledHeight);
 
       GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager.disableLighting();
@@ -489,36 +500,179 @@ public class IngameGui extends AbstractGui {
    }
 
    private void drawFps() {
-      if (!this.mc.gameSettings.hideGUI && this.mc.player != null && !this.mc.gameSettings.showDebugInfo) {
+      if (this.mc.gameSettings.hideGUI || this.mc.player == null || this.mc.gameSettings.showDebugInfo) {
+         return;
+      }
+      if (!this.mc.gameSettings.showFps && !this.mc.gameSettings.showXYZ) {
+         return;
+      }
+      if (this.mc.gameSettings.modModernHud) {
+         this.drawModernHud();
+      } else {
+         this.drawLegacyFps();
+      }
+   }
+
+   private void drawLegacyFps() {
+      GlStateManager.pushMatrix();
+      GlStateManager.disableDepthTest();
+
+      String fpsText = "FPS: " + Minecraft.getDebugFPS();
+
+      double pX = this.mc.player.posX;
+      double pY = this.mc.player.posY;
+      double pZ = this.mc.player.posZ;
+      String xyzText = HString.format("X: %.2f Y: %.2f Z: %.2f", pX, pY, pZ);
+      float currentY = 5.0F;
+      if (mc.gameSettings.showFps) {
+         getFontRenderer().beginBatch();
+         try {
+            getFontRenderer().drawStringWithShadow(fpsText, 5.0F, currentY, 0xFFFFFF);
+            currentY += 10.0F;
+
+            if (mc.gameSettings.showXYZ) {
+               getFontRenderer().drawStringWithShadow(xyzText, 5.0F, currentY, 0xFFFFFF);
+               currentY += 10.0F;
+            }
+         } finally {
+            getFontRenderer().endBatch();
+         }
+      } else if (mc.gameSettings.showXYZ) {
+         getFontRenderer().drawStringWithShadow(xyzText, 5.0F, currentY, 0xFFFFFF);
+      }
+
+      GlStateManager.enableDepthTest();
+      GlStateManager.popMatrix();
+   }
+
+   private void drawModernHud() {
+      boolean showFps = this.mc.gameSettings.showFps;
+      boolean showXyz = this.mc.gameSettings.showXYZ;
+      FontRenderer font = this.getFontRenderer();
+
+      this.recordFpsSample();
+
+      int panelX = 4;
+      int panelY = 4;
+      int panelW = Math.min(148, this.scaledWidth - 8);
+      int headerH = 16;
+      int fpsH = showFps ? 30 : 0;
+      int xyzH = showXyz ? 14 : 0;
+      int panelH = headerH + fpsH + xyzH + 6;
+
+      GlStateManager.pushMatrix();
+      GlStateManager.disableDepthTest();
+      GlStateManager.enableBlend();
+      GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+            GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+            GlStateManager.DestFactor.ZERO);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+      this.fillRounded(panelX + 1, panelY + 2, panelW, panelH, 5, 0x55000000);
+      this.fillRounded(panelX, panelY, panelW, panelH, 5, HUD_BORDER);
+      this.fillRounded(panelX + 1, panelY + 1, panelW - 2, panelH - 2, 4, HUD_BG);
+      this.fill(panelX + 7, panelY + 1, panelX + panelW - 7, panelY + 3, HUD_ACCENT);
+
+      GlStateManager.pushMatrix();
+      GlStateManager.translatef((float)(panelX + 8), (float)(panelY + 6), 0.0F);
+      GlStateManager.scalef(0.75F, 0.75F, 1.0F);
+      font.drawStringWithShadow("UPDRAFT", 0.0F, 0.0F, HUD_ACCENT);
+      GlStateManager.popMatrix();
+
+      String tag = "CLIENT";
+      font.drawStringWithShadow(tag, panelX + panelW - 8 - font.getStringWidth(tag), panelY + 6, HUD_LABEL);
+
+      if (showFps) {
+         int fps = Minecraft.getDebugFPS();
+         String number = Integer.toString(fps);
+         int bigY = panelY + headerH + 2;
          GlStateManager.pushMatrix();
-         GlStateManager.disableDepthTest();
+         GlStateManager.translatef((float)(panelX + 8), (float)bigY, 0.0F);
+         GlStateManager.scalef(1.5F, 1.5F, 1.0F);
+         font.drawStringWithShadow(number, 0.0F, 0.0F, hudFpsColor(fps));
+         GlStateManager.popMatrix();
+         font.drawStringWithShadow("FPS", panelX + 11 + (int)(font.getStringWidth(number) * 1.5F), bigY + 5, HUD_LABEL);
+         this.drawFpsGraph(panelX + panelW - 56, bigY + 3, 48, 16);
+      }
 
-         String fpsText = "FPS: " + Minecraft.getDebugFPS();
-
+      if (showXyz) {
+         int xyzY = panelY + headerH + fpsH + 2;
          double pX = this.mc.player.posX;
          double pY = this.mc.player.posY;
          double pZ = this.mc.player.posZ;
-         String xyzText = HString.format("X: %.2f Y: %.2f Z: %.2f", pX, pY, pZ);
-         float currentY = 5.0F;
-         if (mc.gameSettings.showFps) {
-            getFontRenderer().beginBatch();
-            try {
-               getFontRenderer().drawStringWithShadow(fpsText, 5.0F, currentY, 0xFFFFFF);
-               currentY += 10.0F;
-
-               if (mc.gameSettings.showXYZ) {
-                  getFontRenderer().drawStringWithShadow(xyzText, 5.0F, currentY, 0xFFFFFF);
-                  currentY += 10.0F;
-               }
-            } finally {
-               getFontRenderer().endBatch();
-            }
-         } else if (mc.gameSettings.showXYZ) {
-            getFontRenderer().drawStringWithShadow(xyzText, 5.0F, currentY, 0xFFFFFF);
+         String coords = TextFormatting.AQUA + "X " + TextFormatting.WHITE + HString.format("%.1f", pX)
+               + TextFormatting.AQUA + "  Y " + TextFormatting.WHITE + HString.format("%.1f", pY)
+               + TextFormatting.AQUA + "  Z " + TextFormatting.WHITE + HString.format("%.1f", pZ);
+         font.drawStringWithShadow(coords, panelX + 8, xyzY, 0xFFFFFFFF);
+         if (panelW >= 130) {
+            String facing = DIRECTION_NAMES[MathHelper.floor((double)(this.mc.player.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3];
+            font.drawStringWithShadow(facing, panelX + panelW - 8 - font.getStringWidth(facing), xyzY, HUD_ACCENT);
          }
+      }
 
-         GlStateManager.enableDepthTest();
-         GlStateManager.popMatrix();
+      GlStateManager.enableDepthTest();
+      GlStateManager.popMatrix();
+   }
+
+   private void recordFpsSample() {
+      long now = Util.milliTime();
+      if (this.lastFpsSampleTime == 0L) {
+         this.lastFpsSampleTime = now;
+         return;
+      }
+      if (now - this.lastFpsSampleTime >= 1000L) {
+         this.lastFpsSampleTime = now;
+         this.fpsHistory[this.fpsHistoryPos] = Minecraft.getDebugFPS();
+         this.fpsHistoryPos = (this.fpsHistoryPos + 1) % this.fpsHistory.length;
+         if (this.fpsHistoryCount < this.fpsHistory.length) {
+            ++this.fpsHistoryCount;
+         }
+      }
+   }
+
+   private void drawFpsGraph(int x, int y, int width, int height) {
+      int bars = Math.min(this.fpsHistoryCount, width);
+      if (bars <= 0) {
+         return;
+      }
+      int peak = 60;
+      for (int i = 0; i < this.fpsHistoryCount; ++i) {
+         if (this.fpsHistory[i] > peak) {
+            peak = this.fpsHistory[i];
+         }
+      }
+      this.fill(x, y + height, x + width, y + height + 1, 0x33FFFFFF);
+      for (int i = 0; i < bars; ++i) {
+         int index = (this.fpsHistoryPos - bars + i + this.fpsHistory.length + this.fpsHistory.length) % this.fpsHistory.length;
+         int fps = this.fpsHistory[index];
+         int barHeight = Math.max(1, (int)((float)fps / (float)peak * (float)(height - 1)));
+         int barX = x + width - bars + i;
+         this.fill(barX, y + height - barHeight, barX + 1, y + height, (hudFpsColor(fps) & 0x00FFFFFF) | 0xCC000000);
+      }
+   }
+
+   private void fillRounded(int x, int y, int width, int height, int radius, int color) {
+      if (width <= 0 || height <= 0) {
+         return;
+      }
+      int r = Math.min(radius, Math.min(width / 2, height / 2));
+      for (int i = 0; i < r; ++i) {
+         int inset = r - i;
+         this.fill(x + inset, y + i, x + width - inset, y + i + 1, color);
+         this.fill(x + inset, y + height - 1 - i, x + width - inset, y + height - i, color);
+      }
+      this.fill(x, y + r, x + width, y + height - r, color);
+   }
+
+   private static int hudFpsColor(int fps) {
+      if (fps >= 120) {
+         return 0xFF57E389;
+      } else if (fps >= 60) {
+         return 0xFF9BE86B;
+      } else if (fps >= 30) {
+         return 0xFFF9D267;
+      } else {
+         return 0xFFFF6B6B;
       }
    }
 
@@ -592,107 +746,32 @@ public class IngameGui extends AbstractGui {
    private void renderCustomCrosshair() {
       int centerX = this.scaledWidth / 2;
       int centerY = this.scaledHeight / 2;
-      fill(centerX - 5, centerY, centerX + 5, centerY + 1, 0xE6FFFFFF);
-      fill(centerX, centerY - 5, centerX + 1, centerY + 5, 0xE6FFFFFF);
-   }
+      int gap = 2;
+      int length = 4;
+      // The vanilla crosshair inverts the framebuffer, which makes the dark outline invisible.
+      // Use standard alpha blending here so the outline actually works, then restore the caller's mode.
+      GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+            GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+            GlStateManager.DestFactor.ZERO);
+      int leftX = centerX - gap - length;
+      int rightX = centerX + gap;
+      int topY = centerY - gap - length;
+      int bottomY = centerY + gap;
 
-   private void renderClientModHud(float partialTicks) {
-      PlayerEntity player = this.mc.player;
-      GameSettings settings = this.mc.gameSettings;
-      if (player == null || settings.showDebugInfo || settings.hideGUI) {
-         return;
-      }
-      if (!settings.modArmorHud && !settings.modTotemCounter && !settings.modShieldStatus && !settings.modWaypoints) {
-         return;
-      }
+      fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, 0x90000000);
+      fill(leftX - 1, centerY - 1, centerX - gap + 1, centerY + 2, 0x90000000);
+      fill(rightX - 1, centerY - 1, rightX + length + 1, centerY + 2, 0x90000000);
+      fill(centerX - 1, topY - 1, centerX + 2, centerY - gap + 1, 0x90000000);
+      fill(centerX - 1, bottomY - 1, centerX + 2, bottomY + length + 1, 0x90000000);
 
-      List<String> lines = Lists.newArrayList();
-      if (settings.modArmorHud) {
-         for (int i = player.inventory.armorInventory.size() - 1; i >= 0; --i) {
-            ItemStack stack = player.inventory.armorInventory.get(i);
-            if (!stack.isEmpty()) {
-               lines.add(describeDurability(stack));
-            }
-         }
-      }
-
-      if (settings.modTotemCounter) {
-         int totems = 0;
-         for (ItemStack stack : player.inventory.mainInventory) {
-            if (stack.getItem() == Items.TOTEM_OF_UNDYING) {
-               totems += stack.getCount();
-            }
-         }
-         for (ItemStack stack : player.inventory.offHandInventory) {
-            if (stack.getItem() == Items.TOTEM_OF_UNDYING) {
-               totems += stack.getCount();
-            }
-         }
-         lines.add("Totems: " + totems);
-      }
-
-      if (settings.modWaypoints) {
-         int dimension = player.world.dimension.getType().getId();
-         for (net.minecraft.client.waypoint.Waypoint waypoint : this.mc.getWaypointManager().getWaypoints(dimension)) {
-            double dx = (double)waypoint.x + 0.5D - player.posX;
-            double dy = (double)waypoint.y + 0.5D - player.posY;
-            double dz = (double)waypoint.z + 0.5D - player.posZ;
-            int distance = (int)Math.sqrt(dx * dx + dy * dy + dz * dz);
-            lines.add(waypoint.name + " " + waypoint.x + ", " + waypoint.y + ", " + waypoint.z + " (" + distance + "m)");
-         }
-      }
-
-      if (settings.modShieldStatus) {
-         ItemStack shield = findShield(player);
-         if (!shield.isEmpty()) {
-            String line = describeDurability(shield);
-            if (player.isActiveItemStackBlocking()) {
-               line += " BLOCKING";
-            } else if (player.getCooldownTracker().getCooldown(Items.SHIELD, partialTicks) > 0.0F) {
-               line += " COOLDOWN";
-            }
-            lines.add(line);
-         }
-      }
-
-      if (lines.isEmpty()) {
-         return;
-      }
-
-      FontRenderer font = this.getFontRenderer();
-      int y = this.scaledHeight - 55 - lines.size() * 10;
-      font.beginBatch();
-      try {
-         for (String line : lines) {
-            font.drawStringWithShadow(line, 2.0F, (float)y, 0xFFFFFF);
-            y += 10;
-         }
-      } finally {
-         font.endBatch();
-      }
-   }
-
-   private static ItemStack findShield(PlayerEntity player) {
-      for (ItemStack stack : player.inventory.offHandInventory) {
-         if (stack.getItem() == Items.SHIELD) {
-            return stack;
-         }
-      }
-      for (ItemStack stack : player.inventory.mainInventory) {
-         if (stack.getItem() == Items.SHIELD) {
-            return stack;
-         }
-      }
-      return ItemStack.EMPTY;
-   }
-
-   private static String describeDurability(ItemStack stack) {
-      String name = stack.getDisplayName().getString();
-      int maxDamage = stack.getMaxDamage();
-      if (maxDamage <= 0) {
-         return name;
-      }
-      return name + " " + (maxDamage - stack.getDamage()) + "/" + maxDamage;
+      fill(leftX, centerY, centerX - gap, centerY + 1, 0xF2FFFFFF);
+      fill(rightX, centerY, rightX + length, centerY + 1, 0xF2FFFFFF);
+      fill(centerX, topY, centerX + 1, centerY - gap, 0xF2FFFFFF);
+      fill(centerX, bottomY, centerX + 1, bottomY + length, 0xF2FFFFFF);
+      fill(centerX, centerY, centerX + 1, centerY + 1, 0xF2FFFFFF);
+      GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
+            GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR, GlStateManager.SourceFactor.ONE,
+            GlStateManager.DestFactor.ZERO);
    }
 
    private void drawStatsHUD(int x, int y) {

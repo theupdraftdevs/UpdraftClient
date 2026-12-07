@@ -36,6 +36,7 @@ public class MainClass {
 	}
 
 	private static void clientMain() {
+		net.minecraft.client.mod.generated.ModBootstrap.init();
 		ClientMain._main();
 	}
 

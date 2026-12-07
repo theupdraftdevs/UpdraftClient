@@ -22,6 +22,7 @@ import java.io.PrintWriter;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -145,8 +146,11 @@ public class GameSettings {
     public final KeyBinding keyBindWaypoint = new KeyBinding("Add Waypoint", KeyboardConstants.KEY_B, "key.categories.misc");
     public final KeyBinding keyBindZoom = new KeyBinding("Zoom", KeyboardConstants.KEY_C, "key.categories.misc");
     public final KeyBinding keyBindModMenu = new KeyBinding("Open Mod Menu", 344, "key.categories.misc");
+    public final KeyBinding keyBindJei = new KeyBinding("Open Item Browser (JEI)", 23, "key.categories.misc");
+    public final KeyBinding keyBindShaders = new KeyBinding("Open Shader Config", 37, "key.categories.misc");
+    public final KeyBinding keyBindWorldShare = new KeyBinding("Open World Sharing", 25, "key.categories.misc");
     public final KeyBinding keyBindClose = new KeyBinding("key.close", 96, "key.categories.misc");
-    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindFreelook, this.keyBindWaypoint, this.keyBindZoom, this.keyBindModMenu, this.keyBindClose}, this.keyBindsHotbar);
+    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindFreelook, this.keyBindWaypoint, this.keyBindZoom, this.keyBindModMenu, this.keyBindJei, this.keyBindShaders, this.keyBindWorldShare, this.keyBindClose}, this.keyBindsHotbar);
    protected Minecraft mc;
    public final VFile2 optionsFile;
    public Difficulty difficulty = Difficulty.NORMAL;
@@ -184,6 +188,8 @@ public class GameSettings {
     public boolean hudStats = false;
     public boolean modFullbright = false;
     public boolean modNoDamageTint = false;
+    public boolean modNoHurtCam = false;
+    public boolean modNoBobbing = false;
     public boolean modNoDeathAnimation = false;
     public boolean modArmorHud = false;
     public boolean modTotemCounter = false;
@@ -195,6 +201,20 @@ public class GameSettings {
     public boolean modLowShield = false;
     public boolean modWaypoints = false;
     public boolean modZoom = true;
+    public boolean modToggleSprint = false;
+    public boolean modToggleSneak = false;
+    public boolean toggleSprintActive = false;
+    public boolean toggleSneakActive = false;
+    public boolean modParticleCulling = true;
+    public boolean modNoEntityGlow = false;
+    public boolean modModernHud = true;
+    public boolean modChatTimestamps = false;
+    public boolean modJei = true;
+    public boolean modWorldShare = true;
+    public int modMenuViewMode = 0;
+    public int modMenuThemeIndex = 0;
+    /** Per-module HUD anchor overrides, keyed by module id. */
+    private final Map<String, Integer> modHudAnchors = new LinkedHashMap<String, Integer>();
     public boolean shaders = false;
     public boolean shadersAODisable = false;
     public EaglerDeferredConfig deferredShaderConf = new EaglerDeferredConfig();
@@ -358,6 +378,12 @@ public class GameSettings {
                 if ("modNoDamageTint".equals(s1)){
                     this.modNoDamageTint = "true".equals(s2);
                 }
+                if ("modNoHurtCam".equals(s1)){
+                    this.modNoHurtCam = "true".equals(s2);
+                }
+                if ("modNoBobbing".equals(s1)){
+                    this.modNoBobbing = "true".equals(s2);
+                }
                 if ("modNoDeathAnimation".equals(s1)){
                     this.modNoDeathAnimation = "true".equals(s2);
                 }
@@ -390,6 +416,42 @@ public class GameSettings {
                 }
                 if ("modZoom".equals(s1)){
                     this.modZoom = "true".equals(s2);
+                }
+                if ("modToggleSprint".equals(s1)){
+                    this.modToggleSprint = "true".equals(s2);
+                }
+                if ("modToggleSneak".equals(s1)){
+                    this.modToggleSneak = "true".equals(s2);
+                }
+                if ("modParticleCulling".equals(s1)){
+                    this.modParticleCulling = "true".equals(s2);
+                }
+                if ("modNoEntityGlow".equals(s1)){
+                    this.modNoEntityGlow = "true".equals(s2);
+                }
+                if ("modModernHud".equals(s1)){
+                    this.modModernHud = "true".equals(s2);
+                }
+                if ("modChatTimestamps".equals(s1)){
+                    this.modChatTimestamps = "true".equals(s2);
+                }
+                if ("modJei".equals(s1)){
+                    this.modJei = "true".equals(s2);
+                }
+                if ("modWorldShare".equals(s1)){
+                    this.modWorldShare = "true".equals(s2);
+                }
+                if ("modHudAnchors".equals(s1)){
+                    this.loadHudAnchors(s2);
+                }
+                if ("modDisabledIds".equals(s1)){
+                    net.minecraft.client.mod.ClientModRegistry.loadDisabledList(s2);
+                }
+                if ("modMenuViewMode".equals(s1)){
+                    try { this.modMenuViewMode = Integer.parseInt(s2); } catch (NumberFormatException ignored) {}
+                }
+                if ("modMenuThemeIndex".equals(s1)){
+                    try { this.modMenuThemeIndex = Integer.parseInt(s2); } catch (NumberFormatException ignored) {}
                 }
 
                if ("enableFNAWSkins".equals(s1)) {
@@ -787,6 +849,8 @@ if ("maxFps".equals(s1)) {
           printwriter.println("hudStats:" + this.hudStats);
           printwriter.println("modFullbright:" + this.modFullbright);
           printwriter.println("modNoDamageTint:" + this.modNoDamageTint);
+          printwriter.println("modNoHurtCam:" + this.modNoHurtCam);
+          printwriter.println("modNoBobbing:" + this.modNoBobbing);
           printwriter.println("modNoDeathAnimation:" + this.modNoDeathAnimation);
           printwriter.println("modArmorHud:" + this.modArmorHud);
           printwriter.println("modTotemCounter:" + this.modTotemCounter);
@@ -798,6 +862,18 @@ if ("maxFps".equals(s1)) {
           printwriter.println("modLowShield:" + this.modLowShield);
           printwriter.println("modWaypoints:" + this.modWaypoints);
           printwriter.println("modZoom:" + this.modZoom);
+          printwriter.println("modToggleSprint:" + this.modToggleSprint);
+          printwriter.println("modToggleSneak:" + this.modToggleSneak);
+          printwriter.println("modParticleCulling:" + this.modParticleCulling);
+          printwriter.println("modNoEntityGlow:" + this.modNoEntityGlow);
+          printwriter.println("modModernHud:" + this.modModernHud);
+          printwriter.println("modChatTimestamps:" + this.modChatTimestamps);
+          printwriter.println("modJei:" + this.modJei);
+          printwriter.println("modWorldShare:" + this.modWorldShare);
+          printwriter.println("modHudAnchors:" + this.encodeHudAnchors());
+          printwriter.println("modDisabledIds:" + net.minecraft.client.mod.ClientModRegistry.getDisabledList());
+          printwriter.println("modMenuViewMode:" + this.modMenuViewMode);
+          printwriter.println("modMenuThemeIndex:" + this.modMenuThemeIndex);
           printwriter.println("enableFNAWSkins:" + this.enableFNAWSkins);
          printwriter.println("autoSuggestions:" + AbstractOption.AUTO_SUGGEST_COMMANDS.get(this));
          printwriter.println("chatColors:" + AbstractOption.CHAT_COLOR.get(this));
@@ -999,5 +1075,80 @@ printwriter.println("updatesPerFrame:" + this.updatesPerFrame);
       }
 
       resourcePackListIn.setEnabledPacks(set);
+   }
+
+   /**
+    * Toggle Sprint / Toggle Sneak input helpers.
+    *
+    * <p>Vanilla checks {@code keyBindSprint.isKeyDown()} directly, so the toggled
+    * state cannot live in the movement class without duplicating the key logic.
+    * These two helpers are the single place the rest of the client asks whether
+    * the player wants to sprint or sneak right now.
+    */
+   public boolean isSprintKeyDown() {
+      return (this.modToggleSprint && this.toggleSprintActive) || this.keyBindSprint.isKeyDown();
+   }
+
+   public boolean isSneakKeyDown() {
+      return this.modToggleSneak ? this.toggleSneakActive : this.keyBindSneak.isKeyDown();
+   }
+
+   /** Called when the module is switched off so the player does not stay latched. */
+   public void clearMovementToggles() {
+      this.toggleSprintActive = false;
+      this.toggleSneakActive = false;
+   }
+
+   /** @return the configured HUD anchor, or -1 when the module uses its default. */
+   public int getHudAnchor(String modId) {
+      if (modId == null) {
+         return -1;
+      }
+      Integer anchor = this.modHudAnchors.get(modId);
+      return anchor == null ? -1 : anchor.intValue();
+   }
+
+   public void setHudAnchor(String modId, int anchor) {
+      if (modId == null) {
+         return;
+      }
+      int clamped = Math.max(0, Math.min(5, anchor));
+      this.modHudAnchors.put(modId, Integer.valueOf(clamped));
+   }
+
+   public void clearHudAnchor(String modId) {
+      if (modId != null) {
+         this.modHudAnchors.remove(modId);
+      }
+   }
+
+   private String encodeHudAnchors() {
+      StringBuilder builder = new StringBuilder();
+      for (Map.Entry<String, Integer> entry : this.modHudAnchors.entrySet()) {
+         if (builder.length() > 0) {
+            builder.append(';');
+         }
+         builder.append(entry.getKey()).append('=').append(entry.getValue().intValue());
+      }
+      return builder.toString();
+   }
+
+   private void loadHudAnchors(String value) {
+      this.modHudAnchors.clear();
+      if (value == null || value.isEmpty()) {
+         return;
+      }
+      for (String part : value.split(";")) {
+         int sep = part.indexOf('=');
+         if (sep <= 0 || sep >= part.length() - 1) {
+            continue;
+         }
+         String id = part.substring(0, sep).trim();
+         try {
+            int anchor = Integer.parseInt(part.substring(sep + 1).trim());
+            this.modHudAnchors.put(id, Integer.valueOf(Math.max(0, Math.min(5, anchor))));
+         } catch (NumberFormatException ignored) {
+         }
+      }
    }
 }

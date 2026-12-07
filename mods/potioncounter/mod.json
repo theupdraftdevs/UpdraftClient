@@ -1,0 +1,8 @@
+{
+  "id": "potioncounter",
+  "name": "PotionCounter",
+  "version": "1.0.0",
+  "description": "Counts the potions you are carrying, from PotionCounter",
+  "category": "HUD",
+  "entrypoint": "updraftmod.potioncounter.Mod"
+}

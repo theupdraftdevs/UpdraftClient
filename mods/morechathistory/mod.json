@@ -1,0 +1,8 @@
+{
+  "id": "morechathistory",
+  "name": "More Chat History",
+  "version": "1.0.0",
+  "description": "Keeps a much larger backlog of chat lines so you can scroll further back",
+  "category": "Utility",
+  "entrypoint": "updraftmod.morechathistory.Mod"
+}

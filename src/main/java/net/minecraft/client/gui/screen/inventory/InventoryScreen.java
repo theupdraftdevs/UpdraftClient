@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GLX;
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.DisplayEffectsScreen;
+import net.minecraft.client.gui.screen.JeiScreen;
 import net.minecraft.client.gui.recipebook.IRecipeShownListener;
 import net.minecraft.client.gui.recipebook.RecipeBookGui;
 import net.minecraft.client.gui.widget.button.ImageButton;
@@ -60,6 +61,12 @@ public class InventoryScreen extends DisplayEffectsScreen<PlayerContainer> imple
                 ((ImageButton) p_214086_1_).setPosition(this.guiLeft + 104, this.height / 2 - 22);
                 this.buttonClicked = true;
             }));
+            if (net.minecraft.client.mod.ClientModRegistry.isEnabled("jei")) {
+                this.addButton(new net.minecraft.client.gui.widget.button.Button(this.guiLeft + 126,
+                        this.height / 2 - 22, 26, 18, "JEI", (p_214087_1_) -> {
+                    this.mc.displayGuiScreen(new JeiScreen(this));
+                }));
+            }
         }
     }
 

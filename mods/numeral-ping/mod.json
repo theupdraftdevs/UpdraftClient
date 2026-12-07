@@ -1,0 +1,8 @@
+{
+  "id": "numeral-ping",
+  "name": "Numeral Ping",
+  "version": "1.0.0",
+  "description": "Shows your latency as a number, from Numeral Ping",
+  "category": "HUD",
+  "entrypoint": "updraftmod.numeral_ping.Mod"
+}

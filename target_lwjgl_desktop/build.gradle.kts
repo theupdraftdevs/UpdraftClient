@@ -76,3 +76,5 @@ tasks.register<JavaExec>("eaglercraftDebugRuntime") {
 
 	mainClass = "net.lax1dude.eaglercraft.internal.lwjgl.MainClass"
 }
+// Build-time client mods: compiles mods/*/ sources into this client.
+apply(from = rootProject.file("gradle/build-time-mods.gradle.kts"))

@@ -1,0 +1,8 @@
+{
+  "id": "modernfix-mvus",
+  "name": "ModernFix-mVUS",
+  "version": "1.0.0",
+  "description": "JVM startup fixes; not applicable to a WASM build",
+  "category": "Performance",
+  "entrypoint": "updraftmod.modernfix_mvus.Mod"
+}

@@ -1,0 +1,228 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadRuntime } = require('./harness');
+const { readClass } = require('./fixtures');
+const { buildZip } = require('./zip-builder');
+
+function meta(id, extra = {}) {
+  return { schemaVersion: 1, id, version: '1.0.0', name: id, ...extra };
+}
+
+function classEntry(className) {
+  return {
+    name: className.replace(/\./g, '/') + '.class',
+    data: Buffer.from(readClass(className))
+  };
+}
+
+// `classes` maps a fixture source class name to the class-file names to add.
+function makeJar(options) {
+  const entries = [];
+  if (options.metadata !== undefined) {
+    entries.push({ name: 'fabric.mod.json', data: JSON.stringify(options.metadata) });
+  }
+  for (const className of options.classes || []) entries.push(classEntry(className));
+  return buildZip(entries);
+}
+
+function makeLoader(options = {}) {
+  const { runtime } = loadRuntime();
+  const logs = [];
+  const loader = runtime.createModLoader({
+    log: (message) => logs.push(String(message)),
+    ...options
+  });
+  return { runtime, loader, logs };
+}
+
+function orderLog(loader) {
+  return loader.javaRuntime.getStaticByName('fixtures/loader/OrderLog', 'log', 'Ljava/lang/String;');
+}
+
+test.describe('mod loader version ranges', () => {
+  test('compares and matches Fabric version ranges', () => {
+    const { runtime } = loadRuntime();
+    assert.equal(runtime.compareVersions('1.2.3', '1.2.4'), -1);
+    assert.equal(runtime.compareVersions('1.10', '1.9'), 1);
+    assert.equal(runtime.compareVersions('1.0.0', '1.0'), 0);
+
+    assert.equal(runtime.satisfiesVersion('1.2.3', '>=1.2.0'), true);
+    assert.equal(runtime.satisfiesVersion('1.2.3', '>=1.3.0'), false);
+    assert.equal(runtime.satisfiesVersion('1.2.3', '[1.0.0,2.0.0)'), true);
+    assert.equal(runtime.satisfiesVersion('2.0.0', '[1.0.0,2.0.0)'), false);
+    assert.equal(runtime.satisfiesVersion('1.2.3', '^1.2.0'), true);
+    assert.equal(runtime.satisfiesVersion('2.0.0', '^1.2.0'), false);
+    assert.equal(runtime.satisfiesVersion('1.2.9', '~1.2.0'), true);
+    assert.equal(runtime.satisfiesVersion('1.3.0', '~1.2.0'), false);
+    assert.equal(runtime.satisfiesVersion('1.4.5', '>=1.0 <2.0'), true);
+    assert.equal(runtime.satisfiesVersion('3.0.0', '>=1.0 <2.0'), false);
+    assert.equal(runtime.satisfiesVersion('1.2.3', '1.2.*'), true);
+    assert.equal(runtime.satisfiesVersion('9.9.9', '*'), true);
+    assert.equal(runtime.satisfiesVersion('1.2.3', ['9.0.0', '1.x']), true);
+  });
+});
+
+test.describe('mod loader JAR handling', () => {
+  test('loads classes and runs a main entrypoint', async () => {
+    const { loader, logs } = makeLoader();
+    const mod = await loader.addJar(makeJar({
+      metadata: meta('alpha', { entrypoints: { main: ['fixtures.loader.AlphaMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+    assert.equal(mod.status, 'loaded');
+    assert.equal(mod.classCount, 2);
+
+    const mods = await loader.initialize();
+    assert.equal(mods[0].status, 'initialized');
+    assert.equal(mods[0].entrypoints.length, 1);
+    assert.equal(mods[0].entrypoints[0].key, 'main');
+    assert.equal(mods[0].entrypoints[0].value, 'fixtures.loader.AlphaMod');
+    assert.equal(orderLog(loader), 'alpha;');
+    assert.ok(logs.some((line) => line.includes('alpha initialized')));
+  });
+
+  test('runs client entrypoints in a client environment', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('clientmod', { entrypoints: { client: ['fixtures.loader.ClientMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.ClientMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods[0].status, 'initialized');
+    assert.equal(mods[0].entrypoints.length, 1);
+    assert.equal(mods[0].entrypoints[0].key, 'client');
+    assert.equal(mods[0].entrypoints[0].value, 'fixtures.loader.ClientMod');
+    assert.equal(orderLog(loader), 'client;');
+  });
+
+  test('orders mods by their dependencies', async () => {
+    const { loader } = makeLoader();
+    // Beta is added first, so it would run first without dependency ordering.
+    await loader.addJar(makeJar({
+      metadata: meta('beta', {
+        depends: { alpha: '>=1.0.0' },
+        entrypoints: { main: ['fixtures.loader.BetaMod'] }
+      }),
+      classes: ['fixtures.loader.BetaMod']
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('alpha', { entrypoints: { main: ['fixtures.loader.AlphaMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods.find((mod) => mod.id === 'alpha').status, 'initialized');
+    assert.equal(mods.find((mod) => mod.id === 'beta').status, 'initialized');
+    assert.equal(orderLog(loader), 'alpha;beta;');
+  });
+
+  test('isolates a crashing mod from healthy mods', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('alpha', { entrypoints: { main: ['fixtures.loader.AlphaMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('broken', { entrypoints: { main: ['fixtures.loader.BrokenMod'] } }),
+      classes: ['fixtures.loader.BrokenMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods.find((mod) => mod.id === 'alpha').status, 'initialized');
+    const broken = mods.find((mod) => mod.id === 'broken');
+    assert.equal(broken.status, 'crashed');
+    assert.match(broken.error, /IllegalStateException/);
+    assert.equal(loader.getCrashes().length, 1);
+    assert.equal(loader.getCrashes()[0].mod, 'broken');
+  });
+
+  test('reports missing and unsatisfied dependencies without running the mod', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('alpha', { entrypoints: { main: ['fixtures.loader.AlphaMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('needsmissing', { depends: { absentmod: '*' } })
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('needsnewer', { depends: { alpha: '>=2.0.0' }, entrypoints: { main: ['fixtures.loader.BetaMod'] } }),
+      classes: ['fixtures.loader.BetaMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods.find((mod) => mod.id === 'needsmissing').status, 'missing_dependency');
+    assert.equal(mods.find((mod) => mod.id === 'needsnewer').status, 'missing_dependency');
+    assert.equal(mods.find((mod) => mod.id === 'needsnewer').entrypoints.length, 0);
+    assert.equal(orderLog(loader), 'alpha;');
+  });
+
+  test('detects dependency cycles instead of recursing forever', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('cyclea', { depends: { cycleb: '*' } }),
+      classes: ['fixtures.loader.OrderLog']
+    }));
+    await loader.addJar(makeJar({
+      metadata: meta('cycleb', { depends: { cyclea: '*' } }),
+      classes: ['fixtures.loader.AlphaMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods.find((mod) => mod.id === 'cyclea').status, 'dependency_cycle');
+    assert.equal(mods.find((mod) => mod.id === 'cycleb').status, 'dependency_cycle');
+  });
+
+  test('skips server-only mods on the client and unsupported adapters crash', async () => {
+    const { loader } = makeLoader();
+    const skipped = await loader.addJar(makeJar({
+      metadata: meta('serveronly', { environment: 'server', entrypoints: { main: ['fixtures.loader.AlphaMod'] } }),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    }));
+    assert.equal(skipped.status, 'skipped_environment');
+
+    await loader.addJar(makeJar({
+      metadata: meta('kotlinmod', {
+        entrypoints: { main: [{ value: 'fixtures.loader.ClientMod', adapter: 'kotlin' }] }
+      }),
+      classes: ['fixtures.loader.ClientMod']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods.find((mod) => mod.id === 'serveronly').status, 'skipped_environment');
+    const kotlin = mods.find((mod) => mod.id === 'kotlinmod');
+    assert.equal(kotlin.status, 'crashed');
+    assert.match(kotlin.error, /Unsupported entrypoint adapter: kotlin/);
+  });
+
+  test('rejects duplicate ids, duplicate classes and malformed archives', async () => {
+    const { loader } = makeLoader();
+    const alphaJar = makeJar({
+      metadata: meta('alpha'),
+      classes: ['fixtures.loader.OrderLog', 'fixtures.loader.AlphaMod']
+    });
+    await loader.addJar(alphaJar);
+    await assert.rejects(loader.addJar(alphaJar), /already loaded/);
+
+    await assert.rejects(
+      loader.addJar(makeJar({ metadata: meta('other'), classes: ['fixtures.loader.AlphaMod'] })),
+      /Duplicate class definition/
+    );
+
+    await assert.rejects(
+      loader.addJar(makeJar({ metadata: undefined, classes: ['fixtures.loader.OrderLog'] })),
+      /does not contain a root fabric.mod.json/
+    );
+
+    await assert.rejects(
+      loader.addJar(new Uint8Array([1, 2, 3, 4])),
+      /Invalid JAR/
+    );
+  });
+
+  test('fails entrypoints that do not implement the expected initializer', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('notamod', { entrypoints: { main: ['fixtures.loader.OrderLog'] } }),
+      classes: ['fixtures.loader.OrderLog']
+    }));
+    const mods = await loader.initialize();
+    assert.equal(mods[0].status, 'crashed');
+    assert.match(mods[0].error, /does not implement onInitialize/);
+  });
+});

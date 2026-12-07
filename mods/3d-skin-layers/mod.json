@@ -1,0 +1,8 @@
+{
+  "id": "3d-skin-layers",
+  "name": "3D Skin Layers",
+  "version": "1.0.0",
+  "description": "Renders the outer skin layer as a thick, extruded 3D shell instead of flat planes",
+  "category": "Visual",
+  "entrypoint": "updraftmod.skinlayers3d.Mod"
+}

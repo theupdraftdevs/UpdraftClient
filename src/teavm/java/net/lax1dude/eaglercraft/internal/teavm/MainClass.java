@@ -35,6 +35,7 @@ public class MainClass {
     private static void clientMain() {
         net.lax1dude.eaglercraft.internal.ModRuntimeHooks.initialize();
         WispcraftInjector.inject();
+        net.minecraft.client.mod.generated.ModBootstrap.init();
         ClientMain._main();
     }
 

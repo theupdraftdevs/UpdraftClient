@@ -1,0 +1,8 @@
+{
+  "id": "entityculling",
+  "name": "EntityCulling",
+  "version": "1.0.0",
+  "description": "Entity occlusion culling is not ported here",
+  "category": "Performance",
+  "entrypoint": "updraftmod.entityculling.Mod"
+}

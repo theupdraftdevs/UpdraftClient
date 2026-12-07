@@ -1,0 +1,8 @@
+{
+  "id": "ukus-armor-hud",
+  "name": "uku's Armor HUD",
+  "version": "1.0.0",
+  "description": "Compact armor durability readout, from uku's Armor HUD",
+  "category": "HUD",
+  "entrypoint": "updraftmod.ukus_armor_hud.Mod"
+}

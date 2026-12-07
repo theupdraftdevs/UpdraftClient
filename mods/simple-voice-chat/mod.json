@@ -1,0 +1,8 @@
+{
+  "id": "simple-voice-chat",
+  "name": "Simple Voice Chat",
+  "version": "1.0.0",
+  "description": "Shows the built-in voice channel and speaking indicator overlay",
+  "category": "Utility",
+  "entrypoint": "updraftmod.simplevoicechat.Mod"
+}

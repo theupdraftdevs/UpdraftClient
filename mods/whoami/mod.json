@@ -1,0 +1,8 @@
+{
+  "id": "whoami",
+  "name": "Who am I?",
+  "version": "1.0.0",
+  "description": "Shows your own username in the HUD, from Who am I?",
+  "category": "HUD",
+  "entrypoint": "updraftmod.whoami.Mod"
+}

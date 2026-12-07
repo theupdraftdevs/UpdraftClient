@@ -735,6 +735,19 @@
     return this.execute(resolved.owner, resolved.method, null, args || []);
   };
 
+  /** Invokes an instance method by name using virtual dispatch. */
+  runtime.JavaRuntime.prototype.invokeVirtualByName = function (receiver, name, descriptor, args) {
+    if (receiver === null || receiver === undefined) {
+      this.throwJava('java/lang/NullPointerException', name);
+    }
+    var info = this.objectClassInfo(receiver);
+    var resolved = this.findMethod(info, name, descriptor);
+    if (!resolved) {
+      return this.invokeHostByName(info, name, descriptor, receiver, args || []);
+    }
+    return this.execute(resolved.owner, resolved.method, receiver, args || []);
+  };
+
   runtime.JavaRuntime.prototype.construct = function (className, descriptor, args) {
     var info = this.classInfo(className);
     this.initializeClass(info);

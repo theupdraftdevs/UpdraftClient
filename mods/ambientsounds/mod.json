@@ -1,0 +1,8 @@
+{
+  "id": "ambientsounds",
+  "name": "AmbientSounds",
+  "version": "1.0.0",
+  "description": "Adds quiet random cave ambience and underwater loops while you explore",
+  "category": "Visual",
+  "entrypoint": "updraftmod.ambientsounds.Mod"
+}

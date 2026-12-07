@@ -1,0 +1,8 @@
+{
+  "id": "ferrite-core",
+  "name": "FerriteCore",
+  "version": "1.0.0",
+  "description": "JVM memory tuning; not applicable to a WASM build",
+  "category": "Performance",
+  "entrypoint": "updraftmod.ferrite_core.Mod"
+}

@@ -1,8 +1,12 @@
 package net.minecraft.client.renderer.entity.model;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.mod.ClientModRegistry;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.UseAction;
+import net.minecraft.util.Hand;
 import net.minecraft.util.HandSide;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -104,6 +108,21 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
 
    public void setRotationAngles(T entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor) {
       super.setRotationAngles(entityIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
+      if (ClientModRegistry.isEnabled("notenoughanimations") && entityIn.isHandActive()) {
+         // Not Enough Animations: instead of holding food/drink straight out in
+         // front, lift the active arm towards the head while it is being used.
+         UseAction action = entityIn.getActiveItemStack().getUseAction();
+         if (action == UseAction.EAT || action == UseAction.DRINK) {
+            Hand active = entityIn.getActiveHand();
+            HandSide side = active == Hand.MAIN_HAND
+                    ? entityIn.getPrimaryHand() : entityIn.getPrimaryHand().opposite();
+            RendererModel arm = this.getArmForSide(side);
+            float swing = MathHelper.sin(ageInTicks * 0.6F) * 0.06F;
+            arm.rotateAngleX = -1.5F + swing;
+            arm.rotateAngleY = (side == HandSide.RIGHT ? -0.22F : 0.22F);
+            arm.rotateAngleZ = (side == HandSide.RIGHT ? 0.18F : -0.18F);
+         }
+      }
       this.bipedLeftLegwear.copyModelAngles(this.bipedLeftLeg);
       this.bipedRightLegwear.copyModelAngles(this.bipedRightLeg);
       this.bipedLeftArmwear.copyModelAngles(this.bipedLeftArm);

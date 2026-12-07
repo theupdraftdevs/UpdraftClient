@@ -1,0 +1,8 @@
+{
+  "id": "server-hud",
+  "name": "Server HUD",
+  "version": "1.0.0",
+  "description": "Server name, latency and online player count",
+  "category": "HUD",
+  "entrypoint": "updraftmod.server_hud.Mod"
+}

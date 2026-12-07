@@ -1,4 +1,19 @@
 {
+  "updraft.ui.click": {
+    "sounds": [
+      "updraft/ui/click"
+    ]
+  },
+  "updraft.ui.toggle": {
+    "sounds": [
+      "updraft/ui/toggle"
+    ]
+  },
+  "updraft.ui.confirm": {
+    "sounds": [
+      "updraft/ui/confirm"
+    ]
+  },
   "ambient.cave": {
     "sounds": [
       "ambient/cave/cave1",

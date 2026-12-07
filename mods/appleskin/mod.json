@@ -1,0 +1,8 @@
+{
+  "id": "appleskin",
+  "name": "AppleSkin",
+  "version": "1.0.0",
+  "description": "Saturation and food HUD, ported from AppleSkin",
+  "category": "HUD",
+  "entrypoint": "updraftmod.appleskin.Mod"
+}

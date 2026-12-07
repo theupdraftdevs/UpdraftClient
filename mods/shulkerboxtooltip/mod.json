@@ -1,0 +1,8 @@
+{
+  "id": "shulkerboxtooltip",
+  "name": "ShulkerBoxTooltip",
+  "version": "1.0.0",
+  "description": "Shows shulker box contents grouped in the item tooltip",
+  "category": "Utility",
+  "entrypoint": "updraftmod.shulkerboxtooltip.Mod"
+}

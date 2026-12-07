@@ -1,0 +1,8 @@
+{
+  "id": "notenoughanimations",
+  "name": "Not Enough Animations",
+  "version": "1.0.0",
+  "description": "Raises the active arm towards the head while you eat or drink in third person",
+  "category": "Visual",
+  "entrypoint": "updraftmod.notenoughanimations.Mod"
+}

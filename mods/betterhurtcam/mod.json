@@ -1,0 +1,8 @@
+{
+  "id": "betterhurtcam",
+  "name": "BetterHurtCam",
+  "version": "1.0.0",
+  "description": "Softer damage camera tilt, from BetterHurtCam",
+  "category": "Visual",
+  "entrypoint": "updraftmod.betterhurtcam.Mod"
+}

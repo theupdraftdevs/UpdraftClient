@@ -1,0 +1,8 @@
+{
+  "id": "immediatelyfast",
+  "name": "ImmediatelyFast",
+  "version": "1.0.0",
+  "description": "Immediate-mode batching tweaks; not applicable here",
+  "category": "Performance",
+  "entrypoint": "updraftmod.immediatelyfast.Mod"
+}

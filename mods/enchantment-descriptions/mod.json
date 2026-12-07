@@ -1,0 +1,8 @@
+{
+  "id": "enchantment-descriptions",
+  "name": "Enchantment Descriptions",
+  "version": "1.0.0",
+  "description": "Adds a short description of each enchantment to item tooltips",
+  "category": "Utility",
+  "entrypoint": "updraftmod.enchantment_descriptions.Mod"
+}

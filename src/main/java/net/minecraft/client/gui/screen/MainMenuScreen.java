@@ -13,6 +13,7 @@ import net.eymenwsmc.socials.GuiSocialLoginScreen;
 import net.lax1dude.eaglercraft.*;
 import net.lax1dude.eaglercraft.internal.EnumCursorType;
 import net.lax1dude.eaglercraft.profile.GuiScreenEditProfile;
+import net.lax1dude.eaglercraft.profile.EaglerProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.gui.AccessibilityScreen;
@@ -70,6 +71,22 @@ public class MainMenuScreen extends Screen {
     private String updateDownloadUrl = null;
     private UpdateOverlay updateOverlay;
     private boolean updateCheckRequested = false;
+
+    /* Left-hand menu column: the buttons live on the side of the screen so
+     * the panorama stays readable, with the profile card on top. */
+    private int menuX;
+    private int menuWidth;
+    private int menuTop;
+    private int menuBottom;
+    private int profileY;
+    private static final int MENU_COLUMN_HEIGHT = 148;
+    private static final int PROFILE_HEIGHT = 32;
+
+    /** True when the mouse is over the head + username card. */
+    private boolean isOverProfile(double mouseX, double mouseY) {
+        return mouseX >= this.menuX && mouseX < this.menuX + this.menuWidth
+                && mouseY >= this.profileY && mouseY < this.profileY + PROFILE_HEIGHT;
+    }
 
     public MainMenuScreen() {
         this(false);
@@ -155,25 +172,33 @@ public class MainMenuScreen extends Screen {
 
         this.widthCopyright = this.font.getStringWidth("Copyright Mojang AB. Do not distribute!");
         this.widthCopyrightRest = this.width - this.widthCopyright - 2;
-        int i = 24;
-        int j = this.height / 4 + 48;
+
+        // Pin the whole column to the left edge, leaving the title artwork the
+        // free space on the right of the screen.
+        this.menuWidth = Math.min(220, Math.max(160, Math.min(this.width - 48, 200)));
+        this.menuX = Math.max(16, this.width / 22);
+        int columnTop = Math.max(12, Math.min(this.height / 2 - MENU_COLUMN_HEIGHT / 2,
+                this.height - MENU_COLUMN_HEIGHT - 10));
+        this.menuTop = columnTop;
+        this.menuBottom = columnTop + MENU_COLUMN_HEIGHT;
+        this.profileY = columnTop;
+
+        int j = columnTop + PROFILE_HEIGHT + 12;
         if (this.mc.isDemo()) {
             this.addDemoButtons(j, 24);
         } else {
             this.addSingleplayerMultiplayerButtons(j, 24);
         }
 
-        this.addButton(new ImageButton(this.width / 2 - 124, j + 72 + 12, 20, 20, 0, 106, 20, Button.WIDGETS_LOCATION, 256, 256, (p_213090_1_) -> {
+        int bottomRow = j + 72 + 12;
+        this.addButton(new ImageButton(this.menuX, bottomRow, 20, 20, 0, 106, 20, Button.WIDGETS_LOCATION, 256, 256, (p_213090_1_) -> {
             this.mc.displayGuiScreen(new LanguageScreen(this, this.mc.gameSettings, this.mc.getLanguageManager()));
         }, I18n.format("narrator.button.language")));
-        this.addButton(new Button(this.width / 2 - 100, j + 72 + 12, 98, 20, I18n.format("menu.options"), (p_213096_1_) -> {
+        this.addButton(new MenuButton(this.menuX + 22, bottomRow, this.menuWidth - 44, 20, I18n.format("menu.options"), MenuIcon.OPTIONS, (p_213096_1_) -> {
             this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
         }));
-        this.addButton(new Button(this.width / 2 + 2, j + 72 + 12, 98, 20, I18n.format("Edit Profile"), (p_213094_1_) -> {
-            this.mc.displayGuiScreen(new GuiScreenEditProfile(new MainMenuScreen()));
-        }));
         if (mc.gameSettings.socialFeatures) {
-            this.addButton(new ImageButton(this.width / 2 + 104, j + 72 + 12, 20, 20, 0, 0, 0, ACCESSIBILITY_TEXTURES, 16, 16, (p_213088_1_) -> {
+            this.addButton(new ImageButton(this.menuX + this.menuWidth - 20, bottomRow, 20, 20, 0, 0, 0, ACCESSIBILITY_TEXTURES, 16, 16, (p_213088_1_) -> {
 
                 if (!mc.gameSettings.socialFeatures) {
                     this.mc.displayGuiScreen(new GuiSocialInfoScreen("INFO", "You have disabled social features! Enable it from Chat Settings.", this));
@@ -205,7 +230,7 @@ public class MainMenuScreen extends Screen {
                 }
             });
         }else {
-            this.addButton(new ImageButton(this.width / 2 + 104, j + 72 + 12, 20, 20, 0, 0, 20, ACCESSIBILITY_TEXTURES1, 32, 64, (p_213088_1_) -> {
+            this.addButton(new ImageButton(this.menuX + this.menuWidth - 20, bottomRow, 20, 20, 0, 0, 20, ACCESSIBILITY_TEXTURES1, 32, 64, (p_213088_1_) -> {
                 this.mc.displayGuiScreen(new AccessibilityScreen(this, this.mc.gameSettings));
             }, I18n.format("narrator.button.accessibility")));
         }
@@ -222,22 +247,22 @@ public class MainMenuScreen extends Screen {
     }
 
     private void addSingleplayerMultiplayerButtons(int yIn, int rowHeightIn) {
-        this.addButton(new Button(this.width / 2 - 100, yIn, 200, 20, I18n.format("menu.singleplayer"), (p_213089_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn, this.menuWidth, 20, I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, (p_213089_1_) -> {
             this.mc.displayGuiScreen(new WorldSelectionScreen(this));
         }));
-        this.addButton(new Button(this.width / 2 - 100, yIn + rowHeightIn * 1, 200, 20, I18n.format("menu.multiplayer"), (p_213086_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 1, this.menuWidth, 20, I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, (p_213086_1_) -> {
             this.mc.displayGuiScreen(new MultiplayerScreen(this));
         }));
-        this.addButton(new Button(this.width / 2 - 100, yIn + rowHeightIn * 2, 200, 20, I18n.format("Join the Discord"), (p_213095_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 2, this.menuWidth, 20, I18n.format("Join the Discord"), MenuIcon.DISCORD, (p_213095_1_) -> {
             this.joindiscord();
         }));
     }
 
     private void addDemoButtons(int yIn, int rowHeightIn) {
-        this.addButton(new Button(this.width / 2 - 100, yIn, 200, 20, I18n.format("menu.playdemo"), (p_213092_1_) -> {
+        this.addButton(new MenuButton(this.menuX, yIn, this.menuWidth, 20, I18n.format("menu.playdemo"), MenuIcon.PLAY, (p_213092_1_) -> {
             this.mc.launchIntegratedServer("Demo_World", "Demo_World", MinecraftServer.DEMO_WORLD_SETTINGS);
         }));
-        this.buttonResetDemo = this.addButton(new Button(this.width / 2 - 100, yIn + rowHeightIn * 1, 200, 20, I18n.format("menu.resetdemo"), (p_213091_1_) -> {
+        this.buttonResetDemo = this.addButton(new MenuButton(this.menuX, yIn + rowHeightIn * 1, this.menuWidth, 20, I18n.format("menu.resetdemo"), MenuIcon.RESET, (p_213091_1_) -> {
             SaveFormat saveformat1 = this.mc.getSaveLoader();
             WorldInfo worldinfo1 = saveformat1.getWorldInfo("Demo_World");
             if (worldinfo1 != null) {
@@ -255,6 +280,39 @@ public class MainMenuScreen extends Screen {
 
     private void joindiscord() {
         EagRuntime.openLink("https://dsc.gg/updraft");
+    }
+
+    /**
+     * Compact profile row: the player's head (with its hat overlay) and the
+     * username next to it. Clicking anywhere on the row opens the full editor.
+     */
+    private void renderProfileCard(int mouseX, int mouseY, float alpha) {
+        int x = this.menuX;
+        int y = this.profileY;
+        boolean hovered = this.isOverProfile(mouseX, mouseY);
+
+        this.fill(x, y, x + this.menuWidth, y + PROFILE_HEIGHT, hovered ? 0xCC16262F : 0x99101A25);
+        this.fill(x, y, x + 2, y + PROFILE_HEIGHT, net.minecraft.client.gui.theme.ClientTheme.ACCENT);
+
+        int headSize = 24;
+        int headX = x + 5;
+        int headY = y + (PROFILE_HEIGHT - headSize) / 2;
+        this.fill(headX - 1, headY - 1, headX + headSize + 1, headY + headSize + 1, 0xFF22333D);
+
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.enableBlend();
+        this.mc.getTextureManager().bindTexture(EaglerProfile.getActiveSkinResourceLocation());
+        // Face is at (8, 8) and the hat overlay at (40, 8) in a 64x64 skin.
+        blit(headX, headY, headSize, headSize, 8.0F, 8.0F, 8, 8, 64, 64);
+        blit(headX, headY, headSize, headSize, 40.0F, 8.0F, 8, 8, 64, 64);
+
+        String name = EaglerProfile.getName();
+        this.drawString(this.font, name, headX + headSize + 7, y + (PROFILE_HEIGHT - 8) / 2,
+                hovered ? 0xFFFFFFFF : 0xFFE3F6F2);
+
+        if (hovered) {
+            Mouse.showCursor(EnumCursorType.HAND);
+        }
     }
 
     public void render(int p_render_1_, int p_render_2_, float p_render_3_) {
@@ -283,13 +341,26 @@ public class MainMenuScreen extends Screen {
         int l = MathHelper.ceil(f1 * 255.0F) << 24;
         if ((l & -67108864) != 0) {
             GlStateManager.color4f(1.0F, 1.0F, 1.0F, f1);
-            net.minecraft.client.gui.TitleLogo.drawLockup(this.width / 2, 26);
+
+            // Title sits in the free space right of the menu column. It is
+            // scaled down when the GUI is narrow so it never touches the panel.
+            int titleLeft = this.menuX + this.menuWidth + 24;
+            int titleRight = this.width - 16;
+            int titleArea = Math.max(1, titleRight - titleLeft);
+            float titleScale = Math.min(1.0F, titleArea / (float) Math.max(1, net.minecraft.client.gui.TitleLogo.logoWidth()));
+            int titleCenter = titleLeft + titleArea / 2;
+            GlStateManager.pushMatrix();
+            GlStateManager.translatef((float) titleCenter, 26.0F, 0.0F);
+            GlStateManager.scalef(titleScale, titleScale, 1.0F);
+            net.minecraft.client.gui.TitleLogo.drawLockup(0, 0);
+            GlStateManager.popMatrix();
+
             if (this.splashText != null) {
                 GlStateManager.pushMatrix();
-                GlStateManager.translatef((float) (this.width / 2 + 90), 70.0F, 0.0F);
-                GlStateManager.rotatef(-20.0F, 0.0F, 0.0F, 1.0F);
+                GlStateManager.translatef((float) titleCenter, 12.0F, 0.0F);
+                GlStateManager.rotatef(-12.0F, 0.0F, 0.0F, 1.0F);
                 float f2 = 1.8F - MathHelper.abs(MathHelper.sin((float) (net.minecraft.util.Util.milliTime() % 1000L) / 1000.0F * ((float) Math.PI * 2F)) * 0.1F);
-                f2 = f2 * 100.0F / (float) (this.font.getStringWidth(this.splashText) + 32);
+                f2 = Math.min(1.1F, f2 * 100.0F / (float) (this.font.getStringWidth(this.splashText) + 32));
                 GlStateManager.scalef(f2, f2, f2);
                 this.drawCenteredString(this.font, this.splashText, 0, -8, 16776960 | l);
                 GlStateManager.popMatrix();
@@ -331,6 +402,12 @@ public class MainMenuScreen extends Screen {
                 fill(this.widthCopyrightRest, this.height - 1, this.widthCopyrightRest + this.widthCopyright, this.height, 16777215 | l);
             }
 
+            // Glass panel behind the right-hand menu so the controls read as
+            // one piece instead of floating over the panorama.
+            net.minecraft.client.gui.theme.ClientTheme.renderPanel(this.menuX - 10, this.menuTop - 12,
+                    this.menuWidth + 20, (this.menuBottom - this.menuTop) + 24);
+            this.renderProfileCard(p_render_1_, p_render_2_, f1);
+
             if (this.openGLWarning1 != null) {
                 this.openGLWarning1.render(l);
             }
@@ -357,6 +434,11 @@ public class MainMenuScreen extends Screen {
                 this.mc.displayGuiScreen(new CreditsScreen());
             }
         }
+        if (p_mouseClicked_5_ == 0 && this.isOverProfile(p_mouseClicked_1_, p_mouseClicked_3_)) {
+            net.minecraft.client.mod.ModSounds.click(this.mc);
+            this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
+            return true;
+        }
         if (super.mouseClicked(p_mouseClicked_1_, p_mouseClicked_3_, p_mouseClicked_5_)) {
             return true;
         } else if (this.openGLWarning1 != null && this.openGLWarning1.mouseClicked(p_mouseClicked_1_, p_mouseClicked_3_)) {
@@ -381,6 +463,111 @@ public class MainMenuScreen extends Screen {
         }
 
         this.mc.displayGuiScreen(this);
+    }
+
+    /**
+     * Tiny 8x8 pixel-art glyphs drawn next to the main menu button labels so
+     * every action has a recognisable icon without needing extra textures.
+     */
+    enum MenuIcon {
+        SINGLEPLAYER(
+                "...##...",
+                "..####..",
+                ".######.",
+                "##.##.##",
+                "...##...",
+                "...##...",
+                "...##...",
+                "........"),
+        MULTIPLAYER(
+                "..####..",
+                ".#....#.",
+                "#..##..#",
+                "#.####.#",
+                "#.####.#",
+                "#..##..#",
+                ".#....#.",
+                "..####.."),
+        DISCORD(
+                ".######.",
+                "#......#",
+                "#.####.#",
+                "#.#..#.#",
+                "#.####.#",
+                "#......#",
+                ".######.",
+                "...##..."),
+        OPTIONS(
+                "..#..#..",
+                "..####..",
+                ".######.",
+                "###..###",
+                "###..###",
+                ".######.",
+                "..####..",
+                "..#..#.."),
+        PLAY(
+                ".##.....",
+                ".####...",
+                ".#####..",
+                ".######.",
+                ".######.",
+                ".#####..",
+                ".####...",
+                ".##....."),
+        RESET(
+                "##....##",
+                ".##..##.",
+                "..####..",
+                "...##...",
+                "...##...",
+                "..####..",
+                ".##..##.",
+                "##....##");
+
+        private final String[] rows;
+
+        MenuIcon(String... rows) {
+            this.rows = rows;
+        }
+
+        void draw(int x, int y, int color) {
+            for (int row = 0; row < this.rows.length; row++) {
+                String line = this.rows[row];
+                for (int col = 0; col < line.length(); col++) {
+                    if (line.charAt(col) == '#') {
+                        AbstractGui.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Button that keeps the theme styling but adds a small icon on the left. */
+    static class MenuButton extends Button {
+        private final MenuIcon icon;
+
+        MenuButton(int x, int y, int width, int height, String text, MenuIcon icon, Button.IPressable onPress) {
+            super(x, y, width, height, text, onPress);
+            this.icon = icon;
+        }
+
+        @Override
+        public void renderButton(int mouseX, int mouseY, float partialTicks) {
+            Minecraft minecraft = Minecraft.getInstance();
+            GlStateManager.disableDepthTest();
+            net.minecraft.client.gui.theme.ClientTheme.renderButton(this.x, this.y, this.width, this.height,
+                    this.isHovered(), this.active, this.alpha);
+            this.renderBg(minecraft, mouseX, mouseY);
+            int textColor = net.minecraft.client.gui.theme.ClientTheme.buttonTextColor(this.isHovered(), this.active);
+            int alpha = MathHelper.ceil(this.alpha * 255.0F) << 24;
+            int argb = (textColor & 0xFFFFFF) | alpha;
+            if (this.icon != null) {
+                this.icon.draw(this.x + 6, this.y + (this.height - 8) / 2, argb);
+            }
+            this.drawCenteredString(minecraft.fontRenderer, this.getMessage(),
+                    this.x + this.width / 2, this.y + (this.height - 8) / 2, argb);
+        }
     }
 
     @OnlyIn(Dist.CLIENT)

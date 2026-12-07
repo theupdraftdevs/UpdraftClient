@@ -1,0 +1,8 @@
+{
+  "id": "betterf3",
+  "name": "BetterF3",
+  "version": "1.0.0",
+  "description": "Compacts the F3 debug overlay and removes the blank spacer and help footer",
+  "category": "Utility",
+  "entrypoint": "updraftmod.betterf3.Mod"
+}

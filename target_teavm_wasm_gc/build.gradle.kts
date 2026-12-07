@@ -140,3 +140,6 @@ eaglercraftBuild {
 	}
 }
 
+
+// Build-time client mods: compiles mods/*/ sources into this client.
+apply(from = rootProject.file("gradle/build-time-mods.gradle.kts"))

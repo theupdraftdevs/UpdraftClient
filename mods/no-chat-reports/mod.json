@@ -1,0 +1,8 @@
+{
+  "id": "no-chat-reports",
+  "name": "No Chat Reports",
+  "version": "1.0.0",
+  "description": "This client never sends chat reports",
+  "category": "Utility",
+  "entrypoint": "updraftmod.no_chat_reports.Mod"
+}

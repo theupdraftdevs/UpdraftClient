@@ -18,29 +18,91 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public final class ClientTheme {
     /** Signature color used for borders, glows and hovered text. */
-    public static final int ACCENT = 0xFF35EFCB;
+    public static int ACCENT = 0xFF35EFCB;
 
-    public static final int BACKDROP_TOP = 0xFF05070A;
-    public static final int BACKDROP_BOTTOM = 0xFF0D141B;
+    public static int BACKDROP_TOP = 0xFF05070A;
+    public static int BACKDROP_BOTTOM = 0xFF0D141B;
 
-    public static final int PANEL_FILL = 0xF20A0F14;
-    public static final int PANEL_BORDER = 0xFF1B2A34;
+    public static int PANEL_FILL = 0xF20A0F14;
+    public static int PANEL_BORDER = 0xFF1B2A34;
 
-    public static final int BUTTON_FILL = 0xFF0E161D;
-    public static final int BUTTON_FILL_HOVER = 0xFF16232C;
-    public static final int BUTTON_FILL_DISABLED = 0xFF0A0E12;
-    public static final int BUTTON_BORDER = 0xFF22333D;
-    public static final int BUTTON_BORDER_DISABLED = 0xFF161D23;
+    public static int BUTTON_FILL = 0xFF0E161D;
+    public static int BUTTON_FILL_HOVER = 0xFF16232C;
+    public static int BUTTON_FILL_DISABLED = 0xFF0A0E12;
+    public static int BUTTON_BORDER = 0xFF22333D;
+    public static int BUTTON_BORDER_DISABLED = 0xFF161D23;
 
-    public static final int TEXT = 0xFFE3F6F2;
-    public static final int TEXT_HOVER = ACCENT;
-    public static final int TEXT_DISABLED = 0xFF4C5A63;
+    public static int TEXT = 0xFFE3F6F2;
+    public static int TEXT_HOVER = ACCENT;
+    public static int TEXT_DISABLED = 0xFF4C5A63;
 
     private static final int BACKDROP_BANDS = 16;
     private static final int SHEEN_BANDS = 10;
     private static final int GLOW_LAYERS = 3;
 
     private ClientTheme() {
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* themes                                                              */
+    /* ------------------------------------------------------------------ */
+
+    public static String currentTheme = "Updraft";
+
+    private static void setColors(int accent, int backdropTop, int backdropBottom, int panelFill, int panelBorder,
+                                 int buttonFill, int buttonFillHover, int buttonFillDisabled, int buttonBorder,
+                                 int buttonBorderDisabled, int text, int textHover, int textDisabled) {
+        ACCENT = accent;
+        BACKDROP_TOP = backdropTop;
+        BACKDROP_BOTTOM = backdropBottom;
+        PANEL_FILL = panelFill;
+        PANEL_BORDER = panelBorder;
+        BUTTON_FILL = buttonFill;
+        BUTTON_FILL_HOVER = buttonFillHover;
+        BUTTON_FILL_DISABLED = buttonFillDisabled;
+        BUTTON_BORDER = buttonBorder;
+        BUTTON_BORDER_DISABLED = buttonBorderDisabled;
+        TEXT = text;
+        TEXT_HOVER = textHover;
+        TEXT_DISABLED = textDisabled;
+    }
+
+    public static void applyTheme(String name) {
+        if (name == null) {
+            name = "Updraft";
+        }
+        currentTheme = name;
+        String key = name.toLowerCase(java.util.Locale.ROOT);
+        if (key.equals("midnight")) {
+            setColors(0xFF5B8CFF, 0xFF05070F, 0xFF0B1220, 0xF20A1018, 0xFF1B2638, 0xFF0E1622, 0xFF162336,
+                    0xFF0A0E14, 0xFF22334A, 0xFF161D28, 0xFFE3EEF8, 0xFF5B8CFF, 0xFF4C5A68);
+        } else if (key.equals("crimson")) {
+            setColors(0xFFFF5B6B, 0xFF0A0507, 0xFF140B0D, 0xF2140A0C, 0xFF341B22, 0xFF1D0E12, 0xFF2C161B,
+                    0xFF120A0C, 0xFF4A2230, 0xFF28161D, 0xFFF8E3E6, 0xFFFF5B6B, 0xFF685055);
+        } else if (key.equals("amber")) {
+            setColors(0xFFFFB347, 0xFF0A0805, 0xFF141008, 0xF2141008, 0xFF342A1B, 0xFF1D160E, 0xFF2C2016,
+                    0xFF120E0A, 0xFF4A3A22, 0xFF282016, 0xFFF8F0E3, 0xFFFFB347, 0xFF686050);
+        } else if (key.equals("violet")) {
+            setColors(0xFFB36BFF, 0xFF07050F, 0xFF0F0B1A, 0xF20F0A18, 0xFF2A1B38, 0xFF160E22, 0xFF20162C,
+                    0xFF0E0A14, 0xFF3A224A, 0xFF201628, 0xFFEEE3F8, 0xFFB36BFF, 0xFF5A5068);
+        } else if (key.equals("emerald")) {
+            setColors(0xFF4FD18A, 0xFF050A07, 0xFF0B140D, 0xF20A140C, 0xFF1B3422, 0xFF0E1D12, 0xFF162C1B,
+                    0xFF0A120C, 0xFF224A30, 0xFF16281D, 0xFFE3F8EA, 0xFF4FD18A, 0xFF506858);
+        } else if (key.equals("frost")) {
+            setColors(0xFF6BE7FF, 0xFF050A0F, 0xFF0B141B, 0xF20A1418, 0xFF1B3038, 0xFF0E1A22, 0xFF16262C,
+                    0xFF0A1014, 0xFF22404A, 0xFF162628, 0xFFE3F6F8, 0xFF6BE7FF, 0xFF506068);
+        } else if (key.equals("mono")) {
+            setColors(0xFFB0B8C4, 0xFF050506, 0xFF0D0D0F, 0xF20A0A0C, 0xFF222428, 0xFF121214, 0xFF1A1A1C,
+                    0xFF0A0A0C, 0xFF303236, 0xFF1A1C20, 0xFFE8EAEE, 0xFFB0B8C4, 0xFF585A60);
+        } else {
+            // Updraft default
+            setColors(0xFF35EFCB, 0xFF05070A, 0xFF0D141B, 0xF20A0F14, 0xFF1B2A34, 0xFF0E161D, 0xFF16232C,
+                    0xFF0A0E12, 0xFF22333D, 0xFF161D23, 0xFFE3F6F2, 0xFF35EFCB, 0xFF4C5A63);
+        }
+    }
+
+    public static String[] themeNames() {
+        return new String[] { "Updraft", "Midnight", "Crimson", "Amber", "Violet", "Emerald", "Frost", "Mono" };
     }
 
     /* ------------------------------------------------------------------ */

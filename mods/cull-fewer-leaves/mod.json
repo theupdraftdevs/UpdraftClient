@@ -1,0 +1,8 @@
+{
+  "id": "cull-fewer-leaves",
+  "name": "Cull Fewer Leaves",
+  "version": "1.0.0",
+  "description": "Leaf culling is not portable to this renderer",
+  "category": "Performance",
+  "entrypoint": "updraftmod.cull_fewer_leaves.Mod"
+}

@@ -47,6 +47,9 @@ import net.minecraft.client.gui.screen.*;
 import net.minecraft.client.gui.screen.inventory.CreativeScreen;
 import net.minecraft.client.gui.screen.inventory.InventoryScreen;
 import net.minecraft.client.gui.toasts.ToastGui;
+import net.minecraft.client.mod.BuiltinModules;
+import net.minecraft.client.mod.ClientModEvents;
+import net.minecraft.client.mod.ClientModRegistry;
 import net.minecraft.client.multiplayer.PlayerController;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.network.play.ClientPlayNetHandler;
@@ -356,6 +359,16 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
 
     private void init() {
         this.gameSettings = new GameSettings(this, this.gameDir);
+        BuiltinModules.init(this.gameSettings);
+        try {
+            String[] themes = net.minecraft.client.gui.theme.ClientTheme.themeNames();
+            int theme = this.gameSettings.modMenuThemeIndex;
+            if (theme < 0 || theme >= themes.length) {
+                theme = 0;
+            }
+            net.minecraft.client.gui.theme.ClientTheme.applyTheme(themes[theme]);
+        } catch (Throwable ignored) {
+        }
         this.session = new Session(EaglerProfile.username, "1", "-", "legacy");
         this.creativeSettings = new CreativeSettings(this.gameDir, this.dataFixer);
         this.waypointManager = new WaypointManager(this.gameDir);
@@ -685,6 +698,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
         }
 
         this.currentScreen = guiScreenIn;
+        try { ClientModEvents.screenChanged(this, guiScreenIn); } catch (Throwable ignored) { }
         if (guiScreenIn != null) {
             this.setIngameNotInFocus();
             guiScreenIn.init(this, this.mainWindow.getScaledWidth(), this.mainWindow.getScaledHeight());
@@ -1185,7 +1199,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
             } else if (!this.player.isRowingBoat()) {
                 switch (this.objectMouseOver.getType()) {
                     case ENTITY:
-                        this.playerController.attackEntity(this.player, ((EntityRayTraceResult) this.objectMouseOver).getEntity());
+                        Entity attackTarget = ((EntityRayTraceResult) this.objectMouseOver).getEntity();
+                        this.playerController.attackEntity(this.player, attackTarget);
+                        ClientModEvents.attack(this, attackTarget, (double) this.player.getDistance(attackTarget));
                         break;
                     case BLOCK:
                         BlockRayTraceResult blockraytraceresult = (BlockRayTraceResult) this.objectMouseOver;
@@ -1264,6 +1280,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
     }
 
     public void runTick() {
+        if (this.world != null && this.player != null) {
+            ClientModEvents.clientTick(this);
+        }
+
         if (this.rightClickDelayTimer > 0) {
             --this.rightClickDelayTimer;
         }
@@ -1441,6 +1461,21 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
                 this.displayGuiScreen(new ModsScreen(null));
             }
         }
+        while (this.gameSettings.keyBindJei.isPressed()) {
+            if (this.currentScreen == null && this.player != null && ClientModRegistry.isEnabled("jei")) {
+                this.displayGuiScreen(new JeiScreen(null));
+            }
+        }
+        while (this.gameSettings.keyBindShaders.isPressed()) {
+            if (this.currentScreen == null && ClientModRegistry.isEnabled("iris")) {
+                this.displayGuiScreen(new net.lax1dude.eaglercraft.opengl.ext.deferred.gui.GuiShaderConfig(this.currentScreen));
+            }
+        }
+        while (this.gameSettings.keyBindWorldShare.isPressed()) {
+            if (this.currentScreen == null && ClientModRegistry.isEnabled("worldshare")) {
+                this.displayGuiScreen(new WorldShareScreen(null));
+            }
+        }
         for (; this.gameSettings.keyBindTogglePerspective.isPressed(); this.worldRenderer.setDisplayListEntitiesDirty()) {
             ++this.gameSettings.thirdPersonView;
             if (this.gameSettings.thirdPersonView > 2) {
@@ -1456,6 +1491,18 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
 
         while (this.gameSettings.keyBindSmoothCamera.isPressed()) {
             this.gameSettings.smoothCamera = !this.gameSettings.smoothCamera;
+        }
+
+        while (this.gameSettings.keyBindSprint.isPressed()) {
+            if (this.gameSettings.modToggleSprint) {
+                this.gameSettings.toggleSprintActive = !this.gameSettings.toggleSprintActive;
+            }
+        }
+
+        while (this.gameSettings.keyBindSneak.isPressed()) {
+            if (this.gameSettings.modToggleSneak) {
+                this.gameSettings.toggleSneakActive = !this.gameSettings.toggleSneakActive;
+            }
         }
 
         while (this.gameSettings.keyBindWaypoint.isPressed()) {

@@ -1,0 +1,8 @@
+{
+  "id": "sodium-extra",
+  "name": "Sodium Extra",
+  "version": "1.0.0",
+  "description": "Sodium settings; no equivalent renderer here",
+  "category": "Performance",
+  "entrypoint": "updraftmod.sodium_extra.Mod"
+}

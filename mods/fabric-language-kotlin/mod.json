@@ -1,0 +1,8 @@
+{
+  "id": "fabric-language-kotlin",
+  "name": "Fabric Language Kotlin",
+  "version": "1.0.0",
+  "description": "Kotlin runtime; mods here are plain Java",
+  "category": "Utility",
+  "entrypoint": "updraftmod.fabric_language_kotlin.Mod"
+}

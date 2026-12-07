@@ -26,6 +26,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.MapItemRenderer;
+import net.minecraft.client.mod.ClientModEvents;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
@@ -366,6 +367,8 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
 
    private double zoomProgress = 1.0D;
    public double zoomTarget = 0.25D;
+   private long lastZoomFrameMillis = 0L;
+
    private double getFOVModifier(ActiveRenderInfo p_215311_1_, float p_215311_2_, boolean p_215311_3_) {
       if (this.debugView) {
          return 90.0D;
@@ -385,11 +388,29 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
          if (!ifluidstate.isEmpty()) {
             d0 = d0 * 60.0D / 70.0D;
          }
-         if (this.mc.gameSettings.modZoom && this.mc.gameSettings.keyBindZoom.isKeyDown()) {
-            this.zoomProgress += (this.zoomTarget - this.zoomProgress) * 0.1D * (double)p_215311_2_;
-         } else {
-            this.zoomProgress += (1.0D - this.zoomProgress) * 0.1D * (double)p_215311_2_;
 
+         // Frame-rate independent easing. The old factor was multiplied by
+         // partialTicks, so zoom snapped at high fps and crawled at low fps.
+         long now = EagRuntime.steadyTimeMillis();
+         double dt = this.lastZoomFrameMillis == 0L ? 1.0D / 60.0D
+                 : (double)(now - this.lastZoomFrameMillis) / 1000.0D;
+         this.lastZoomFrameMillis = now;
+         if (dt < 0.0D) {
+            dt = 0.0D;
+         } else if (dt > 0.1D) {
+            dt = 0.1D;
+         }
+
+         boolean zooming = this.mc.gameSettings.modZoom && this.mc.gameSettings.keyBindZoom.isKeyDown()
+                 && this.mc.currentScreen == null;
+         double target = zooming ? this.zoomTarget : 1.0D;
+         double speed = zooming ? 14.0D : 11.0D;
+         double factor = 1.0D - Math.exp(-speed * dt);
+         this.zoomProgress += (target - this.zoomProgress) * factor;
+         if (Math.abs(target - this.zoomProgress) < 0.0004D) {
+            this.zoomProgress = target;
+         }
+         if (!zooming) {
             this.zoomTarget = 0.25D;
          }
 
@@ -415,7 +436,8 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
          f = MathHelper.sin(f * f * f * f * (float)Math.PI);
          float f2 = livingentity.attackedAtYaw;
          GlStateManager.rotatef(-f2, 0.0F, 1.0F, 0.0F);
-         GlStateManager.rotatef(-f * 14.0F, 0.0F, 0.0F, 1.0F);
+         float scale = this.mc.gameSettings.modNoHurtCam ? 0.0F : ClientModEvents.getHurtCameraScale();
+         GlStateManager.rotatef(-f * 14.0F * scale, 0.0F, 0.0F, 1.0F);
          GlStateManager.rotatef(f2, 0.0F, 1.0F, 0.0F);
       }
 
@@ -447,7 +469,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
       GlStateManager.matrixMode(5888);
       GlStateManager.loadIdentity();
       this.hurtCameraEffect(partialTicks);
-      if (this.mc.gameSettings.viewBobbing) {
+      if (this.mc.gameSettings.viewBobbing && !this.mc.gameSettings.modNoBobbing) {
          this.applyBobbing(partialTicks);
       }
 

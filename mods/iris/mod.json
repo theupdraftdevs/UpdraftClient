@@ -1,0 +1,8 @@
+{
+  "id": "iris",
+  "name": "Iris Shaders",
+  "version": "1.0.0",
+  "description": "Enables the built-in Eaglercraft shader pipeline and its configuration screen",
+  "category": "Visual",
+  "entrypoint": "updraftmod.iris.Mod"
+}

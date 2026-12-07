@@ -74,6 +74,11 @@ public class WorldSelectionScreen extends Screen {
         this.addButton(new Button(this.width / 2 + 82, this.height - 28, 72, 20, I18n.format("gui.cancel"), (p_214327_1_) -> {
             this.mc.displayGuiScreen(this.prevScreen);
         }));
+        if (net.minecraft.client.mod.ClientModRegistry.isEnabled("worldshare")) {
+            this.addButton(new Button(this.width / 2 + 108, 22, 100, 20, "Share World", (p_214330_1_) -> {
+                this.mc.displayGuiScreen(new WorldShareScreen(this));
+            }));
+        }
         this.func_214324_a(false);
         this.func_212928_a(this.field_212352_g);
     }

@@ -619,14 +619,14 @@ public class ClientPlayerEntity extends AbstractClientPlayerEntity {
 
       boolean flag7 = (float)this.getFoodStats().getFoodLevel() > 6.0F || this.abilities.allowFlying;
       if ((this.onGround || this.canSwim()) && !flag1 && !flag2 && this.func_223110_ee() && !this.isSprinting() && flag7 && !this.isHandActive() && !this.isPotionActive(Effects.BLINDNESS)) {
-         if (this.sprintToggleTimer <= 0 && !this.mc.gameSettings.keyBindSprint.isKeyDown()) {
+         if (this.sprintToggleTimer <= 0 && !this.mc.gameSettings.isSprintKeyDown()) {
             this.sprintToggleTimer = 7;
          } else {
             this.setSprinting(true);
          }
       }
 
-      if (!this.isSprinting() && (!this.isInWater() || this.canSwim()) && this.func_223110_ee() && flag7 && !this.isHandActive() && !this.isPotionActive(Effects.BLINDNESS) && this.mc.gameSettings.keyBindSprint.isKeyDown()) {
+      if (!this.isSprinting() && (!this.isInWater() || this.canSwim()) && this.func_223110_ee() && flag7 && !this.isHandActive() && !this.isPotionActive(Effects.BLINDNESS) && this.mc.gameSettings.isSprintKeyDown()) {
          this.setSprinting(true);
       }
 

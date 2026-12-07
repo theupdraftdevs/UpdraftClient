@@ -1,0 +1,8 @@
+{
+  "id": "chat-heads",
+  "name": "Chat Heads",
+  "version": "1.0.0",
+  "description": "Shows the sender's skin next to each player chat line",
+  "category": "Utility",
+  "entrypoint": "updraftmod.chatheads.Mod"
+}

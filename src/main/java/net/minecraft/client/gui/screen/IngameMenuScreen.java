@@ -121,6 +121,9 @@ public class IngameMenuScreen extends Screen {
                             EagRuntime.openLink(PauseMenuCustomizeState.serverInfoURL);
                         }
                     }));
+        } else {
+            this.addButton(new Button(this.width / 2 - 102, this.height / 4 + 72 + -16, 204, 20, "Client Modules",
+                    (p) -> this.mc.displayGuiScreen(new ModsScreen(this))));
         }
 
         this.addButton(new ButtonWithStupidIcons(this.width / 2 - 102, this.height / 4 + 96 + -16, 98, 20, I18n.format("menu.options"),

@@ -1,0 +1,475 @@
+(function () {
+  'use strict';
+  var root = (typeof window !== 'undefined') ? window : self;
+  var state = root.__updraftModState;
+  if (!state) return;
+  var runtime = state.runtime;
+
+  var MAX_CLASSES_PER_MOD = 256;
+  var MAX_CLASS_BYTES_PER_MOD = 33554432;
+  var SPECIAL_DEPENDENCIES = ['minecraft', 'fabricloader', 'java', 'fabric', 'fabric-api'];
+
+  function isSpecialDependency(id) {
+    return SPECIAL_DEPENDENCIES.indexOf(id) !== -1;
+  }
+
+  function splitVersion(value) {
+    return String(value).split(/[.+\-]/).filter(function (part) { return part.length > 0; });
+  }
+
+  function compareVersions(a, b) {
+    var left = splitVersion(a);
+    var right = splitVersion(b);
+    var length = Math.max(left.length, right.length);
+    for (var i = 0; i < length; i++) {
+      var x = left[i];
+      var y = right[i];
+      if (x === undefined) x = '0';
+      if (y === undefined) y = '0';
+      var nx = /^\d+$/.test(x) ? Number(x) : null;
+      var ny = /^\d+$/.test(y) ? Number(y) : null;
+      if (nx !== null && ny !== null) {
+        if (nx !== ny) return nx < ny ? -1 : 1;
+      } else if (nx !== null) {
+        return 1; // numeric segments sort after pre-release words
+      } else if (ny !== null) {
+        return -1;
+      } else if (x !== y) {
+        return x < y ? -1 : 1;
+      }
+    }
+    return 0;
+  }
+
+  function numericParts(value) {
+    var parts = String(value).split('.');
+    var result = [];
+    for (var i = 0; i < parts.length; i++) {
+      var n = Number(parts[i]);
+      result.push(isFinite(n) ? n : 0);
+    }
+    return result;
+  }
+
+  function caretUpper(value) {
+    var p = numericParts(value);
+    if ((p[0] || 0) > 0) return (p[0] + 1) + '.0.0';
+    if ((p[1] || 0) > 0) return '0.' + (p[1] + 1) + '.0';
+    return '0.0.' + ((p[2] || 0) + 1);
+  }
+
+  function tildeUpper(value) {
+    var p = numericParts(value);
+    if (p.length <= 1) return ((p[0] || 0) + 1) + '.0.0';
+    return (p[0] || 0) + '.' + ((p[1] || 0) + 1) + '.0';
+  }
+
+  function satisfiesPart(version, part) {
+    part = part.trim();
+    if (part === '' || part === '*') return true;
+    if (part.charAt(0) === '[' || part.charAt(0) === '(') {
+      var range = /^([\[(])([^,]*),([^\])]*)([\])])$/.exec(part);
+      if (!range) return false;
+      var low = range[2].trim();
+      var high = range[3].trim();
+      var lowOk = low === '' ? true :
+        (range[1] === '[' ? compareVersions(version, low) >= 0 : compareVersions(version, low) > 0);
+      var highOk = high === '' ? true :
+        (range[4] === ']' ? compareVersions(version, high) <= 0 : compareVersions(version, high) < 0);
+      return lowOk && highOk;
+    }
+    var match = /^(>=|<=|>|<|=|\^|~)?\s*(.+)$/.exec(part);
+    if (!match) return false;
+    var op = match[1] || '';
+    var target = match[2].trim();
+    if (target === '*') return true;
+    if (/[xX*]/.test(target)) {
+      var prefix = target.replace(/[xX*]+/g, '').replace(/[.\-]$/, '');
+      return version === prefix || version.indexOf(prefix + '.') === 0 ||
+        version.indexOf(prefix + '-') === 0;
+    }
+    var cmp = compareVersions(version, target);
+    switch (op) {
+      case '>=': return cmp >= 0;
+      case '>': return cmp > 0;
+      case '<=': return cmp <= 0;
+      case '<': return cmp < 0;
+      case '^': return cmp >= 0 && compareVersions(version, caretUpper(target)) < 0;
+      case '~': return cmp >= 0 && compareVersions(version, tildeUpper(target)) < 0;
+      case '=': return cmp === 0;
+      default: return cmp === 0;
+    }
+  }
+
+  function satisfiesVersion(version, range) {
+    if (range === undefined || range === null || range === '') return true;
+    if (Array.isArray(range)) {
+      for (var i = 0; i < range.length; i++) {
+        if (satisfiesVersion(version, range[i])) return true;
+      }
+      return false;
+    }
+    var alternatives = String(range).split('||');
+    for (var a = 0; a < alternatives.length; a++) {
+      var terms = alternatives[a].trim().split(/\s+/);
+      var ok = true;
+      for (var t = 0; t < terms.length; t++) {
+        if (!satisfiesPart(version, terms[t])) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  runtime.compareVersions = compareVersions;
+  runtime.satisfiesVersion = satisfiesVersion;
+
+  function toArrayBuffer(input) {
+    if (input instanceof ArrayBuffer) return Promise.resolve(input);
+    if (ArrayBuffer.isView(input)) {
+      return Promise.resolve(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength));
+    }
+    if (input && typeof input.arrayBuffer === 'function') return input.arrayBuffer();
+    return Promise.reject(new TypeError('Expected a JAR File, Blob, ArrayBuffer, or typed array'));
+  }
+
+  function decodeUtf8(buffer, what) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch (error) {
+      throw new Error(what + ' is not valid UTF-8');
+    }
+  }
+
+  function toInternalName(value) {
+    var name = String(value).trim();
+    if (name.slice(-6) === '.class') name = name.slice(0, -6);
+    if (name.indexOf('/') === -1) name = name.replace(/\./g, '/');
+    return name;
+  }
+
+  function entrypointValue(entry) {
+    return typeof entry === 'string' ? entry : entry.value;
+  }
+
+  function entrypointAdapter(entry) {
+    return (entry && typeof entry === 'object' && entry.adapter) ? entry.adapter : 'default';
+  }
+
+  /**
+   * Creates a browser-side mod loader backed by the constrained interpreter.
+   * It loads every class in a Fabric JAR, checks dependencies and invokes
+   * `main`/`client` entrypoints. Mods are isolated: a failure in one mod is
+   * recorded as a crash and the remaining mods still initialize.
+   *
+   * This is not a Fabric compatibility layer. Classes that reference
+   * Minecraft, Mixin or API classes the interpreter does not provide will fail
+   * at execution time, and their mod is reported as crashed.
+   */
+  runtime.createModLoader = function (options) {
+    options = options || {};
+    var jr = options.javaRuntime || runtime.createJavaRuntime({
+      log: options.log,
+      limits: options.limits
+    });
+    var loader = {
+      javaRuntime: jr,
+      mods: [],
+      byId: Object.create(null),
+      crashes: [],
+      environment: options.environment === 'server' ? 'server' : 'client',
+      minecraftVersion: options.minecraftVersion || '1.14.4',
+      loaderVersion: options.loaderVersion || '0.14.0',
+      javaVersion: options.javaVersion || '17',
+      fabricApiVersion: options.fabricApiVersion || '0.0.0',
+      classBytes: 0
+    };
+
+    // Fabric entrypoint interfaces are registered so `instanceof` checks and
+    // hierarchy walks resolve, even though their implementation lives in mods.
+    jr.registerHostClass('net/fabricmc/api/ModInitializer', 'java/lang/Object');
+    jr.registerHostClass('net/fabricmc/api/ClientModInitializer', 'java/lang/Object');
+    jr.registerHostClass('net/fabricmc/api/DedicatedServerModInitializer', 'java/lang/Object');
+
+    function recordCrash(mod, error) {
+      var message = error && error.message ? error.message : String(error);
+      mod.status = 'crashed';
+      mod.error = message;
+      loader.crashes.push({ mod: mod.id, error: message });
+    }
+
+    function collectClasses(zip) {
+      var classes = zip.entries.filter(function (entry) {
+        return entry.name.slice(-6) === '.class';
+      });
+      if (classes.length > MAX_CLASSES_PER_MOD) {
+        throw new Error('Mod exceeds the ' + MAX_CLASSES_PER_MOD + ' class-file limit');
+      }
+      var total = classes.reduce(function (sum, entry) { return sum + entry.size; }, 0);
+      if (total > MAX_CLASS_BYTES_PER_MOD) {
+        throw new Error('Mod class files exceed the 32 MiB limit');
+      }
+      return classes;
+    }
+
+    function parseClasses(zip) {
+      var entries = collectClasses(zip);
+      var parsed = [];
+      var chain = Promise.resolve();
+      entries.forEach(function (entry) {
+        chain = chain.then(function () {
+          return runtime.extractZipEntry(zip, entry).then(function (buffer) {
+            var classFile;
+            try {
+              classFile = runtime.parseClassFile(buffer);
+            } catch (error) {
+              throw new Error(entry.name + ': ' + error.message);
+            }
+            parsed.push({ entry: entry, classFile: classFile });
+          });
+        });
+      });
+      return chain.then(function () { return parsed; });
+    }
+
+    function checkDuplicateClasses(parsed) {
+      var seen = Object.create(null);
+      for (var i = 0; i < parsed.length; i++) {
+        var name = parsed[i].classFile.name;
+        if (seen[name]) throw new Error('JAR contains the class twice: ' + name);
+        seen[name] = true;
+        if (jr.classes[name]) {
+          throw new Error('Duplicate class definition across mods: ' + name);
+        }
+      }
+    }
+
+    function findMetadataEntry(zip) {
+      var matches = zip.entries.filter(function (entry) { return entry.name === 'fabric.mod.json'; });
+      if (matches.length === 0) throw new Error('JAR does not contain a root fabric.mod.json');
+      if (matches.length > 1) throw new Error('JAR contains more than one fabric.mod.json');
+      if (matches[0].size > 1048576) throw new Error('fabric.mod.json exceeds the 1 MiB limit');
+      return matches[0];
+    }
+
+    loader.addJar = function (input) {
+      return toArrayBuffer(input).then(function (buffer) {
+        var zip = runtime.readZipDirectory(buffer);
+        var metadataEntry = findMetadataEntry(zip);
+        return runtime.extractZipEntry(zip, metadataEntry).then(function (metadataBuffer) {
+          var metadata = runtime.parseMetadata(decodeUtf8(metadataBuffer, 'fabric.mod.json'));
+          if (loader.byId[metadata.id]) {
+            throw new Error('A mod with id "' + metadata.id + '" is already loaded');
+          }
+          if (metadata.environment === 'server' && loader.environment === 'client') {
+            var skipped = {
+              id: metadata.id,
+              metadata: metadata,
+              status: 'skipped_environment',
+              error: 'This mod is server-only',
+              classes: [],
+              entrypointsRun: [],
+              classCount: 0,
+              jar: buffer
+            };
+            loader.mods.push(skipped);
+            loader.byId[metadata.id] = skipped;
+            return skipped;
+          }
+          return parseClasses(zip).then(function (parsed) {
+            checkDuplicateClasses(parsed);
+            var mod = {
+              id: metadata.id,
+              metadata: metadata,
+              status: 'loaded',
+              error: null,
+              classes: [],
+              entrypointsRun: [],
+              classCount: parsed.length,
+              jar: buffer
+            };
+            parsed.forEach(function (item) {
+              jr.addParsedClass(item.classFile, metadata.id);
+              mod.classes.push(item.classFile.name);
+              loader.classBytes += item.entry.size;
+            });
+            loader.mods.push(mod);
+            loader.byId[mod.id] = mod;
+            return mod;
+          });
+        });
+      });
+    };
+
+    function dependencyVersion(id) {
+      if (id === 'minecraft') return loader.minecraftVersion;
+      if (id === 'fabricloader') return loader.loaderVersion;
+      if (id === 'java') return loader.javaVersion;
+      if (id === 'fabric' || id === 'fabric-api') return loader.fabricApiVersion;
+      var mod = loader.byId[id];
+      return mod ? mod.metadata.version : null;
+    }
+
+    function checkModDependencies(mod) {
+      var depends = mod.metadata.depends || {};
+      var ids = Object.keys(depends);
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        var version = dependencyVersion(id);
+        if (version === null || version === undefined) {
+          if (!isSpecialDependency(id)) {
+            mod.status = 'missing_dependency';
+            mod.error = 'Missing dependency: ' + id;
+            return;
+          }
+          continue;
+        }
+        if (!satisfiesVersion(version, depends[id])) {
+          mod.status = 'missing_dependency';
+          mod.error = 'Requires ' + id + ' ' + JSON.stringify(depends[id]) + ' but ' + version + ' is available';
+          return;
+        }
+      }
+      var conflicts = mod.metadata.conflicts || null;
+      if (!conflicts) return;
+      var conflictIds = Object.keys(conflicts);
+      for (var c = 0; c < conflictIds.length; c++) {
+        var other = loader.byId[conflictIds[c]];
+        if (other && other !== mod && satisfiesVersion(other.metadata.version, conflicts[conflictIds[c]])) {
+          mod.status = 'conflict';
+          mod.error = 'Conflicts with loaded mod ' + other.id;
+          return;
+        }
+      }
+    }
+
+    function orderMods() {
+      var ordered = [];
+      var visiting = Object.create(null);
+      var visited = Object.create(null);
+      function visit(mod, stack) {
+        if (visited[mod.id]) return;
+        if (visiting[mod.id]) {
+          for (var s = 0; s < stack.length; s++) {
+            var member = loader.byId[stack[s]];
+            if (member && member.status === 'loaded') {
+              member.status = 'dependency_cycle';
+              member.error = 'Dependency cycle detected';
+            }
+          }
+          return;
+        }
+        visiting[mod.id] = true;
+        stack.push(mod.id);
+        var depends = mod.metadata.depends || {};
+        Object.keys(depends).forEach(function (id) {
+          if (isSpecialDependency(id)) return;
+          var target = loader.byId[id];
+          if (target) visit(target, stack);
+        });
+        stack.pop();
+        visiting[mod.id] = false;
+        visited[mod.id] = true;
+        if (mod.status === 'loaded') ordered.push(mod);
+      }
+      loader.mods.forEach(function (mod) {
+        if (mod.status === 'loaded') visit(mod, []);
+      });
+      return ordered;
+    }
+
+    function invokeEntrypoint(mod, key, entry) {
+      var adapter = entrypointAdapter(entry);
+      if (adapter !== 'default') {
+        throw new Error('Unsupported entrypoint adapter: ' + adapter);
+      }
+      var value = entrypointValue(entry);
+      var className = toInternalName(value);
+      var method = key === 'client' ? 'onClientInitialize' :
+        (key === 'server' ? 'onInitializeServer' : 'onInitialize');
+      var info = jr.classInfo(className);
+      jr.initializeClass(info);
+      if (!jr.findMethod(info, method, '()V')) {
+        throw new Error('Entrypoint ' + value + ' does not implement ' + method + '()V');
+      }
+      var instance = jr.construct(className, '()V', []);
+      jr.invokeVirtualByName(instance, method, '()V', []);
+      mod.entrypointsRun.push({ key: key, value: value });
+    }
+
+    loader.initialize = function () {
+      return Promise.resolve().then(function () {
+        loader.mods.forEach(function (mod) {
+          if (mod.status === 'loaded') checkModDependencies(mod);
+        });
+        var ordered = orderMods();
+        ordered.forEach(function (mod) {
+          if (mod.status !== 'loaded') return;
+          var entrypoints = mod.metadata.entrypoints || {};
+          var keys = loader.environment === 'server' ? ['main', 'server'] : ['main', 'client'];
+          try {
+            for (var k = 0; k < keys.length; k++) {
+              var entries = entrypoints[keys[k]];
+              if (!entries) continue;
+              for (var e = 0; e < entries.length; e++) {
+                invokeEntrypoint(mod, keys[k], entries[e]);
+              }
+            }
+            mod.status = 'initialized';
+          } catch (error) {
+            recordCrash(mod, error);
+          }
+        });
+        return loader.getMods();
+      });
+    };
+
+    loader.getMods = function () {
+      return loader.mods.map(function (mod) {
+        return {
+          id: mod.id,
+          name: mod.metadata.name || mod.id,
+          version: mod.metadata.version,
+          environment: mod.metadata.environment,
+          status: mod.status,
+          error: mod.error,
+          classCount: mod.classCount,
+          entrypoints: mod.entrypointsRun.slice()
+        };
+      });
+    };
+
+    loader.getCrashes = function () { return loader.crashes.slice(); };
+
+    return loader;
+  };
+
+  /**
+   * Loads a list of `{ id, bytes }` JARs into one shared sandbox, skips JARs
+   * that fail to parse and resolves with the mod status list plus crashes.
+   */
+  runtime.createModLoaderFromJars = function (jars, options) {
+    var loader = runtime.createModLoader(options);
+    var failures = [];
+    var chain = Promise.resolve();
+    (jars || []).forEach(function (jar) {
+      chain = chain.then(function () {
+        var bytes = jar && jar.bytes !== undefined ? jar.bytes : jar;
+        var id = jar && jar.id ? jar.id : '(unknown)';
+        return loader.addJar(bytes).catch(function (error) {
+          failures.push({ mod: id, error: error.message });
+        });
+      });
+    });
+    return chain.then(function () {
+      return loader.initialize();
+    }).then(function (mods) {
+      runtime.lastModLoader = loader;
+      return {
+        mods: mods,
+        crashes: loader.getCrashes().concat(failures),
+        loader: loader
+      };
+    });
+  };
+})();

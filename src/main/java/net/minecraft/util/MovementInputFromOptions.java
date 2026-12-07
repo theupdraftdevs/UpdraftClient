@@ -27,7 +27,7 @@ public class MovementInputFromOptions extends MovementInput {
         this.moveStrafe = this.leftKeyDown == this.rightKeyDown ? 0.0F : (float) (this.leftKeyDown ? 1 : -1);
         this.jump = this.gameSettings.keyBindJump.isKeyDown() || TouchControls.isPressed(EnumTouchControl.JUMP)
                 || TouchControls.isPressed(EnumTouchControl.FLY_UP);
-        this.sneak = this.gameSettings.keyBindSneak.isKeyDown() || TouchControls.getSneakToggled()
+        this.sneak = this.gameSettings.isSneakKeyDown() || TouchControls.getSneakToggled()
                 || TouchControls.isPressed(EnumTouchControl.FLY_DOWN);
         if (!noDampening && (this.sneak || slow)) {
             this.moveStrafe = (float) ((double) this.moveStrafe * 0.3D);

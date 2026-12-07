@@ -24,7 +24,10 @@ import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
+import net.minecraft.client.renderer.culling.ICamera;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.AtlasTexture;
@@ -320,6 +323,13 @@ public class ParticleManager implements IFutureReloadListener {
       Particle.interpPosX = p_215233_1_.getProjectedView().x;
       Particle.interpPosY = p_215233_1_.getProjectedView().y;
       Particle.interpPosZ = p_215233_1_.getProjectedView().z;
+      Minecraft minecraft = Minecraft.getInstance();
+      ICamera particleFrustum = null;
+      if (minecraft.gameSettings.modParticleCulling
+              && net.minecraft.client.mod.ClientModRegistry.isEnabled("particle-core")
+              && minecraft.gameRenderer != null) {
+         particleFrustum = minecraft.gameRenderer.getRenderFrustum();
+      }
       for(IParticleRenderType iparticlerendertype : TYPES) {
          Queue<Particle> particles = this.byType.get(iparticlerendertype);
          if (particles != null) {
@@ -330,6 +340,13 @@ public class ParticleManager implements IFutureReloadListener {
 
             for(Particle particle : particles) {
                if (particle == null) continue;
+               if (particleFrustum != null) {
+                  AxisAlignedBB bb = particle.getBoundingBox();
+                  if (bb != null && !particleFrustum.isBoxInFrustum(bb.minX - 2.0D, bb.minY - 2.0D, bb.minZ - 2.0D,
+                        bb.maxX + 2.0D, bb.maxY + 2.0D, bb.maxZ + 2.0D)) {
+                     continue;
+                  }
+               }
                try {
                   particle.renderParticle(bufferbuilder, p_215233_1_, p_215233_2_, f, f4, f1, f2, f3);
                } catch (Throwable throwable) {

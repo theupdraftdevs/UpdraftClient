@@ -103,10 +103,23 @@ public class DebugOverlayGui extends AbstractGui {
 
     protected void renderDebugInfoLeft() {
         List<String> list = this.call();
-        list.add("");
-        boolean flag = this.mc.getIntegratedServer() != null;
-        list.add("Debug: Pie [shift]: " + (this.mc.gameSettings.showDebugProfilerChart ? "visible" : "hidden") + (flag ? " FPS + TPS" : " FPS") + " [alt]: " + (this.mc.gameSettings.showLagometer ? "visible" : "hidden"));
-        list.add("For help: press F3 + Q");
+        if (net.minecraft.client.mod.ClientModRegistry.isEnabled("betterf3")) {
+            // BetterF3: drop the blank spacer plus the debug help/pie footer so
+            // the overlay is a compact, grouped readout.
+            List<String> compact = Lists.newArrayList();
+            for (int i = 0; i < list.size(); ++i) {
+                String line = list.get(i);
+                if (!Strings.isNullOrEmpty(line)) {
+                    compact.add(line);
+                }
+            }
+            list = compact;
+        } else {
+            list.add("");
+            boolean flag = this.mc.getIntegratedServer() != null;
+            list.add("Debug: Pie [shift]: " + (this.mc.gameSettings.showDebugProfilerChart ? "visible" : "hidden") + (flag ? " FPS + TPS" : " FPS") + " [alt]: " + (this.mc.gameSettings.showLagometer ? "visible" : "hidden"));
+            list.add("For help: press F3 + Q");
+        }
 
         for (int i = 0; i < list.size(); ++i) {
             String s = list.get(i);
