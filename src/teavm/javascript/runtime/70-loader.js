@@ -225,6 +225,7 @@
     var worldBaseClass = 'net/minecraft/world/World';
     var worldClass = 'net/minecraft/client/world/ClientWorld';
     var textClass = 'net/minecraft/util/text/ITextComponent';
+    var foodStatsClass = 'net/minecraft/util/FoodStats';
     var clientSnapshot = null;
     var minecraftClient = {
       __javaObject: jr.ensureHostClass(minecraftClientClass),
@@ -238,6 +239,7 @@
     jr.registerHostClass(worldBaseClass, 'java/lang/Object');
     jr.registerHostClass(worldClass, worldBaseClass);
     jr.registerHostClass(textClass, 'java/lang/Object');
+    jr.registerHostClass(foodStatsClass, 'java/lang/Object');
     jr.registerHostClass('net/minecraft/util/text/StringTextComponent', textClass);
     jr.registerHostMethod(minecraftClientClass, 'getInstance', '()Lnet/minecraft/client/Minecraft;', function () {
       return minecraftClient;
@@ -259,6 +261,8 @@
           __hostClass: worldClass
         };
       });
+    jr.registerHostField(worldBaseClass, 'isRemote', 'Z', function () { return true; });
+    jr.registerHostMethod(worldBaseClass, 'isRemote', '()Z', function () { return true; });
     jr.registerHostField(entityClass, 'posX', 'D', function () {
       return clientSnapshot ? clientSnapshot.x : 0;
     });
@@ -286,6 +290,21 @@
     });
     jr.registerHostMethod(livingEntityClass, 'getHealth', '()F', function () {
       return clientSnapshot ? clientSnapshot.health : 0;
+    });
+    jr.registerHostMethod(livingEntityClass, 'isAlive', '()Z', function () {
+      return !!(clientSnapshot && clientSnapshot.health > 0);
+    });
+    jr.registerHostMethod(playerEntityClass, 'getFoodStats', '()Lnet/minecraft/util/FoodStats;', function () {
+      return {
+        __javaObject: jr.ensureHostClass(foodStatsClass),
+        __hostClass: foodStatsClass
+      };
+    });
+    jr.registerHostMethod(foodStatsClass, 'getFoodLevel', '()I', function () {
+      return clientSnapshot ? clientSnapshot.foodLevel : 0;
+    });
+    jr.registerHostMethod(foodStatsClass, 'getSaturationLevel', '()F', function () {
+      return clientSnapshot ? clientSnapshot.saturation : 0;
     });
 
     jr.registerHostMethod(fabricEventClass, 'register', '(Ljava/lang/Object;)V', function (receiver, args) {
@@ -662,6 +681,8 @@
         z: Number(snapshot.z || 0),
         yaw: Number(snapshot.yaw || 0),
         onGround: snapshot.onGround === true,
+        foodLevel: Math.max(0, Math.min(20, Math.floor(Number(snapshot.foodLevel || 0)))),
+        saturation: Math.max(0, Number(snapshot.saturation || 0)),
         inWorld: snapshot.inWorld === true
       };
     };
