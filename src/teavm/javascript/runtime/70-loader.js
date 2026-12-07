@@ -702,26 +702,30 @@
             loader.byId[metadata.id] = skipped;
             return skipped;
           }
-          return parseClasses(zip).then(function (parsed) {
-            checkDuplicateClasses(parsed);
-            var mod = {
-              id: metadata.id,
-              metadata: metadata,
-              status: 'loaded',
-              error: null,
-              classes: [],
-              entrypointsRun: [],
-              classCount: parsed.length,
-              jar: buffer
-            };
-            parsed.forEach(function (item) {
-              jr.addParsedClass(item.classFile, metadata.id);
-              mod.classes.push(item.classFile.name);
-              loader.classBytes += item.entry.size;
+          return runtime.loadMixinConfigs(zip, metadata.mixins, decodeUtf8,
+            runtime.extractZipEntry).then(function (mixinConfigs) {
+            return parseClasses(zip).then(function (parsed) {
+              checkDuplicateClasses(parsed);
+              var mod = {
+                id: metadata.id,
+                metadata: metadata,
+                status: 'loaded',
+                error: null,
+                classes: [],
+                mixinConfigs: mixinConfigs,
+                entrypointsRun: [],
+                classCount: parsed.length,
+                jar: buffer
+              };
+              parsed.forEach(function (item) {
+                jr.addParsedClass(item.classFile, metadata.id);
+                mod.classes.push(item.classFile.name);
+                loader.classBytes += item.entry.size;
+              });
+              loader.mods.push(mod);
+              loader.byId[mod.id] = mod;
+              return mod;
             });
-            loader.mods.push(mod);
-            loader.byId[mod.id] = mod;
-            return mod;
           });
         });
       });
