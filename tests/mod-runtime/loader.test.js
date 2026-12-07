@@ -231,6 +231,26 @@ test.describe('mod loader JAR handling', () => {
     assert.equal(loader.javaRuntime.classes['fixtures/loader/OrderLog'], undefined);
   });
 
+  test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
+    const { loader } = makeLoader();
+    await loader.addJar(makeJar({
+      metadata: meta('tickmod', {
+        entrypoints: { client: ['fixtures.fabric.FabricTickMod'] }
+      }),
+      classes: ['fixtures.fabric.FabricTickMod', 'fixtures.fabric.TickCounter']
+    }));
+
+    const mods = await loader.initialize();
+    assert.equal(mods[0].status, 'initialized');
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'ticks', 'I'), 0);
+
+    assert.equal(loader.dispatchClientTick(), 1);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'ticks', 'I'), 1);
+
+    assert.equal(loader.dispatchClientTick(), 1);
+    assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'ticks', 'I'), 2);
+  });
+
   test('honours Fabric breaks declarations', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({
