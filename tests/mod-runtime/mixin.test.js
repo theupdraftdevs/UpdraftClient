@@ -233,3 +233,84 @@ test('rejects required Mixin plans containing unsupported Shadow members', () =>
     injectors: []
   }]), /uses @Shadow members before target-object binding/);
 });
+
+
+test('implements CallbackInfo metadata and CallbackInfoReturnable value accessors', () => {
+  const { runtime } = loadRuntime();
+  const hostMethods = Object.create(null);
+  let callback;
+  const javaRuntime = {
+    registerHostClass() {},
+    registerHostMethod(owner, name, descriptor, fn) {
+      hostMethods[owner + '#' + name + descriptor] = fn;
+    },
+    ensureHostClass(name) { return { name }; },
+    invokeStaticByName(owner, name, descriptor, args) {
+      callback = args[args.length - 1];
+      const call = (className, method, signature, values = []) =>
+        hostMethods[className + '#' + method + signature](callback, ...values);
+      assert.equal(call('org/spongepowered/asm/mixin/injection/callback/CallbackInfo',
+        'getId', '()Ljava/lang/String;'), 'example/mixin/ReturnMixin:onTick');
+      assert.equal(call('org/spongepowered/asm/mixin/injection/callback/CallbackInfo',
+        'isCancellable', '()Z'), true);
+      call('org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable',
+        'setReturnValueI', '(I)V', [42]);
+      assert.equal(call('org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable',
+        'getReturnValueI', '()I'), 42);
+      assert.equal(call('org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable',
+        'getReturnValue', '()Ljava/lang/Object;'), 42);
+      assert.equal(call('org/spongepowered/asm/mixin/injection/callback/CallbackInfo',
+        'isCancelled', '()Z'), true);
+    },
+    throwJava(name, message) { throw new Error(name + ': ' + message); }
+  };
+  const dispatcher = runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/ReturnMixin',
+    targets: ['example/Target'],
+    required: true,
+    injectors: [{
+      injector: 'onTick',
+      descriptor: '(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V',
+      isStatic: true,
+      methods: ['tick()V'],
+      point: 'HEAD',
+      cancellable: true,
+      supported: true
+    }]
+  }]);
+  assert.equal(dispatcher.dispatch('example/Target', 'tick', '()V', 'HEAD', []), false);
+  assert.ok(callback);
+});
+
+test('CallbackInfoReturnable rejects setReturnValue when the callback is not cancellable', () => {
+  const { runtime } = loadRuntime();
+  const hostMethods = Object.create(null);
+  const javaRuntime = {
+    registerHostClass() {},
+    registerHostMethod(owner, name, descriptor, fn) {
+      hostMethods[owner + '#' + name + descriptor] = fn;
+    },
+    ensureHostClass(name) { return { name }; },
+    invokeStaticByName(owner, name, descriptor, args) {
+      const callback = args[args.length - 1];
+      hostMethods['org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable#setReturnValueI(I)V'](callback, 7);
+    },
+    throwJava(name, message) { throw new Error(name + ': ' + message); }
+  };
+  const dispatcher = runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/NonCancellableMixin',
+    targets: ['example/Target'],
+    required: true,
+    injectors: [{
+      injector: 'onTick',
+      descriptor: '(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V',
+      isStatic: true,
+      methods: ['tick()V'],
+      point: 'HEAD',
+      cancellable: false,
+      supported: true
+    }]
+  }]);
+  assert.throws(() => dispatcher.dispatch('example/Target', 'tick', '()V', 'HEAD', []),
+    /callback is not cancellable/);
+});
