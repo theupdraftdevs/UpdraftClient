@@ -710,4 +710,47 @@ test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     assert.match(mods[0].error, /does not implement net.fabricmc.api.ClientModInitializer/);
     assert.equal(loader.javaRuntime.getStaticByName('fixtures/loader/OrderLog', 'log', 'Ljava/lang/String;'), '');
   });
+
+test('exposes read-only item durability data for armor HUD mods', () => {
+  const { loader } = makeLoader();
+  const jr = loader.javaRuntime;
+  const inventorySnapshot = Array.from({ length: 41 }, () => ({ empty: true, count: 0, name: '' }));
+  inventorySnapshot[36] = {
+    empty: false, count: 1, name: 'Diamond Helmet',
+    damage: 37, maxDamage: 363, damageable: true, damaged: true
+  };
+  inventorySnapshot[37] = {
+    empty: false, count: 1, name: 'Iron Chestplate',
+    damage: 0, maxDamage: 240, damageable: true, damaged: false
+  };
+  inventorySnapshot[38] = {
+    empty: false, count: 1, name: 'Golden Leggings',
+    damage: 12, maxDamage: 105, damageable: true, damaged: true
+  };
+  loader.setClientSnapshot({ inventory: inventorySnapshot, selectedSlot: 0 });
+
+  const inventory = jr.getInstanceField(
+    jr.getInstanceField(jr.getStaticByName('net/minecraft/client/Minecraft', 'instance',
+      'Lnet/minecraft/client/Minecraft;'), 'player', 'Lnet/minecraft/client/entity/player/ClientPlayerEntity;'),
+    'inventory', 'Lnet/minecraft/entity/player/PlayerInventory;'
+  );
+  const helmet = jr.invokeVirtualByName(inventory, 'getStackInSlot',
+    '(I)Lnet/minecraft/item/ItemStack;', [36]);
+  assert.equal(jr.invokeVirtualByName(helmet, 'getDamage', '()I', []), 37);
+  assert.equal(jr.invokeVirtualByName(helmet, 'getMaxDamage', '()I', []), 363);
+  assert.equal(jr.invokeVirtualByName(helmet, 'isDamageable', '()Z', []), true);
+  assert.equal(jr.invokeVirtualByName(helmet, 'isDamaged', '()Z', []), true);
+
+  const chestplate = jr.invokeVirtualByName(inventory, 'getStackInSlot',
+    '(I)Lnet/minecraft/item/ItemStack;', [37]);
+  assert.equal(jr.invokeVirtualByName(chestplate, 'getDamage', '()I', []), 0);
+  assert.equal(jr.invokeVirtualByName(chestplate, 'isDamaged', '()Z', []), false);
+
+  const empty = jr.invokeVirtualByName(inventory, 'getStackInSlot',
+    '(I)Lnet/minecraft/item/ItemStack;', [39]);
+  assert.equal(jr.invokeVirtualByName(empty, 'getDamage', '()I', []), 0);
+  assert.equal(jr.invokeVirtualByName(empty, 'getMaxDamage', '()I', []), 0);
+  assert.equal(jr.invokeVirtualByName(empty, 'isDamageable', '()Z', []), false);
+});
+
 });
