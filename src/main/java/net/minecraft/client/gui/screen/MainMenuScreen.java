@@ -78,13 +78,17 @@ public class MainMenuScreen extends Screen {
     private int menuWidth;
     private int menuTop;
     private int menuBottom;
+    private int profileX;
     private int profileY;
-    private static final int MENU_COLUMN_HEIGHT = 148;
-    private static final int PROFILE_HEIGHT = 32;
+    private int profileWidth;
+    private int quickX;
+    private int quickWidth;
+    private static final int MENU_PANEL_HEIGHT = 188;
+    private static final int PROFILE_HEIGHT = MENU_PANEL_HEIGHT;
 
-    /** True when the mouse is over the head + username card. */
+    /** True when the mouse is over the full profile card. */
     private boolean isOverProfile(double mouseX, double mouseY) {
-        return mouseX >= this.menuX && mouseX < this.menuX + this.menuWidth
+        return mouseX >= this.profileX && mouseX < this.profileX + this.profileWidth
                 && mouseY >= this.profileY && mouseY < this.profileY + PROFILE_HEIGHT;
     }
 
@@ -146,26 +150,21 @@ public class MainMenuScreen extends Screen {
             BufferedReader bufferedreader = new BufferedReader(
                     new InputStreamReader(iresource.getInputStream(), StandardCharsets.UTF_8));
             String s;
-
             while ((s = bufferedreader.readLine()) != null) {
                 s = s.trim();
-
                 if (!s.isEmpty()) {
                     list.add(s);
                 }
             }
-
             if (!list.isEmpty()) {
                 while (true) {
                     this.splashText = list.get(random.nextInt(list.size()));
-
                     if (this.splashText.hashCode() != 125780783) {
                         break;
                     }
                 }
             }
-        } catch (IOException var8) {
-            ;
+        } catch (IOException ignored) {
         } finally {
             IOUtils.closeQuietly((Closeable) iresource);
         }
@@ -173,77 +172,79 @@ public class MainMenuScreen extends Screen {
         this.widthCopyright = this.font.getStringWidth("Copyright Mojang AB. Do not distribute!");
         this.widthCopyrightRest = this.width - this.widthCopyright - 2;
 
-        // Pin the whole column to the left edge, leaving the title artwork the
-        // free space on the right of the screen.
-        this.menuWidth = Math.min(220, Math.max(160, Math.min(this.width - 48, 200)));
-        this.menuX = Math.max(16, this.width / 22);
-        int columnTop = Math.max(12, Math.min(this.height / 2 - MENU_COLUMN_HEIGHT / 2,
-                this.height - MENU_COLUMN_HEIGHT - 10));
-        this.menuTop = columnTop;
-        this.menuBottom = columnTop + MENU_COLUMN_HEIGHT;
-        this.profileY = columnTop;
+        int totalWidth = 552;
+        int left = Math.max(12, (this.width - totalWidth) / 2);
+        this.profileX = left;
+        this.profileWidth = 160;
+        this.menuX = left + 176;
+        this.menuWidth = 200;
+        this.quickX = left + 392;
+        this.quickWidth = 160;
+        this.menuTop = Math.max(122, Math.min(this.height - MENU_PANEL_HEIGHT - 28, 132));
+        this.menuBottom = this.menuTop + MENU_PANEL_HEIGHT;
+        this.profileY = this.menuTop;
 
-        int j = columnTop + PROFILE_HEIGHT + 12;
+        if (this.width < totalWidth + 24) {
+            // Keep the primary actions centered on compact windows. The side
+            // cards become a compact top/bottom strip instead of overlapping.
+            this.menuWidth = Math.min(220, this.width - 32);
+            this.menuX = (this.width - this.menuWidth) / 2;
+            this.profileX = this.menuX;
+            this.profileWidth = this.menuWidth;
+            this.quickX = this.menuX;
+            this.quickWidth = this.menuWidth;
+        }
+
+        int buttonY = this.menuTop + 38;
         if (this.mc.isDemo()) {
-            this.addDemoButtons(j, 24);
+            this.addDemoButtons(buttonY, 34);
+            this.addButton(new MenuButton(this.menuX, buttonY + 68, this.menuWidth, 28,
+                    I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
+                this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
+            }));
+            this.addButton(new MenuButton(this.menuX, buttonY + 102, this.menuWidth, 28,
+                    "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         } else {
-            this.addSingleplayerMultiplayerButtons(j, 24);
+            this.addButton(new MenuButton(this.menuX, buttonY, this.menuWidth, 28,
+                    I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, button -> {
+                this.mc.displayGuiScreen(new WorldSelectionScreen(this));
+            }));
+            this.addButton(new MenuButton(this.menuX, buttonY + 34, this.menuWidth, 28,
+                    I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, button -> {
+                this.mc.displayGuiScreen(new MultiplayerScreen(this));
+            }));
+            this.addButton(new MenuButton(this.menuX, buttonY + 68, this.menuWidth, 28,
+                    I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
+                this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
+            }));
+            this.addButton(new MenuButton(this.menuX, buttonY + 102, this.menuWidth, 28,
+                    "Quit Game", MenuIcon.RESET, button -> this.mc.shutdown()));
         }
 
-        int bottomRow = j + 72 + 12;
-        this.addButton(new ImageButton(this.menuX, bottomRow, 20, 20, 0, 106, 20, Button.WIDGETS_LOCATION, 256, 256, (p_213090_1_) -> {
-            this.mc.displayGuiScreen(new LanguageScreen(this, this.mc.gameSettings, this.mc.getLanguageManager()));
-        }, I18n.format("narrator.button.language")));
-        this.addButton(new MenuButton(this.menuX + 22, bottomRow, this.menuWidth - 44, 20, I18n.format("menu.options"), MenuIcon.OPTIONS, (p_213096_1_) -> {
-            this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
+        int quickY = this.menuTop + 36;
+        this.addButton(new MenuButton(this.quickX, quickY, this.quickWidth, 24,
+                "Discord", MenuIcon.DISCORD, button -> this.joindiscord()));
+        this.addButton(new MenuButton(this.quickX, quickY + 29, this.quickWidth, 24,
+                "Quick Join", MenuIcon.PLAY, button -> {
+            this.mc.displayGuiScreen(new MultiplayerScreen(this));
         }));
-        if (mc.gameSettings.socialFeatures) {
-            this.addButton(new ImageButton(this.menuX + this.menuWidth - 20, bottomRow, 20, 20, 0, 0, 0, ACCESSIBILITY_TEXTURES, 16, 16, (p_213088_1_) -> {
+        this.addButton(new MenuButton(this.quickX, quickY + 58, this.quickWidth, 24,
+                "Resource Packs", MenuIcon.PACKS, button -> {
+            this.mc.displayGuiScreen(new ResourcePacksScreen(this));
+        }));
+        this.addButton(new MenuButton(this.quickX, quickY + 87, this.quickWidth, 24,
+                "Mods", MenuIcon.MODS, button -> {
+            this.mc.displayGuiScreen(new ModsScreen(this));
+        }));
 
-                if (!mc.gameSettings.socialFeatures) {
-                    this.mc.displayGuiScreen(new GuiSocialInfoScreen("INFO", "You have disabled social features! Enable it from Chat Settings.", this));
-                } else {
-                    this.mc.displayGuiScreen(new GuiSocialLoginScreen(this));
-                }
-
-            }, I18n.format("narrator.button.accessibility")) {
-                @Override
-                public void renderButton(int mouseX, int mouseY, float partialTicks) {
-                    MainMenuScreen.this.mc.getTextureManager().bindTexture(WIDGETS_LOCATION);
-                    GlStateManager.color4f(1.0F, 1.0F, 1.0F, this.alpha);
-                    int i = this.getYImage(this.isHovered());
-                    GlStateManager.enableBlend();
-                    GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-                    GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-                    this.blit(this.x, this.y, 0, 46 + i * 20, this.width / 2, this.height);
-                    this.blit(this.x + this.width / 2, this.y, 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height);
-                    MainMenuScreen.this.mc.getTextureManager().bindTexture(ACCESSIBILITY_TEXTURES);
-                    GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-                    int iconX = this.x + 2;
-                    int iconY = this.y + 2;
-
-                    this.blit(iconX, iconY, 0, 0, 16, 16, 16, 16);
-
-                    if (this.isHovered()) {
-                        MainMenuScreen.this.renderTooltip(I18n.format("Friends"), mouseX, mouseY);
-                    }
-                }
-            });
-        }else {
-            this.addButton(new ImageButton(this.menuX + this.menuWidth - 20, bottomRow, 20, 20, 0, 0, 20, ACCESSIBILITY_TEXTURES1, 32, 64, (p_213088_1_) -> {
-                this.mc.displayGuiScreen(new AccessibilityScreen(this, this.mc.gameSettings));
-            }, I18n.format("narrator.button.accessibility")));
-        }
         if (this.openGLWarning1 != null) {
-            this.openGLWarning1.init(j);
+            this.openGLWarning1.init(buttonY);
         }
-
         if (this.updateOverlay == null) {
             this.updateOverlay = new UpdateOverlay();
         }
         this.addButton(this.updateOverlay.getDownloadButton());
         this.updateCheckRequested = false;
-
     }
 
     private void addSingleplayerMultiplayerButtons(int yIn, int rowHeightIn) {
