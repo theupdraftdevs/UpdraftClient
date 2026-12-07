@@ -92,6 +92,11 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
         { tag: 'c', constantIndex: 1 }
       ] } }]
     }],
+    fields: [{
+      name: 'scaledWidth',
+      descriptor: 'I',
+      annotations: [{ descriptor: 'Lorg/spongepowered/asm/mixin/Shadow;', values: [] }]
+    }],
     methods: [{
       name: 'onRender',
       descriptor: '(Lnet/minecraft/client/gui/MatrixStack;F)V',
@@ -115,6 +120,7 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
   assert.equal(plan.injectors[0].point, 'HEAD');
   assert.equal(plan.injectors[0].cancellable, true);
   assert.equal(plan.injectors[0].supported, true);
+  assert.deepEqual(Array.from(plan.shadows).map(member => member.name), ['scaledWidth']);
 });
 
 
@@ -208,4 +214,22 @@ test('forwards target JVM descriptors through the initialized mod loader', async
     ),
     true
   );
+});
+
+
+test('rejects required Mixin plans containing unsupported Shadow members', () => {
+  const { runtime } = loadRuntime();
+  const javaRuntime = {
+    registerHostClass() {},
+    registerHostMethod() {},
+    ensureHostClass(name) { return { name }; },
+    invokeStaticByName() {}
+  };
+  assert.throws(() => runtime.createMixinDispatcher(javaRuntime, [{
+    className: 'example/mixin/HudMixin',
+    targets: ['net/minecraft/client/gui/IngameGui'],
+    required: true,
+    shadows: [{ kind: 'field', name: 'scaledWidth', descriptor: 'I' }],
+    injectors: []
+  }]), /uses @Shadow members before target-object binding/);
 });
