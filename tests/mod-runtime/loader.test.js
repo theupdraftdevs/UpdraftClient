@@ -306,15 +306,16 @@ test('dispatches a real Java mod LivingEntity jump callback and honors cancellat
 
   const mods = await loader.initialize();
   assert.equal(mods[0].status, 'initialized', mods[0].error);
-  assert.equal(loader.dispatchLivingEntityJump({
+  const allowed = loader.dispatchLivingEntityJump({
     entityId: 42,
     position: { x: 12.5, y: 64, z: -3.25 },
     yaw: 90,
     sprinting: true
-  }), false);
+  });
   assert.equal(loader.javaRuntime.getStaticByName(
     'fixtures/fabric/JumpCounter', 'calls', 'I'
-  ), 1);
+  ), 1, 'the Java callback must execute');
+  assert.equal(allowed, false, 'the Java callback must be able to cancel the jump');
   assert.equal(loader.javaRuntime.getStaticByName(
     'fixtures/fabric/JumpCounter', 'lastEntityId', 'I'
   ), 42);
