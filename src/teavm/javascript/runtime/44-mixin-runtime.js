@@ -105,7 +105,7 @@
         if ((paren < 0 ? selector : selector.slice(0, paren)) !== targetMethod) return false;
         // A selector without a descriptor intentionally matches all overloads.
         // A fully-qualified selector must match the exact JVM descriptor.
-        return paren < 0 || !targetDescriptor || selector.slice(paren) === targetDescriptor;
+        return paren < 0 || selector.slice(paren) === targetDescriptor;
       });
     }
 
