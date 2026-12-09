@@ -1,9 +1,0 @@
-{
-  "id": "shulkerboxtooltip",
-  "name": "Updraft Shulker Contents",
-  "version": "1.0.0",
-  "description": "Summarizes stored item stacks in shulker box tooltips.",
-  "category": "Utility",
-  "entrypoint": "updraftmod.shulkerboxtooltip.Mod",
-  "status": "updraft-feature"
-}

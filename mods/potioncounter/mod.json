@@ -1,9 +1,0 @@
-{
-  "id": "potioncounter",
-  "name": "Updraft Potion Counter",
-  "version": "1.0.0",
-  "description": "Counts drinkable, splash and lingering potions in the inventory.",
-  "category": "HUD",
-  "entrypoint": "updraftmod.potioncounter.Mod",
-  "status": "updraft-feature"
-}

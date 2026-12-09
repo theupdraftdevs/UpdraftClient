@@ -5,7 +5,6 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.IngameGui;
-import net.minecraft.client.mod.ClientModRegistry;
 import net.minecraft.client.waypoint.Waypoint;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -30,10 +29,6 @@ public final class BuiltinHud {
                 if (!mc.gameSettings.modArmorHud || player == null || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo) {
                     return;
                 }
-                // uku's Armor HUD draws the same information; never show both.
-                if (ClientModRegistry.isEnabled("ukus-armor-hud")) {
-                    return;
-                }
                 List<String> lines = new ArrayList<String>();
                 for (int slot = player.inventory.armorInventory.size() - 1; slot >= 0; --slot) {
                     ItemStack stack = player.inventory.armorInventory.get(slot);
@@ -49,9 +44,6 @@ public final class BuiltinHud {
             public void renderHud(Minecraft mc, IngameGui gui, float partialTicks, int width, int height) {
                 PlayerEntity player = mc.player;
                 if (!mc.gameSettings.modTotemCounter || player == null || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo) {
-                    return;
-                }
-                if (ClientModRegistry.isEnabled("totemcounter")) {
                     return;
                 }
                 int totems = ModHud.count(player, Items.TOTEM_OF_UNDYING);

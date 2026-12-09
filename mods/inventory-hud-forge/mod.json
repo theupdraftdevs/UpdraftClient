@@ -1,9 +1,0 @@
-{
-  "id": "inventory-hud-forge",
-  "name": "Updraft Inventory HUD",
-  "version": "1.0.0",
-  "description": "Shows selected inventory counts and the currently held item. This is a focused Updraft HUD, not Inventory HUD+ compatibility.",
-  "category": "HUD",
-  "entrypoint": "updraftmod.inventory_hud_forge.Mod",
-  "status": "updraft-feature"
-}

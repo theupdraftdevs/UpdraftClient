@@ -1,9 +1,0 @@
-{
-  "id": "totemcounter",
-  "name": "Updraft Totem Counter",
-  "version": "1.0.0",
-  "description": "Counts Totems of Undying in the player's inventory.",
-  "category": "HUD",
-  "entrypoint": "updraftmod.totemcounter.Mod",
-  "status": "updraft-feature"
-}

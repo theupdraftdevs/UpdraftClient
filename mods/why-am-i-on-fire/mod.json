@@ -1,9 +1,0 @@
-{
-  "id": "why-am-i-on-fire",
-  "name": "Updraft Fire Cause",
-  "version": "1.0.0",
-  "description": "Displays the likely cause while the local player is burning.",
-  "category": "HUD",
-  "entrypoint": "updraftmod.why_am_i_on_fire.Mod",
-  "status": "updraft-feature"
-}

@@ -1,9 +1,0 @@
-{
-  "id": "nowheel",
-  "name": "Updraft Scroll Lock",
-  "version": "1.0.0",
-  "description": "Prevents mouse-wheel hotbar changes while playing in a world.",
-  "category": "Utility",
-  "entrypoint": "updraftmod.nowheel.Mod",
-  "status": "updraft-feature"
-}

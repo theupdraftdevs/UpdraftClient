@@ -1,9 +1,0 @@
-{
-  "id": "enchantment-descriptions",
-  "name": "Updraft Enchantment Notes",
-  "version": "1.0.0",
-  "description": "Adds short descriptions for a curated set of vanilla enchantments to item tooltips.",
-  "category": "Utility",
-  "entrypoint": "updraftmod.enchantment_descriptions.Mod",
-  "status": "updraft-feature"
-}

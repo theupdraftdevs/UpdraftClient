@@ -1,9 +1,0 @@
-{
-  "id": "appleskin",
-  "name": "Updraft Saturation HUD",
-  "version": "1.0.0",
-  "description": "Shows food and saturation values in the Updraft HUD. It does not reproduce AppleSkin's full hunger prediction overlay.",
-  "category": "HUD",
-  "entrypoint": "updraftmod.appleskin.Mod",
-  "status": "updraft-feature"
-}

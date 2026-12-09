@@ -1,9 +1,0 @@
-{
-  "id": "simple-voice-chat",
-  "name": "Updraft Voice Overlay",
-  "version": "1.0.0",
-  "description": "Controls the existing Eaglercraft WebRTC voice overlay. This is not Simple Voice Chat protocol or server compatibility.",
-  "category": "Utility",
-  "entrypoint": "updraftmod.simplevoicechat.Mod",
-  "status": "updraft-feature"
-}

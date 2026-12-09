@@ -1,9 +1,0 @@
-{
-  "id": "dynamic-fps",
-  "name": "Updraft Background FPS Limit",
-  "version": "1.0.0",
-  "description": "Caps the frame rate while the client window is unfocused and restores the configured limit on focus.",
-  "category": "Performance",
-  "entrypoint": "updraftmod.dynamic_fps.Mod",
-  "status": "updraft-feature"
-}

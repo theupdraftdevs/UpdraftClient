@@ -1,9 +1,0 @@
-{
-  "id": "combat-hud",
-  "name": "Updraft Combat HUD",
-  "version": "1.0.0",
-  "description": "Shows a local combo counter, last-hit reach and target name.",
-  "category": "Combat",
-  "entrypoint": "updraftmod.combat_hud.Mod",
-  "status": "updraft-feature"
-}

@@ -1,9 +1,0 @@
-{
-  "id": "server-hud",
-  "name": "Updraft Server HUD",
-  "version": "1.0.0",
-  "description": "Displays the current server name, latency and available player count.",
-  "category": "HUD",
-  "entrypoint": "updraftmod.server_hud.Mod",
-  "status": "updraft-feature"
-}

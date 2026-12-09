@@ -1,9 +1,0 @@
-{
-  "id": "3d-skin-layers",
-  "name": "Updraft 3D Skin Layers",
-  "version": "1.0.0",
-  "description": "Renders the player's outer skin parts as thick layers. This is an Updraft implementation, not a compatible 3D Skin Layers Fabric JAR.",
-  "category": "Visual",
-  "entrypoint": "updraftmod.skinlayers3d.Mod",
-  "status": "updraft-feature"
-}

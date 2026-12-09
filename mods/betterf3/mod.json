@@ -1,9 +1,0 @@
-{
-  "id": "betterf3",
-  "name": "Updraft Compact Debug",
-  "version": "1.0.0",
-  "description": "Removes empty spacing and the help footer from the vanilla debug overlay. This is a small Updraft feature, not BetterF3 compatibility.",
-  "category": "Utility",
-  "entrypoint": "updraftmod.betterf3.Mod",
-  "status": "updraft-feature"
-}

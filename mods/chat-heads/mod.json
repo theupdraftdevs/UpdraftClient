@@ -1,9 +1,0 @@
-{
-  "id": "chat-heads",
-  "name": "Updraft Chat Heads",
-  "version": "1.0.0",
-  "description": "Draws a sender skin beside supported player chat lines using the client's existing player info.",
-  "category": "Utility",
-  "entrypoint": "updraftmod.chatheads.Mod",
-  "status": "updraft-feature"
-}

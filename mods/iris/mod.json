@@ -1,9 +1,0 @@
-{
-  "id": "iris",
-  "name": "Updraft Shader Controls",
-  "version": "1.0.0",
-  "description": "Exposes this client's existing Eaglercraft shader pipeline. It does not load Iris Fabric mods or Iris shader packs.",
-  "category": "Visual",
-  "entrypoint": "updraftmod.iris.Mod",
-  "status": "updraft-feature"
-}
