@@ -7,12 +7,11 @@ import net.minecraft.client.Minecraft;
 /**
  * Small JavaScript-target hook bridge for the browser mod runtime.
  *
- * The browser runtime now ships real ZIP/class parsers, a validated bytecode
- * decoder, an optional constrained JVM interpreter and a host-library binding
- * layer. This Java bridge still only exposes event hooks and the mod menu to
- * the game; loading Fabric entrypoints and Mixin bytecode transformation are
- * later milestones. Other runtimes provide no-op implementations so shared
- * game sources still compile.
+ * The browser runtime ships ZIP/class parsers, a validated bytecode decoder,
+ * a constrained JVM interpreter, a Fabric compatibility layer and a host
+ * binding layer. This bridge exposes the client snapshot, lifecycle events,
+ * HUD/frame hooks, Mixin injector dispatch and the mod menu. Other runtimes
+ * provide no-op implementations so shared game sources still compile.
  */
 public final class ModRuntimeHooks {
 
@@ -209,6 +208,24 @@ public final class ModRuntimeHooks {
             "return true;"
     )
     private static native boolean dispatchMixinInjections0(String targetClass, String targetMethod, String targetDescriptor, String point, float partialTicks);
+
+    /**
+     * Dispatches the Fabric API HudRenderCallback event. The callback receives
+     * a no-op MatrixStack snapshot, never a live game object.
+     */
+    public static void dispatchHudRender(float partialTicks) {
+        ensureRuntime0();
+        dispatchHudRender0(partialTicks);
+    }
+
+    @JSBody(params = { "partialTicks" }, script =
+            "var root = (typeof window !== 'undefined') ? window : self;" +
+            "var runtime = root.updraftModRuntime;" +
+            "if (runtime && typeof runtime.dispatchHudRender === 'function') {" +
+            "  runtime.dispatchHudRender(partialTicks);" +
+            "}"
+    )
+    private static native void dispatchHudRender0(float partialTicks);
 
     public static void openModMenu() {
         ensureRuntime0();

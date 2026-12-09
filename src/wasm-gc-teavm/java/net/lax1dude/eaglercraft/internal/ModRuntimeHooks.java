@@ -24,6 +24,9 @@ public final class ModRuntimeHooks {
         return true;
     }
 
+    public static void dispatchHudRender(float partialTicks) {
+    }
+
     public static boolean allow(String eventName) {
         return true;
     }

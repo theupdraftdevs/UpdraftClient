@@ -251,7 +251,7 @@
     /* footer ---------------------------------------------------------- */
     var footer = el('div', 'upd-footer');
     var footerStatus = el('div', 'upd-footer-status');
-    footerStatus.textContent = 'JARs stay in this browser. Sandbox execution is limited; Minecraft APIs and Mixins are not connected yet.';
+    footerStatus.textContent = 'JARs stay in this browser. Fabric entrypoints run with a limited Minecraft, registry and event surface.';
     var footerActions = el('div', 'upd-footer-actions');
 
     var run = el('button', 'upd-btn', 'Run sandbox');
@@ -537,7 +537,7 @@
           menuState.runs[crash.mod || '(loader)'] = { kind: 'err', label: 'Crashed during startup', detail: crash.error };
         });
 
-        setStatus('Sandbox finished: ' + initialized + ' initialized, ' + issues + ' issue(s). Mods are not connected to Minecraft yet.',
+        setStatus('Sandbox finished: ' + initialized + ' initialized, ' + issues + ' issue(s). Live Minecraft objects and full Mixin coverage are still in progress.',
           issues ? 'err' : 'ok');
         renderList();
         renderDetail();

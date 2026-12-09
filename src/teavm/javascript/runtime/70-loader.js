@@ -590,6 +590,23 @@
       return clientSnapshot ? clientSnapshot.saturation : 0;
     });
 
+    // The Fabric compatibility surface lives in 68-fabric.js so the loader can
+    // stay focused on archive handling, dependency ordering and lifecycle. It
+    // receives the loader and the already-created event helper so HUD events
+    // share the same ownership and isolation rules as the tick events.
+    var fabricCompat = null;
+    if (typeof runtime.installFabricCompat === 'function') {
+      fabricCompat = runtime.installFabricCompat(loader, jr, {
+        createEvent: createFabricEvent,
+        recordCrash: recordCrash
+      });
+    }
+    loader.fabricCompat = fabricCompat;
+    loader.dispatchHudRender = function (partialTicks) {
+      if (!fabricCompat || typeof fabricCompat.dispatchHudRender !== 'function') return 0;
+      return fabricCompat.dispatchHudRender(partialTicks);
+    };
+
     function registerEventListener(receiver, args) {
       var listener = args[0];
       if (!listener || typeof listener !== 'object') {
@@ -1102,12 +1119,22 @@
     return chain.then(function () {
       return loader.initialize();
     }).then(function (mods) {
+      // Point every live game hook at the newly initialized sandbox. Without
+      // this, installing a JAR after startup would update the menu but leave
+      // Minecraft dispatching to the previous loader.
       runtime.lastModLoader = loader;
+      runtime.activeModLoader = loader;
       runtime.dispatchLivingEntityJump = function (context) {
         return loader.dispatchLivingEntityJump(context);
       };
       runtime.dispatchFabricClientTick = function (phase) {
         return loader.dispatchClientTick(phase);
+      };
+      runtime.dispatchHudRender = function (partialTicks) {
+        return loader.dispatchHudRender(partialTicks);
+      };
+      runtime.dispatchMixinInjections = function (targetClass, targetMethod, targetDescriptor, point, targetArgs) {
+        return loader.dispatchMixinInjections(targetClass, targetMethod, targetDescriptor, point, targetArgs);
       };
       return {
         mods: mods,

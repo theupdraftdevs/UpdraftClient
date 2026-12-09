@@ -8,7 +8,9 @@ The source of truth is [catalog.json](catalog.json). The Gradle integration comp
 
 The 25 active entries below are **Updraft implementations inspired by features from other projects**. They are not the original projects, are not drop-in replacements, and do not mean that their Fabric JARs can run here. Some are intentionally small recreations rather than feature-complete ports.
 
-The browser runtime under \`src/teavm/javascript/runtime/\` can inspect JAR metadata, ZIP entries, class files and bytecode, and execute a constrained bytecode subset. It is still experimental and is not connected to Minecraft's live object model, Fabric Loader, Fabric API or Mixin. A real third-party mod loader remains a separate milestone.
+The browser runtime under \`src/teavm/javascript/runtime/\` can install Fabric JARs, validate their metadata and dependencies, run \`main\`/\`client\` entrypoints, and isolate crashes between mods. It provides a Fabric compatibility surface for \`FabricLoader\`/\`ModContainer\` metadata, \`Identifier\`, the generic \`Registry\`, \`Item\`/\`ItemGroup\`/\`Block\` registration, a sandboxed in-memory config filesystem, client tick events, the HUD render event and the Updraft jump event. Basic Mixin \`@Inject\` points at \`HEAD\`, \`RETURN\` and \`TAIL\` are supported.
+
+This is not full Fabric compatibility yet. Minecraft objects are read-only snapshots, most Fabric API modules are absent, and unsupported Mixin transformations are rejected instead of being silently ignored. Reflection, threads, network access, real file I/O and arbitrary rendering are intentionally outside the sandbox. A third-party mod still needs to stay within this supported surface.
 
 ## Active Updraft features
 
@@ -79,4 +81,4 @@ The Gradle build fails if the catalog and active descriptors disagree, or if an 
 
 ## Next loader milestone
 
-The goal is to load compatible third-party JARs through the browser runtime, not to keep cloning popular mods into this source tree. Before arbitrary JARs can be useful, the runtime needs a stable Minecraft host API, lifecycle integration, dependency handling, configuration support, and a tested transformation strategy for the relevant bytecode and Mixin features. Until then, JAR inspection is not the same as Fabric compatibility.
+The loader now handles JAR installation, dependency ordering, lifecycle isolation and a first Fabric API surface, but arbitrary JARs still need more coverage. The next steps are broader Minecraft event dispatch and object access, more Fabric API events, additional Mixin injection points, and persistent per-mod configuration. Until those exist, a JAR being loadable is not the same as being fully Fabric-compatible.

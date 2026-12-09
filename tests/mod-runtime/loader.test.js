@@ -662,6 +662,98 @@ test('registers and dispatches Fabric END_CLIENT_TICK callbacks', async () => {
     assert.equal(loader.javaRuntime.getStaticByName('fixtures/fabric/TickCounter', 'endTicks', 'I'), 2);
   });
 
+test('exposes Fabric loader metadata, identifiers, item registry and HUD events', async () => {
+  const { loader } = makeLoader({ minecraftVersion: '1.14.4', loaderVersion: '0.15.2' });
+  await loader.addJar(makeJar({
+    metadata: meta('fabric-api-test', {
+      entrypoints: { client: ['fixtures.fabric.FabricApiMod'] }
+    }),
+    classes: ['fixtures.fabric.FabricApiMod', 'fixtures.fabric.FabricApiCounter']
+  }));
+
+  const mods = await loader.initialize();
+  assert.equal(mods[0].status, 'initialized', mods[0].error);
+
+  const jr = loader.javaRuntime;
+  assert.equal(Boolean(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'loaderSeen', 'Z')), true);
+  assert.equal(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'gameVersion', 'Ljava/lang/String;'), '1.14.4');
+  assert.equal(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'loaderVersion', 'Ljava/lang/String;'), '0.15.2');
+  assert.equal(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'modCount', 'I'), 3);
+  assert.equal(Boolean(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'registered', 'Z')), true);
+  assert.equal(Boolean(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'registryRoundTrip', 'Z')), true);
+  assert.equal(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'hudTicks', 'I'), 0);
+
+  assert.equal(loader.dispatchHudRender(0.5), 1);
+  assert.equal(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'hudTicks', 'I'), 1);
+  assert.equal(loader.dispatchHudRender(1), 1);
+  assert.equal(jr.getStaticByName('fixtures/fabric/FabricApiCounter', 'hudTicks', 'I'), 2);
+});
+
+test('isolates a crashing HUD callback from healthy listeners', async () => {
+  const { loader } = makeLoader();
+  await loader.addJar(makeJar({
+    metadata: meta('hud-crash', {
+      entrypoints: { client: ['fixtures.fabric.FabricHudCrashMod'] }
+    }),
+    classes: ['fixtures.fabric.FabricHudCrashMod']
+  }));
+  await loader.addJar(makeJar({
+    metadata: meta('hud-healthy', {
+      entrypoints: { client: ['fixtures.fabric.FabricApiMod'] }
+    }),
+    classes: ['fixtures.fabric.FabricApiMod', 'fixtures.fabric.FabricApiCounter']
+  }));
+
+  const mods = await loader.initialize();
+  assert.equal(mods.find((mod) => mod.id === 'hud-crash').status, 'initialized');
+  assert.equal(mods.find((mod) => mod.id === 'hud-healthy').status, 'initialized');
+
+  assert.equal(loader.dispatchHudRender(0.25), 1);
+  assert.equal(loader.javaRuntime.getStaticByName(
+    'fixtures/fabric/FabricApiCounter', 'hudTicks', 'I'), 1);
+  assert.equal(loader.getCrashes().length, 1);
+  assert.equal(loader.getCrashes()[0].mod, 'hud-crash');
+  assert.match(loader.getCrashes()[0].error, /hud callback failed/);
+});
+
+test('exposes Fabric loader metadata and an isolated config filesystem', () => {
+  const { loader } = makeLoader({ minecraftVersion: '1.14.4', loaderVersion: '0.15.2' });
+  const jr = loader.javaRuntime;
+  const fabricLoader = jr.invokeStaticByName(
+    'net/fabricmc/loader/api/FabricLoader', 'getInstance',
+    '()Lnet/fabricmc/loader/api/FabricLoader;', []);
+
+  assert.equal(jr.invokeVirtualByName(fabricLoader, 'isModLoaded',
+    '(Ljava/lang/String;)Z', ['minecraft']), true);
+  assert.equal(jr.invokeVirtualByName(fabricLoader, 'isModLoaded',
+    '(Ljava/lang/String;)Z', ['absentmod']), false);
+
+  const missing = jr.invokeVirtualByName(fabricLoader, 'getModContainer',
+    '(Ljava/lang/String;)Ljava/util/Optional;', ['absentmod']);
+  assert.equal(jr.invokeVirtualByName(missing, 'isPresent', '()Z', []), false);
+
+  const configDir = jr.invokeVirtualByName(fabricLoader, 'getConfigDir',
+    '()Ljava/nio/file/Path;', []);
+  assert.equal(jr.invokeVirtualByName(configDir, 'toString', '()Ljava/lang/String;', []), '/config');
+  const configFile = jr.invokeVirtualByName(configDir, 'resolve',
+    '(Ljava/lang/String;)Ljava/nio/file/Path;', ['settings.json']);
+  assert.equal(jr.invokeVirtualByName(configFile, 'toString', '()Ljava/lang/String;', []),
+    '/config/settings.json');
+
+  const filesClass = 'java/nio/file/Files';
+  assert.equal(jr.invokeStaticByName(filesClass, 'exists',
+    '(Ljava/nio/file/Path;)Z', [configFile]), false);
+  jr.invokeStaticByName(filesClass, 'writeString',
+    '(Ljava/nio/file/Path;Ljava/lang/CharSequence;[Ljava/nio/file/OpenOption;)Ljava/nio/file/Path;',
+    [configFile, '{"enabled":true}', null]);
+  assert.equal(jr.invokeStaticByName(filesClass, 'exists',
+    '(Ljava/nio/file/Path;)Z', [configFile]), true);
+  assert.equal(jr.invokeStaticByName(filesClass, 'readString',
+    '(Ljava/nio/file/Path;)Ljava/lang/String;', [configFile]), '{"enabled":true}');
+  assert.equal(jr.invokeStaticByName(filesClass, 'size',
+    '(Ljava/nio/file/Path;)J', [configFile]), 16n);
+});
+
   test('honours Fabric breaks declarations', async () => {
     const { loader } = makeLoader();
     await loader.addJar(makeJar({

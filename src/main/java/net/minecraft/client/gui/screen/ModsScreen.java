@@ -93,11 +93,11 @@ public class ModsScreen extends Screen {
         int chipX = textX;
         chipX = this.drawChip(chipX, chipY, "Browser storage") + 6;
         chipX = this.drawChip(chipX, chipY, "Fabric JARs") + 6;
-        this.drawChip(chipX, chipY, "Sandbox preview");
+        this.drawChip(chipX, chipY, "Sandbox runner");
 
-        this.drawCenteredString(this.font, "Inspect compatible Java mod JARs right here in the browser.",
+        this.drawCenteredString(this.font, "Install Fabric JARs and run their entrypoints in a sandbox.",
                 this.width / 2, this.panelTop + 84, 0xFFB9C8D2);
-        this.drawCenteredString(this.font, "Minecraft API support and Mixins are still in development.",
+        this.drawCenteredString(this.font, "Live Minecraft objects and full Mixin coverage are still in development.",
                 this.width / 2, this.panelTop + 98, 0xFFE0B36B);
 
         // small divider above the action row

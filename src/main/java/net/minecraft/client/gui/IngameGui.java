@@ -412,6 +412,7 @@ public class IngameGui extends AbstractGui {
       }
 
       ClientModEvents.renderHud(this.mc, this, partialTicks, this.scaledWidth, this.scaledHeight);
+      net.lax1dude.eaglercraft.internal.ModRuntimeHooks.dispatchHudRender(partialTicks);
 
       GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager.disableLighting();
