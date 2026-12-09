@@ -393,8 +393,19 @@
       for (var i = 0; i < length; i++) dst.data[dstPos + i] = copy[i];
       return undefined;
     });
-    defStatic('java/lang/System', 'getProperty', '(Ljava/lang/String;)Ljava/lang/String;', function () { return null; });
-    defStatic('java/lang/System', 'getenv', '(Ljava/lang/String;)Ljava/lang/String;', function () { return null; });
+    defStatic('java/lang/System', 'getProperty', '(Ljava/lang/String;)Ljava/lang/String;', function (receiver, args) {
+      var key = args && args.length ? String(args[0]) : '';
+      if (key === 'os.name') return 'linux';
+      if (key === 'os.arch') return 'wasm';
+      if (key === 'file.separator') return '/';
+      if (key === 'path.separator') return ':';
+      if (key === 'line.separator') return '\n';
+      if (key === 'user.dir') return '/';
+      if (key === 'java.version') return '17';
+      if (key === 'file.encoding' || key.indexOf('encoding') !== -1) return 'UTF-8';
+      return '';
+    });
+    defStatic('java/lang/System', 'getenv', '(Ljava/lang/String;)Ljava/lang/String;', function () { return ''; });
     defStatic('java/lang/System', 'lineSeparator', '()Ljava/lang/String;', function () { return '\n'; });
     defStatic('java/lang/System', 'exit', '(I)V', function () { return undefined; });
     defStatic('java/lang/System', 'gc', '()V', function () { return undefined; });
@@ -549,8 +560,12 @@
     def(L, 'toString', '()Ljava/lang/String;', function (receiver) {
       return '[' + receiver.__list.map(function (v) { return str(v); }).join(', ') + ']';
     });
-    def(L, 'forEach', '(Ljava/util/function/Consumer;)V', function () {
-      jr.throwJava('java/lang/UnsupportedOperationException', 'List.forEach with lambdas is not supported');
+    def(L, 'forEach', '(Ljava/util/function/Consumer;)V', function (receiver, args) {
+      var consumer = args[0];
+      var list = receiver.__list;
+      for (var i = 0; i < list.length; i++) {
+        jr.invokeVirtualByName(consumer, 'accept', '(Ljava/lang/Object;)V', [list[i]]);
+      }
     });
 
     def('java/util/Iterator', 'hasNext', '()Z', function (receiver) {

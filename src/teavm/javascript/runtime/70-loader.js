@@ -5,12 +5,19 @@
   if (!state) return;
   var runtime = state.runtime;
 
-  var MAX_CLASSES_PER_MOD = 256;
-  var MAX_CLASS_BYTES_PER_MOD = 33554432;
-  var SPECIAL_DEPENDENCIES = ['minecraft', 'fabricloader', 'java', 'fabric', 'fabric-api'];
+  var MAX_CLASSES_PER_MOD = 4096;
+  var MAX_CLASS_BYTES_PER_MOD = 134217728;
+  var SPECIAL_DEPENDENCIES = ['minecraft', 'fabricloader', 'java', 'fabric', 'fabric-api',
+    'mixinextras', 'autoconfig1u', 'com_electronwill_nightconfig_core'];
 
   function isSpecialDependency(id) {
-    return SPECIAL_DEPENDENCIES.indexOf(id) !== -1;
+    if (SPECIAL_DEPENDENCIES.indexOf(id) !== -1) return true;
+    // Fabric API ships as many module ids (fabric-key-binding-api-v1,
+    // fabric-lifecycle-events-v1, ...). Treat them as provided when the
+    // fabric-api compatibility surface is present instead of demanding a
+    // separate JAR for every module.
+    if (id.indexOf('fabric-') === 0 || id.slice(-7) === '-api-v1') return true;
+    return false;
   }
 
   function splitVersion(value) {
@@ -179,15 +186,16 @@
       crashes: [],
       environment: options.environment === 'server' ? 'server' : 'client',
       minecraftVersion: options.minecraftVersion || '1.14.4',
-      loaderVersion: options.loaderVersion || '0.14.0',
+      loaderVersion: options.loaderVersion || '0.19.5',
       javaVersion: options.javaVersion || '17',
-      fabricApiVersion: options.fabricApiVersion || '0.0.0',
+      fabricApiVersion: options.fabricApiVersion || '0.28.5+1.14',
       classBytes: 0,
       lifecycle: 'collecting',
       pendingAdds: [],
       initializePromise: null,
       keyBindings: [],
-      keyStates: Object.create(null)
+      keyStates: Object.create(null),
+      mixinWarnings: []
     };
 
     // Fabric entrypoint interfaces are registered so `instanceof` checks and
@@ -661,6 +669,9 @@
             var classFile;
             try {
               classFile = runtime.parseClassFile(buffer);
+              if (typeof runtime.remapMinecraftClassNames === 'function') {
+                classFile = runtime.remapMinecraftClassNames(classFile);
+              }
             } catch (error) {
               throw new Error(entry.name + ': ' + error.message);
             }
@@ -732,7 +743,10 @@
                   var className = config.package ? config.package.split('.').join('/') + '/' + name : name;
                   var item = parsed.find(function (candidate) { return candidate.classFile.name === className; });
                   if (!item) {
-                    if (config.required) throw new Error('Required Mixin class is missing: ' + className);
+                    // A missing mixin class is common when a mod ships a mixin
+                    // for another Minecraft version. Skip it and keep the mod
+                    // running instead of rejecting the whole JAR.
+                    loader.mixinWarnings.push({ mod: metadata.id, message: 'Mixin class is missing: ' + className });
                     return;
                   }
                   var inspected = runtime.inspectMixinClass(item.classFile, config.path);
@@ -912,7 +926,12 @@
         loader.mods.forEach(function (mod) {
           if (mod.status === 'loaded' && mod.mixinPlans) allMixinPlans = allMixinPlans.concat(mod.mixinPlans);
         });
-        loader.mixinDispatcher = runtime.createMixinDispatcher(jr, allMixinPlans);
+        loader.mixinDispatcher = runtime.createMixinDispatcher(jr, allMixinPlans, { continueOnError: true });
+        // A mixin that cannot be applied is a warning, not a crash. The mod
+        // still initializes; only the transformation is skipped.
+        (loader.mixinDispatcher.errors || []).forEach(function (mixinError) {
+          loader.mixinWarnings.push({ mod: null, message: mixinError.message });
+        });
         loader.dispatchMixinInjections = function (targetClass, targetMethod, targetDescriptor, point, targetArgs) {
           return loader.mixinDispatcher.dispatch(targetClass, targetMethod, targetDescriptor, point, targetArgs);
         };

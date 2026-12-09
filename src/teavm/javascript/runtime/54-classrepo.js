@@ -117,6 +117,12 @@
     if (typeof runtime.installDefaultHostBindings === 'function') {
       runtime.installDefaultHostBindings(this);
     }
+    if (typeof runtime.installLog4jBindings === 'function') {
+      runtime.installLog4jBindings(this);
+    }
+    if (typeof runtime.installCommonLibBindings === 'function') {
+      runtime.installCommonLibBindings(this);
+    }
   }
 
   JavaRuntime.prototype.registerHostMethod = function (owner, name, descriptor, fn) {

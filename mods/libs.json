@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "note": "Library ids the browser loader must satisfy before a mod that declares them can initialize. 'builtin' means the compatibility surface is provided by the sandbox; 'absent' means the library jar is not shipped and the loader will report a missing dependency.",
+  "libraries": {
+    "fabric-api": {
+      "name": "Fabric API",
+      "target": "0.28.5+1.14",
+      "status": "partial",
+      "providedBy": "src/teavm/javascript/runtime/68-fabric.js",
+      "covers": [
+        "net.fabricmc.fabric.api.event.Event",
+        "net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents",
+        "net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback",
+        "net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper",
+        "net.fabricmc.fabric.api.event.player.UseBlockCallback",
+        "net.fabricmc.fabric.api.event.player.AttackBlockCallback"
+      ],
+      "missing": [
+        "ClientLifecycleEvents",
+        "WorldRenderEvents",
+        "EntityRenderEvents",
+        "resource reload events",
+        "networking",
+        "commands",
+        "registry extensions"
+      ]
+    },
+    "fabric-language-kotlin": {
+      "name": "Fabric Language Kotlin",
+      "target": "1.10.20+kotlin.1.9.20",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["Kotlin standard library", "language adapter 'kotlin'"]
+    },
+    "architectury-api": {
+      "name": "Architectury API",
+      "target": "2.7.0",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["cross-loader event bus", "registry wrappers", "network channel"]
+    },
+    "cloth-config": {
+      "name": "Cloth Config API",
+      "target": "4.17.101",
+      "status": "partial",
+      "providedBy": "src/teavm/javascript/runtime/68-fabric.js",
+      "covers": ["sandboxed config file access under /config"],
+      "missing": ["ConfigBuilder screen widgets", "save/load callbacks"]
+    },
+    "yacl": {
+      "name": "YetAnotherConfigLib",
+      "target": "3.5.0+1.14.4",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["config categories", "option widgets", "serializers"]
+    },
+    "ukulib": {
+      "name": "ukulib",
+      "target": "1.0.0",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["uku's shared HUD/config helpers"]
+    },
+    "unilib": {
+      "name": "UniLib",
+      "target": "0.11.0",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["shared utilities", "platform abstractions"]
+    },
+    "konkrete": {
+      "name": "Konkrete",
+      "target": "1.6.0",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["config helpers", "UI utilities"]
+    },
+    "fzzy-config": {
+      "name": "Fzzy Config",
+      "target": "0.3.0",
+      "status": "absent",
+      "providedBy": null,
+      "covers": [],
+      "missing": ["config screens", "serializers"]
+    }
+  }
+}

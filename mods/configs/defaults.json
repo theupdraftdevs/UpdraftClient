@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "note": "Default values the client seeds into the sandbox /config directory the first time a mod loads. Keys are mod ids. The loader does not overwrite an existing file.",
+  "configs": {
+    "appleskin": { "showHunger": true, "showSaturation": true, "showExhaustion": true },
+    "betterhurtcam": { "intensity": 0.4, "enabled": true },
+    "bettershields": { "lowerShield": true, "hideShieldWhenBlocking": false },
+    "better-block-entities": { "mode": "auto" },
+    "cull-fewer-leaves": { "enabled": true, "cullDistance": 64 },
+    "customhud": { "showFps": true, "showCoordinates": true, "showBiome": false },
+    "dynamic-fps": { "unfocusedFps": 10, "focusedFps": 0 },
+    "entityculling": { "enabled": true, "tickInterval": 20 },
+    "gamma-utils": { "gamma": 15.0 },
+    "inventory-hud": { "showArmor": true, "showInventory": true, "x": 4, "y": 4 },
+    "model-gap-fix": { "enabled": true },
+    "more-culling": { "cullItemFrames": true, "cullBeacons": true, "cullSpawners": true },
+    "nowheel": { "blockSlotScroll": true, "blockHotbarScroll": false },
+    "numeral-ping": { "enabled": true, "showAsNumber": true },
+    "potioncounter": { "enabled": true, "showDuration": true },
+    "reeses-sodium-options": { "enabled": false },
+    "shulkerboxtooltip": { "preview": true, "compact": false },
+    "sodium-extra": { "enabled": false },
+    "sodium": { "enabled": false, "renderDistance": 8 },
+    "tiertagger": { "showTier": true, "showDurability": false },
+    "totemcounter": { "enabled": true },
+    "ukus-armor-hud": { "enabled": true, "position": "right" },
+    "whoami": { "showUuid": true, "showIp": false },
+    "why-am-i-on-fire": { "enabled": true },
+    "xaeros-minimap": { "enabled": true, "size": 100, "fairPlay": true },
+    "yosbr": { "respectOptions": true },
+    "zoomify": { "zoomFactor": 4.0, "smooth": true }
+  }
+}

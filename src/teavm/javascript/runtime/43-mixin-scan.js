@@ -29,7 +29,15 @@
   function simpleValue(classFile, value) {
     if (!value) return null;
     if (value.tag === 's') return runtime.constantUtf8(classFile, value.constantIndex);
-    if (value.tag === 'c') return runtime.constantClassName(classFile, value.constantIndex);
+    // JVMS 4.7.16.1: a class element value normally points at a UTF-8
+    // descriptor such as "Lnet/minecraft/entity/player/HungerManager;". Some
+    // older producers point at a CONSTANT_Class instead, so follow it when
+    // present.
+    if (value.tag === 'c') {
+      var entry = classFile.constantPool[value.constantIndex];
+      if (entry && entry.tag === 7) entry = classFile.constantPool[entry.index];
+      return entry && entry.tag === 1 ? entry.value : null;
+    }
     if ('BCDFIJSZ'.indexOf(value.tag) !== -1) return runtime.resolveConstant(classFile, value.constantIndex);
     if (value.tag === 'e') return value.constantName;
     return null;

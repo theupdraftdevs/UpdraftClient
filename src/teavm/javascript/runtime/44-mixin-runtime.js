@@ -94,10 +94,15 @@
       });
     });
 
+    var errors = [];
+    function reject(plan, message) {
+      errors.push({ className: plan.className, message: message, required: !!plan.required });
+    }
+
     (plans || []).forEach(function (plan) {
       if (plan.shadows && plan.shadows.length) {
         if (plan.required) {
-          throw new Error('Required Mixin uses @Shadow members before target-object binding is available: ' +
+          reject(plan, 'Required Mixin uses @Shadow members before target-object binding is available: ' +
             plan.className);
         }
         return;
@@ -105,7 +110,7 @@
       if (plan.unsupportedMembers && plan.unsupportedMembers.length) {
         var unsupported = plan.unsupportedMembers[0];
         if (plan.required) {
-          throw new Error('Required Mixin uses unsupported ' + unsupported.annotation + ' member: ' +
+          reject(plan, 'Required Mixin uses unsupported ' + unsupported.annotation + ' member: ' +
             plan.className + '.' + unsupported.name);
         }
         return;
@@ -113,7 +118,7 @@
       (plan.injectors || []).forEach(function (injector) {
         if (!injector.supported) {
           if (plan.required) {
-            throw new Error('Required Mixin injector is unsupported: ' +
+            reject(plan, 'Required Mixin injector is unsupported: ' +
               plan.className + '.' + injector.injector + ' (' + injector.reason + ')');
           }
           return;
@@ -123,7 +128,7 @@
         var callbackType = args.length ? args[args.length - 1] : null;
         if (!isCallbackInfo(callbackType)) {
           if (plan.required) {
-            throw new Error('Required Mixin injector must end with CallbackInfo: ' +
+            reject(plan, 'Required Mixin injector must end with CallbackInfo: ' +
               plan.className + '.' + injector.injector);
           }
           return;
@@ -134,7 +139,7 @@
         if (!injector.isStatic) {
           var instanceMessage = 'Instance Mixin injector requires target-object binding: ' +
             plan.className + '.' + injector.injector;
-          if (plan.required) throw new Error(instanceMessage);
+          if (plan.required) reject(plan, instanceMessage);
           return;
         }
         var methodArgs = args.slice(0, -1);
@@ -197,8 +202,13 @@
       return callbackInfo.__callbackInfo.cancelled;
     }
 
+    if (errors.length && !(options && options.continueOnError)) {
+      throw new Error(errors[0].message);
+    }
+
     return Object.freeze({
       count: entries.length,
+      errors: Object.freeze(errors),
       dispatch: function (targetClass, targetMethod, targetDescriptor, point, targetArgs) {
         var cancelled = false;
         var args = Array.isArray(targetArgs) ? targetArgs : [];

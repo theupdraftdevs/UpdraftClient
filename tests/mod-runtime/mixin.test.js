@@ -81,7 +81,7 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
     name: 'example/mixin/HudMixin',
     constantPool: [
       null,
-      { tag: 7, index: 2 },
+      { tag: 1, value: 'Lnet/minecraft/client/Minecraft;' },
       { tag: 1, value: 'net/minecraft/client/Minecraft' },
       { tag: 1, value: 'render' },
       { tag: 3, value: 1 },
@@ -136,6 +136,13 @@ test('reads real javac-compiled @Inject at() arrays and TAIL points', () => {
   assert.equal(plan.injectors[0].cancellable, true);
   assert.equal(plan.injectors[0].isStatic, true);
   assert.equal(plan.shadows.length, 0);
+});
+
+test('reads javac-encoded @Mixin Class values', () => {
+  const { runtime } = loadRuntime();
+  const classFile = runtime.parseClassFile(readClass('fixtures.mixin.ValueMixin'));
+  const plan = runtime.inspectMixinClass(classFile, 'mixins.value.json');
+  assert.deepEqual(Array.from(plan.targets), ['net/minecraft/client/Minecraft']);
 });
 
 test('detects unsupported Mixin transformation annotations instead of silently ignoring them', () => {

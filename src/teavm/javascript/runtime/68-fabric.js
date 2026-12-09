@@ -785,6 +785,17 @@
     jr.registerHostMethod(MOD_METADATA, 'getType', '()Lnet/fabricmc/loader/api/metadata/ModType;', function () {
       return hostObject(MOD_TYPE, { __name: 'MOD' });
     });
+    jr.registerHostMethod(MOD_METADATA, 'containsCustomValue', '(Ljava/lang/String;)Z', function (receiver, args) {
+      var custom = receiver.__metadata.custom || {};
+      return !!args && Object.prototype.hasOwnProperty.call(custom, String(args[0]));
+    });
+    jr.registerHostMethod(MOD_METADATA, 'getCustomValue', '(Ljava/lang/String;)Ljava/lang/Object;', function (receiver, args) {
+      var custom = receiver.__metadata.custom || {};
+      return args ? custom[String(args[0])] : null;
+    });
+    jr.registerHostMethod(MOD_METADATA, 'getIconPath', '()Ljava/util/Optional;', function () {
+      return hostObject('java/util/Optional', {});
+    });
 
     jr.registerHostClass(MOD_CONTAINER, 'java/lang/Object');
     function modContainerObject(metadata) {
