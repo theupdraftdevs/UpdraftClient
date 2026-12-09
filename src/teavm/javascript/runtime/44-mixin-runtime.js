@@ -118,7 +118,7 @@
           }
           return;
         }
-        if (injector.point !== 'HEAD' && injector.point !== 'RETURN') return;
+        if (injector.point !== 'HEAD' && injector.point !== 'RETURN' && injector.point !== 'TAIL') return;
         var args = descriptorArguments(injector.descriptor);
         var callbackType = args.length ? args[args.length - 1] : null;
         if (!isCallbackInfo(callbackType)) {
@@ -147,9 +147,17 @@
       });
     });
 
+    // @At("RETURN") runs before every return and @At("TAIL") only before the
+    // final one. The bridged hook is a single method-end return, so both map to
+    // the same RETURN dispatch.
+    function pointMatches(injectorPoint, point) {
+      if (injectorPoint === point) return true;
+      return point === 'RETURN' && injectorPoint === 'TAIL';
+    }
+
     function matches(entry, targetClass, targetMethod, targetDescriptor, point) {
       if (entry.plan.targets.indexOf(targetClass) < 0) return false;
-      if (entry.injector.point !== point) return false;
+      if (!pointMatches(entry.injector.point, point)) return false;
       return entry.injector.methods.some(function (selector) {
         var paren = selector.indexOf('(');
         if ((paren < 0 ? selector : selector.slice(0, paren)) !== targetMethod) return false;

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadRuntime } = require('./harness');
 const { buildZip } = require('./zip-builder');
+const { readClass } = require('./fixtures');
 
 function jar(metadata, entries = []) {
   return buildZip([
@@ -123,7 +124,19 @@ test('inspects Mixin targets and @Inject HEAD metadata from parsed annotations',
   assert.deepEqual(Array.from(plan.shadows).map(member => member.name), ['scaledWidth']);
 });
 
-
+test('reads real javac-compiled @Inject at() arrays and TAIL points', () => {
+  const { runtime } = loadRuntime();
+  const classFile = runtime.parseClassFile(readClass('fixtures.mixin.HudMixin'));
+  const plan = runtime.inspectMixinClass(classFile, 'mixins.hud.json');
+  assert.deepEqual(Array.from(plan.targets), ['net/minecraft/client/gui/IngameGui']);
+  assert.deepEqual(Array.from(plan.injectors).map((injector) => injector.point),
+    ['HEAD', 'RETURN', 'TAIL']);
+  assert.ok(plan.injectors.every((injector) => injector.supported));
+  assert.deepEqual(Array.from(plan.injectors[0].methods), ['renderGameOverlay(F)V']);
+  assert.equal(plan.injectors[0].cancellable, true);
+  assert.equal(plan.injectors[0].isStatic, true);
+  assert.equal(plan.shadows.length, 0);
+});
 
 test('detects unsupported Mixin transformation annotations instead of silently ignoring them', () => {
   const { runtime } = loadRuntime();
@@ -384,4 +397,45 @@ test('CallbackInfoReturnable rejects setReturnValue when the callback is not can
   }]);
   assert.throws(() => dispatcher.dispatch('example/Target', 'tick', '()V', 'HEAD', []),
     /callback is not cancellable/);
+});
+
+test('loads a real javac-compiled Mixin JAR and runs interpreted injectors', async () => {
+  const { runtime } = loadRuntime();
+  const loader = runtime.createModLoader();
+  await loader.addJar(jar({
+    schemaVersion: 1,
+    id: 'hud-mixin',
+    version: '1.0.0',
+    mixins: ['mixins.hud.json']
+  }, [
+    ['mixins.hud.json', JSON.stringify({
+      required: true,
+      package: 'fixtures.mixin',
+      mixins: ['HudMixin']
+    })],
+    ['fixtures/mixin/HudMixin.class', readClass('fixtures.mixin.HudMixin')]
+  ]));
+
+  const mods = await loader.initialize();
+  assert.equal(mods[0].status, 'initialized', mods[0].error);
+  const jr = loader.javaRuntime;
+
+  // HEAD: the interpreted injector records the argument and stays uncancelled.
+  assert.equal(loader.dispatchMixinInjections(
+    'net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(F)V', 'HEAD', [0.5]), true);
+  assert.equal(jr.getStaticByName('fixtures/mixin/HudMixin', 'headCalls', 'I'), 1);
+  assert.equal(jr.getStaticByName('fixtures/mixin/HudMixin', 'lastPartialTicks', 'F'), 0.5);
+
+  // RETURN: the @At("RETURN") and @At("TAIL") injectors both run at the
+  // single bridged end-of-method return.
+  assert.equal(loader.dispatchMixinInjections(
+    'net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(F)V', 'RETURN', [0.5]), true);
+  assert.equal(jr.getStaticByName('fixtures/mixin/HudMixin', 'returnCalls', 'I'), 1);
+  assert.equal(jr.getStaticByName('fixtures/mixin/HudMixin', 'tailCalls', 'I'), 1);
+
+  // A negative partial tick reaches the HEAD injector and cancels the hook.
+  assert.equal(loader.dispatchMixinInjections(
+    'net/minecraft/client/gui/IngameGui', 'renderGameOverlay', '(F)V', 'HEAD', [-2.0]), false);
+  assert.equal(jr.getStaticByName('fixtures/mixin/HudMixin', 'headCalls', 'I'), 2);
+  assert.equal(jr.getStaticByName('fixtures/mixin/HudMixin', 'lastPartialTicks', 'F'), -2.0);
 });

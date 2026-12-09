@@ -39,6 +39,21 @@
     if (value.tag !== '[') return [simpleValue(classFile, value)];
     return value.values.map(function (item) { return simpleValue(classFile, item); });
   }
+  // javac encodes array-valued annotation elements (for example @Inject.at()
+  // which returns At[]) as a '[' element even when there is exactly one
+  // annotation. Older/synthetic inputs may hand back the annotation directly,
+  // so accept either shape and return the first nested annotation.
+  function annotationElement(annotation, name) {
+    var value = annotationValue(annotation, name);
+    if (!value) return null;
+    if (value.tag === '@') return value.annotation;
+    if (value.tag === '[') {
+      for (var i = 0; i < value.values.length; i++) {
+        if (value.values[i] && value.values[i].tag === '@') return value.values[i].annotation;
+      }
+    }
+    return null;
+  }
   function classTarget(descriptor) {
     if (typeof descriptor !== 'string' || !descriptor.length) return null;
     if (descriptor.charAt(0) === 'L' && descriptor.charAt(descriptor.length - 1) === ';') {
@@ -103,8 +118,7 @@
         if (annotation.descriptor !== INJECT_ANNOTATION) return;
         var methodNames = arrayValues(classFile, annotationValue(annotation, 'method'))
           .filter(function (name) { return typeof name === 'string' && name.length > 0; });
-        var atValue = annotationValue(annotation, 'at');
-        var at = atValue && atValue.tag === '@' ? atValue.annotation : null;
+        var at = annotationElement(annotation, 'at');
         if (!at || at.descriptor !== AT_ANNOTATION) {
           plans.push({ injector: method.name, descriptor: method.descriptor, isStatic: (method.access & 0x0008) !== 0, methods: methodNames,
             point: null, supported: false, reason: 'Missing or unsupported @At annotation' });
@@ -113,7 +127,7 @@
         var point = simpleValue(classFile, annotationValue(at, 'value'));
         var target = simpleValue(classFile, annotationValue(at, 'target'));
         var ordinal = simpleValue(classFile, annotationValue(at, 'ordinal'));
-        var supported = point === 'HEAD' || point === 'RETURN';
+        var supported = point === 'HEAD' || point === 'RETURN' || point === 'TAIL';
         plans.push({
           injector: method.name, descriptor: method.descriptor, isStatic: (method.access & 0x0008) !== 0, methods: methodNames,
           point: point, target: target, ordinal: ordinal,

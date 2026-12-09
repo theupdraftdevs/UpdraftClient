@@ -32,6 +32,10 @@ public final class LoadingBackground extends AbstractGui {
     }
 
     public static void renderCover(int screenWidth, int screenHeight, float alpha) {
+        renderCover(screenWidth, screenHeight, alpha, 0, 0);
+    }
+
+    public static void renderCover(int screenWidth, int screenHeight, float alpha, int offsetX, int offsetY) {
         float imageAspect = (float) imageWidth / (float) imageHeight;
         float screenAspect = (float) screenWidth / (float) screenHeight;
         float u0 = 0.0F;
@@ -51,8 +55,28 @@ public final class LoadingBackground extends AbstractGui {
         Minecraft.getInstance().getTextureManager().bindTexture(TEXTURE);
         GlStateManager.enableBlend();
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, alpha);
-        innerBlit(0, screenWidth, 0, screenHeight, 0, u0, u1, v0, v1);
+        innerBlit(offsetX, screenWidth + offsetX, offsetY, screenHeight + offsetY, 0, u0, u1, v0, v1);
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /**
+     * Soft blurred look for loading/progress screens: layered offset draws plus a
+     * dark scrim. Not a real GPU blur, but cheap and looks smooth in practice.
+     */
+    public static void renderBlurredCover(int screenWidth, int screenHeight, float alpha) {
+        fill(0, 0, screenWidth, screenHeight, ((int) (alpha * 255.0F) << 24) | 0x000000);
+        renderCover(screenWidth, screenHeight, alpha);
+        // soften edges/details with a few faint offset passes
+        float a = alpha * 0.11F;
+        renderCover(screenWidth, screenHeight, a, -2, 0);
+        renderCover(screenWidth, screenHeight, a, 2, 0);
+        renderCover(screenWidth, screenHeight, a, 0, -2);
+        renderCover(screenWidth, screenHeight, a, 0, 2);
+        renderCover(screenWidth, screenHeight, a * 0.7F, -1, -1);
+        renderCover(screenWidth, screenHeight, a * 0.7F, 1, 1);
+        // frosted dim
+        fill(0, 0, screenWidth, screenHeight, ((int) (alpha * 120.0F) << 24) | 0x05090D);
+        fill(0, 0, screenWidth, screenHeight, ((int) (alpha * 35.0F) << 24) | 0x8FCBB6);
     }
 
     @OnlyIn(Dist.CLIENT)

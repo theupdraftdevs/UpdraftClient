@@ -5,6 +5,9 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.client.gui.chat.NarratorChatListener;
+import net.minecraft.client.gui.theme.ClientTheme;
+import net.minecraft.client.gui.theme.LoadingBackground;
+import net.minecraft.client.gui.theme.LoadingOverlay;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -55,19 +58,35 @@ public class WorldLoadProgressScreen extends Screen {
     }
 
     public void render(int p_render_1_, int p_render_2_, float p_render_3_) {
-        this.renderBackground();
-        String s = MathHelper.clamp(this.field_213040_a.getPercentDone(), 0, 100) + "%";
-        long i = Util.milliTime();
-        if (i - this.field_213041_b > 2000L) {
-            this.field_213041_b = i;
+        long now = Util.milliTime();
+        int percent = MathHelper.clamp(this.field_213040_a.getPercentDone(), 0, 100);
+        String s = percent + "%";
+        if (now - this.field_213041_b > 2000L) {
+            this.field_213041_b = now;
             NarratorChatListener.INSTANCE.func_216864_a((new TranslationTextComponent("narrator.loading", s)).getString());
         }
 
-        int j = this.width / 2;
-        int k = this.height / 2;
-        int l = 30;
-        func_213038_a(this.field_213040_a, j, k + 30, 2, 0);
-        this.drawCenteredString(this.font, s, j, k - 9 / 2 - 30, 16777215);
+        LoadingBackground.renderBlurredCover(this.width, this.height, 1.0F);
+
+        int logoMaxH = MathHelper.clamp((int) ((float) this.height * 0.17F), 28, 66);
+        int logoMaxW = Math.min(this.width - 80, 420);
+        int logoH = LoadingOverlay.logoHeightForWidth(logoMaxW, logoMaxH);
+        int barW = Math.min(330, Math.max(140, this.width - 100));
+        int barH = 10;
+        int blockH = logoH + 18 + 12 + 16 + barH + 10 + 10;
+        int top = Math.max(30, (this.height - blockH) / 2 - this.height / 12);
+        int cx = this.width / 2;
+
+        LoadingOverlay.renderLogo(cx, top, logoMaxW, logoMaxH, 1.0F);
+
+        int y = top + logoH + 18;
+        this.drawCenteredString(this.font, I18n.format("menu.loadingLevel"), cx, y, 0xA8B8B1);
+        y += 16;
+        ClientTheme.renderProgressBar(cx - barW / 2, y, barW, barH, percent / 100.0F, 1.0F);
+        y += barH + 10;
+        this.drawCenteredString(this.font, s, cx, y, 0xFFE3F6F2);
+
+        LoadingOverlay.renderTip(cx, this.height - 44, this.width - 48, now, 1.0F);
     }
 
     public static void func_213038_a(TrackingChunkStatusListener p_213038_0_, int p_213038_1_, int p_213038_2_, int p_213038_3_, int p_213038_4_) {

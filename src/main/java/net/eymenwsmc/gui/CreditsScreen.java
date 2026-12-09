@@ -3,11 +3,9 @@ package net.eymenwsmc.gui;
 import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.GlStateManager;
 import net.lax1dude.eaglercraft.EagRuntime;
-import net.minecraft.client.gui.screen.MainMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.theme.LoadingBackground;
 import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.client.renderer.RenderSkybox;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.api.distmarker.Dist;
@@ -18,14 +16,12 @@ import java.util.List;
 @OnlyIn(Dist.CLIENT)
 public class CreditsScreen extends Screen {
 
-    private static final ResourceLocation PANORAMA_OVERLAY = new ResourceLocation("textures/gui/title/background/panorama_overlay.png");
     private static final int LINE_HEIGHT = 12;
     private static final int WSPEED = 300;
     private static final int HSPEED = 220;
     private static final int TEXT_PAD_X = 14;
     private static final int TEXT_PAD_TOP = 8;
 
-    private final RenderSkybox panorama;
     private final List<String> wrappedLines = Lists.newArrayList();
     private float scrollOffset;
     private int maxScroll;
@@ -35,7 +31,6 @@ public class CreditsScreen extends Screen {
 
     public CreditsScreen() {
         super(new StringTextComponent("Credits"));
-        this.panorama = new RenderSkybox(MainMenuScreen.PANORAMA_RESOURCES);
     }
 
     @Override
@@ -100,13 +95,7 @@ public class CreditsScreen extends Screen {
 
     @Override
     public void render(int mouseX, int mouseY, float partialTicks) {
-        this.panorama.render(partialTicks, 1.0F);
-
-        this.mc.getTextureManager().bindTexture(PANORAMA_OVERLAY);
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-        blit(0, 0, this.width, this.height, 0.0F, 0.0F, 16, 128, 16, 128);
+        LoadingBackground.renderCover(this.width, this.height, 1.0F);
 
         fill(0, 0, this.width, this.height, 0x88000000);
         fill(popupX, popupY, popupX + WSPEED, popupY + HSPEED, 0xF0101010);

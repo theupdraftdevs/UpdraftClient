@@ -110,6 +110,10 @@
       maxObjects: 200000
     }, options.limits || {});
     this.objectCount = 0;
+    // Host bindings are plain callbacks that receive this runtime instance and
+    // commonly need the descriptor helpers (e.g. StringBuilder.append(J) uses
+    // javaTypes.toLong). Expose them here so `jr.javaTypes` always resolves.
+    this.javaTypes = runtime.javaTypes;
     if (typeof runtime.installDefaultHostBindings === 'function') {
       runtime.installDefaultHostBindings(this);
     }

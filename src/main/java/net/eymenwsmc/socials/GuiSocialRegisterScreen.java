@@ -17,7 +17,6 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class GuiSocialRegisterScreen extends Screen {
 
     public static final RenderSkyboxCube PANORAMA_RESOURCES = new RenderSkyboxCube(new ResourceLocation("textures/gui/title/background/panorama"));
-    private static final ResourceLocation PANORAMA_OVERLAY_TEXTURES = new ResourceLocation("textures/gui/title/background/panorama_overlay.png");
 
     private final Screen loginScreen;
     private final RenderSkybox panorama = new RenderSkybox(PANORAMA_RESOURCES);
@@ -83,11 +82,6 @@ public class GuiSocialRegisterScreen extends Screen {
         GlStateManager.disableAlphaTest();
         GlStateManager.enableBlend();
         this.panorama.render(partialTicks, 1.0F);
-        this.mc.getTextureManager().bindTexture(PANORAMA_OVERLAY_TEXTURES);
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-        blit(0, 0, this.width, this.height, 0.0F, 0.0F, 16, 128, 16, 128);
         GlStateManager.enableAlphaTest();
 
         fillGradient(0, 0, this.width, this.height, 0xAA000000, 0xDD000000);

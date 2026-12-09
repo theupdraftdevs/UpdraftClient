@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import java.util.Set;
 
 import net.minecraft.client.gui.IHasContainer;
+import net.minecraft.client.gui.screen.JeiOverlay;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.texture.AtlasTexture;
@@ -56,6 +57,7 @@ public abstract class ContainerScreen<T extends Container> extends Screen implem
    private boolean doubleClick;
    private ItemStack shiftClickedSlot = ItemStack.EMPTY;
    private int escWarningTimer;
+   private final JeiOverlay jeiOverlay = new JeiOverlay();
 
    public ContainerScreen(T screenContainer, PlayerInventory inv, ITextComponent titleIn) {
       super(titleIn);
@@ -68,6 +70,7 @@ public abstract class ContainerScreen<T extends Container> extends Screen implem
       super.init();
       this.guiLeft = (this.width - this.xSize) / 2;
       this.guiTop = (this.height - this.ySize) / 2;
+      this.jeiOverlay.init(this.mc, this, this.width, this.height, this.guiLeft, this.guiTop, this.xSize, this.ySize);
    }
 
    public void render(int p_render_1_, int p_render_2_, float p_render_3_) {
@@ -158,6 +161,7 @@ public abstract class ContainerScreen<T extends Container> extends Screen implem
       GlStateManager.enableLighting();
       GlStateManager.enableDepthTest();
       RenderHelper.enableStandardItemLighting();
+      this.jeiOverlay.render(p_render_1_, p_render_2_, p_render_3_);
    }
 
    protected void renderHoveredToolTip(int p_191948_1_, int p_191948_2_) {
@@ -278,6 +282,9 @@ public abstract class ContainerScreen<T extends Container> extends Screen implem
    }
 
    public boolean mouseClicked(double p_mouseClicked_1_, double p_mouseClicked_3_, int p_mouseClicked_5_) {
+      if (this.jeiOverlay.mouseClicked(p_mouseClicked_1_, p_mouseClicked_3_, p_mouseClicked_5_)) {
+         return true;
+      }
       if (super.mouseClicked(p_mouseClicked_1_, p_mouseClicked_3_, p_mouseClicked_5_)) {
          return true;
       } else {
@@ -519,6 +526,9 @@ public abstract class ContainerScreen<T extends Container> extends Screen implem
    }
 
    public boolean keyPressed(int p_keyPressed_1_, int p_keyPressed_2_, int p_keyPressed_3_) {
+      if (this.jeiOverlay.keyPressed(p_keyPressed_1_, p_keyPressed_2_, p_keyPressed_3_)) {
+         return true;
+      }
       if (super.keyPressed(p_keyPressed_1_, p_keyPressed_2_, p_keyPressed_3_)) {
          return true;
       } else {

@@ -2,6 +2,7 @@ package net.minecraft.client.gui.screen;
 
 import net.lax1dude.eaglercraft.internal.ModRuntimeHooks;
 import net.minecraft.client.gui.theme.ClientTheme;
+import net.minecraft.client.gui.theme.LoadingBackground;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.api.distmarker.Dist;
@@ -18,8 +19,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 @OnlyIn(Dist.CLIENT)
 public class ModsScreen extends Screen {
 
-    private static final int PANEL_WIDTH = 360;
-    private static final int PANEL_HEIGHT = 212;
+    private static final int PANEL_WIDTH = 420;
+    private static final int PANEL_HEIGHT = 250;
 
     private final Screen lastScreen;
 
@@ -44,16 +45,16 @@ public class ModsScreen extends Screen {
         this.panelTop = Math.max(8, this.height / 2 - PANEL_HEIGHT / 2);
         this.panelBottom = this.panelTop + PANEL_HEIGHT;
 
-        this.addButton(new Button(centerX - 105, this.panelTop + 116, 210, 24,
+        this.addButton(new Button(centerX - 120, this.panelTop + 128, 240, 26,
                 "Open Mod Manager", button -> ModRuntimeHooks.openModMenu()));
 
-        this.addButton(new Button(centerX - 105, this.panelTop + 148, 102, 20,
+        this.addButton(new Button(centerX - 120, this.panelTop + 162, 116, 22,
                 "HUD Layout", button -> this.mc.displayGuiScreen(new HudLayoutScreen(this))));
 
-        this.addButton(new Button(centerX + 3, this.panelTop + 148, 102, 20,
+        this.addButton(new Button(centerX + 4, this.panelTop + 162, 116, 22,
                 "Theme: " + ClientTheme.currentTheme, button -> this.cycleTheme(button)));
 
-        this.addButton(new Button(centerX - 105, this.panelTop + 176, 210, 20,
+        this.addButton(new Button(centerX - 120, this.panelTop + 194, 240, 22,
                 "Done", button -> this.mc.displayGuiScreen(this.lastScreen)));
     }
 
@@ -72,19 +73,52 @@ public class ModsScreen extends Screen {
 
     @Override
     public void render(int mouseX, int mouseY, float partialTicks) {
-        this.renderBackground();
+        LoadingBackground.renderBlurredCover(this.width, this.height, 1.0F);
 
-        this.fill(this.panelLeft, this.panelTop, this.panelRight, this.panelBottom, 0xE9101722);
-        this.fill(this.panelLeft, this.panelTop, this.panelRight, this.panelTop + 38, 0xFF172536);
+        ClientTheme.renderPanel(this.panelLeft, this.panelTop, PANEL_WIDTH, PANEL_HEIGHT);
 
-        this.drawCenteredString(this.font, "UPDRAFT MODS", this.width / 2, this.panelTop + 13, 0xFFFFFFFF);
-        this.drawCenteredString(this.font, "Inspect compatible Java mod JARs",
-                this.width / 2, this.panelTop + 55, 0xFF8CE6D2);
-        this.drawCenteredString(this.font, "Archives are saved in this browser.",
-                this.width / 2, this.panelTop + 75, 0xFF9AAFC0);
-        this.drawCenteredString(this.font, "Execution and Minecraft API support are still in development.",
-                this.width / 2, this.panelTop + 91, 0xFFE0B36B);
+        // header band
+        int headerBottom = this.panelTop + 46;
+        this.fill(this.panelLeft + 1, this.panelTop + 1, this.panelRight - 1, headerBottom, 0xB3121B22);
+        this.fill(this.panelLeft + 1, headerBottom, this.panelRight - 1, headerBottom + 1, 0xFF22333D);
+        this.fill(this.panelLeft + 1, this.panelTop + 1, this.panelLeft + 4, headerBottom, ClientTheme.ACCENT);
+
+        int textX = this.panelLeft + 20;
+        this.font.drawStringWithShadow("UPDRAFT MODS", (float) textX, (float) (this.panelTop + 14), 0xFFFFFFFF);
+        this.font.drawStringWithShadow("Browser mod manager", (float) textX, (float) (this.panelTop + 28),
+                0xFF8CE6D2);
+
+        // feature chips
+        int chipY = this.panelTop + 58;
+        int chipX = textX;
+        chipX = this.drawChip(chipX, chipY, "Browser storage") + 6;
+        chipX = this.drawChip(chipX, chipY, "Fabric JARs") + 6;
+        this.drawChip(chipX, chipY, "Sandbox preview");
+
+        this.drawCenteredString(this.font, "Inspect compatible Java mod JARs right here in the browser.",
+                this.width / 2, this.panelTop + 84, 0xFFB9C8D2);
+        this.drawCenteredString(this.font, "Minecraft API support and Mixins are still in development.",
+                this.width / 2, this.panelTop + 98, 0xFFE0B36B);
+
+        // small divider above the action row
+        this.fill(this.panelLeft + 20, this.panelTop + 118, this.panelRight - 20, this.panelTop + 119, 0xFF1B2A34);
+
+        this.drawCenteredString(this.font, "Mods are saved locally in this browser - nothing is uploaded.",
+                this.width / 2, this.panelBottom - 22, 0xFF6F8494);
 
         super.render(mouseX, mouseY, partialTicks);
+    }
+
+    /** Draws a small frosted pill chip and returns its right edge. */
+    private int drawChip(int x, int y, String label) {
+        int width = this.font.getStringWidth(label) + 14;
+        int height = 16;
+        this.fill(x, y, x + width, y + height, 0xAA0E161D);
+        this.fill(x, y, x + width, y + 1, 0x6635EFCB);
+        this.fill(x, y, x + 1, y + height, 0x6635EFCB);
+        this.fill(x + width - 1, y, x + width, y + height, 0x6635EFCB);
+        this.fill(x, y + height - 1, x + width, y + height, 0x6635EFCB);
+        this.font.drawStringWithShadow(label, (float) (x + 7), (float) (y + 4), 0xFFB9C8D2);
+        return x + width;
     }
 }
