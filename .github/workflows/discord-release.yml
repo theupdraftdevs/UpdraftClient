@@ -1,0 +1,30 @@
+name: Announce releases to Discord
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post release announcement
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+          RELEASE_URL: ${{ github.event.release.html_url || format('{0}/{1}/releases/tag/{2}', github.server_url, github.repository, github.ref_name) }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "::notice::Set the DISCORD_WEBHOOK_URL Actions secret to enable announcements."
+            exit 0
+          fi
+          payload="$(jq -n --arg repo "$REPOSITORY" --arg tag "$TAG" --arg url "$RELEASE_URL" '{content: ("🚀 **" + $repo + " " + $tag + "**\n" + $url)}')"
+          curl --fail --silent --show-error \
+            -H "Content-Type: application/json" \
+            --data "$payload" \
+            "$DISCORD_WEBHOOK_URL"
