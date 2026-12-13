@@ -1,5 +1,7 @@
 # eaglercraft-1.14-workspace
 
+[![Build](https://github.com/theupdraftdevs/UpdraftClient/actions/workflows/gradle-build.yml/badge.svg?branch=main)](https://github.com/theupdraftdevs/UpdraftClient/actions/workflows/gradle-build.yml)
+
 ### THIS VERSION IS PORTED BY EYMENWSMC!
 
 ### Java 17 or greater is required!
