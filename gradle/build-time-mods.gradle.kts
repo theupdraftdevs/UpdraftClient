@@ -25,7 +25,7 @@ fun readCatalog(): Map<String, String> {
     val parsed = JsonSlurper().parse(catalogFile) as? Map<*, *>
         ?: throw GradleException("Mod audit catalog must be a JSON object")
     val catalog = LinkedHashMap<String, String>()
-    val validStatuses = setOf("updraft-feature", "builtin", "dependency", "unsupported")
+    val validStatuses = setOf("updraft-feature", "builtin", "dependency", "planned", "unsupported")
     for ((rawId, rawStatus) in parsed) {
         val id = rawId as? String ?: throw GradleException("Mod catalog IDs must be strings")
         val status = rawStatus as? String ?: throw GradleException("Mod catalog status for '" + id + "' must be a string")
