@@ -48,7 +48,6 @@ import net.minecraft.client.gui.screen.*;
 import net.minecraft.client.gui.screen.inventory.CreativeScreen;
 import net.minecraft.client.gui.screen.inventory.InventoryScreen;
 import net.minecraft.client.gui.toasts.ToastGui;
-import net.minecraft.client.mod.BuiltinModules;
 import net.minecraft.client.mod.ClientModEvents;
 import net.minecraft.client.mod.ClientModRegistry;
 import net.minecraft.client.multiplayer.PlayerController;
@@ -360,7 +359,6 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
 
     private void init() {
         this.gameSettings = new GameSettings(this, this.gameDir);
-        BuiltinModules.init(this.gameSettings);
         try {
             String[] themes = net.minecraft.client.gui.theme.ClientTheme.themeNames();
             int theme = this.gameSettings.modMenuThemeIndex;
