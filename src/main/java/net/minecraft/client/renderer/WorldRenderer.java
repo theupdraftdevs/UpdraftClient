@@ -306,8 +306,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
    }
 
    protected boolean isRenderEntityOutlines() {
-      return !this.mc.gameSettings.modNoEntityGlow && this.entityOutlineFramebuffer != null
-            && this.entityOutlineShader != null && this.mc.player != null;
+      return this.entityOutlineFramebuffer != null && this.entityOutlineShader != null && this.mc.player != null;
    }
 
    private void generateSky2() {

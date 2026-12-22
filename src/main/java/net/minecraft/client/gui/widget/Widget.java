@@ -191,7 +191,7 @@ public abstract class Widget extends AbstractGui implements IRenderable, IGuiEve
     }
 
     public void playDownSound(SoundHandler p_playDownSound_1_) {
-        net.minecraft.client.mod.ModSounds.click(Minecraft.getInstance());
+        p_playDownSound_1_.play(SimpleSound.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
     public int getWidth() {

@@ -2,7 +2,6 @@ package net.minecraft.client;
 
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.mod.ClientModEvents;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.client.util.InputMappings;
 import net.minecraft.client.util.MouseSmoother;
@@ -146,9 +145,9 @@ public class MouseHelper {
       double d0 = (this.minecraft.gameSettings.discreteMouseScroll ? Math.signum(yoffset) : yoffset) * this.minecraft.gameSettings.mouseWheelSensitivity;
       if (this.minecraft.gameSettings.keyBindZoom.isKeyDown()) {
          if (yoffset > 0.0D) {
-            this.minecraft.gameRenderer.zoomTarget = Math.max(0.01D, this.minecraft.gameRenderer.zoomTarget * 0.88D);
+            this.minecraft.gameRenderer.zoomTarget = Math.max(0.01D, this.minecraft.gameRenderer.zoomTarget - 0.05D);
          } else if (yoffset < 0.0D) {
-            this.minecraft.gameRenderer.zoomTarget = Math.min(1.0D, this.minecraft.gameRenderer.zoomTarget * 1.13D);
+            this.minecraft.gameRenderer.zoomTarget = Math.min(1.0D, this.minecraft.gameRenderer.zoomTarget + 0.05D);
          }
          return;
       }
@@ -176,7 +175,7 @@ public class MouseHelper {
                   float f = MathHelper.clamp(this.minecraft.player.abilities.getFlySpeed() + f1 * 0.005F, 0.0F, 0.2F);
                   this.minecraft.player.abilities.setFlySpeed(f);
                }
-            } else if (!ClientModEvents.mouseScroll(this.minecraft, (double) f1)) {
+            } else {
                this.minecraft.player.inventory.changeCurrentItem((double)f1);
             }
          }

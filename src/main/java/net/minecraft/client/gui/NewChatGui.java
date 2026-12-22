@@ -5,9 +5,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import net.eymenwsmc.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.mod.ClientModEvents;
-import net.minecraft.client.mod.ClientModRegistry;
-import net.minecraft.client.network.play.NetworkPlayerInfo;
 import net.minecraft.entity.player.ChatVisibility;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
@@ -65,25 +62,10 @@ public class NewChatGui extends AbstractGui {
                             if (l1 > 3) {
                                 int j2 = 0;
                                 int k2 = -i1 * 9;
-                                String s = chatline.getChatComponentProfanityFilter().getFormattedText();
-                                boolean chatHeads = ClientModRegistry.isEnabled("chat-heads");
-                                int textX = 0;
-                                NetworkPlayerInfo headInfo = chatHeads ? findChatHead(s) : null;
                                 fill(-2, k2 - 9, 0 + k + 4, k2, i2 << 24);
+                                String s = chatline.getChatComponentProfanityFilter().getFormattedText();
                                 GlStateManager.enableBlend();
-                                if (headInfo != null) {
-                                    textX = 10;
-                                    fill(-2, k2 - 9, textX + k + 4, k2, i2 << 24);
-                                    this.mc.getTextureManager().bindTexture(headInfo.getLocationSkin());
-                                    GlStateManager.enableAlphaTest();
-                                    GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                                            GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                                            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-                                    GlStateManager.color4f(1.0F, 1.0F, 1.0F, (float) d3);
-                                    blit(0, k2 - 8, 8, 8, 8.0F, 8.0F, 8, 8, 64, 64);
-                                    GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-                                }
-                                this.mc.fontRenderer.drawStringWithShadow(s, (float) textX, (float) (k2 - 8), 16777215 + (l1 << 24));
+                                this.mc.fontRenderer.drawStringWithShadow(s, 0.0F, (float) (k2 - 8), 16777215 + (l1 << 24));
                                 GlStateManager.disableAlphaTest();
                                 GlStateManager.disableBlend();
                             }
@@ -111,47 +93,6 @@ public class NewChatGui extends AbstractGui {
         }
     }
 
-    private NetworkPlayerInfo findChatHead(String formatted) {
-        if (this.mc.getConnection() == null || formatted == null) {
-            return null;
-        }
-        String name = extractChatName(formatted);
-        return name == null ? null : this.mc.getConnection().getPlayerInfo(name);
-    }
-
-    /** Reads a player name from {@code <name> message} or {@code name: message}. */
-    private static String extractChatName(String text) {
-        int i = 0;
-        while (i + 1 < text.length() && text.charAt(i) == '\u00a7') {
-            i += 2;
-        }
-        if (i >= text.length()) {
-            return null;
-        }
-        if (text.charAt(i) == '<') {
-            int end = text.indexOf('>', i + 1);
-            if (end > i + 1 && end - i <= 17) {
-                return text.substring(i + 1, end);
-            }
-            return null;
-        }
-        int end = i;
-        while (end < text.length()) {
-            char c = text.charAt(end);
-            if (!(c == '_' || Character.isLetterOrDigit(c))) {
-                break;
-            }
-            ++end;
-        }
-        if (end > i && end < text.length()) {
-            char next = text.charAt(end);
-            if (next == ':' || next == ' ' || next == '>') {
-                return text.substring(i, end);
-            }
-        }
-        return null;
-    }
-
     private static double func_212915_c(int p_212915_0_) {
         double d0 = (double) p_212915_0_ / 200.0D;
         d0 = 1.0D - d0;
@@ -175,7 +116,6 @@ public class NewChatGui extends AbstractGui {
     }
 
     public void printChatMessageWithOptionalDeletion(ITextComponent chatComponent, int chatLineId) {
-        chatComponent = ClientModEvents.modifyChat(this.mc, chatComponent, chatLineId);
         this.setChatLine(chatComponent, chatLineId, this.mc.ingameGUI.getTicks(), false);
         LOGGER.info("[CHAT] {}", (Object) chatComponent.getString().replaceAll("\r", "\\\\r").replaceAll("\n", "\\\\n"));
     }
@@ -199,16 +139,14 @@ public class NewChatGui extends AbstractGui {
             this.drawnChatLines.add(0, new ChatLine(updateCounter, itextcomponent, chatLineId));
         }
 
-        int historyLimit = ClientModRegistry.isEnabled("morechathistory") ? 10000 : 100;
-        while (this.drawnChatLines.size() > historyLimit) {
+        while (this.drawnChatLines.size() > 100) {
             this.drawnChatLines.remove(this.drawnChatLines.size() - 1);
         }
 
         if (!displayOnly) {
             this.chatLines.add(0, new ChatLine(updateCounter, chatComponent, chatLineId));
 
-            int historyLimit2 = ClientModRegistry.isEnabled("morechathistory") ? 10000 : 100;
-            while (this.chatLines.size() > historyLimit2) {
+            while (this.chatLines.size() > 100) {
                 this.chatLines.remove(this.chatLines.size() - 1);
             }
         }
