@@ -1,34 +1,28 @@
 package net.minecraft.client.gui.screen;
 
-import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.GLX;
 import com.mojang.blaze3d.platform.GlStateManager;
-import net.eymenwsmc.java.CompletableFuture;
-import net.eymenwsmc.gui.CreditsScreen;
 import net.eymenwsmc.Util;
+import net.eymenwsmc.gui.CreditsScreen;
 import net.eymenwsmc.gui.UpdateOverlay;
+import net.eymenwsmc.java.CompletableFuture;
 import net.eymenwsmc.network.NetworkHandler;
 import net.eymenwsmc.socials.GuiSocialInfoScreen;
-import net.eymenwsmc.socials.GuiSocialLoginScreen;
-import net.lax1dude.eaglercraft.*;
+import net.lax1dude.eaglercraft.EagRuntime;
+import net.lax1dude.eaglercraft.EaglercraftVersion;
+import net.lax1dude.eaglercraft.Mouse;
 import net.lax1dude.eaglercraft.internal.EnumCursorType;
-import net.lax1dude.eaglercraft.profile.GuiScreenEditProfile;
 import net.lax1dude.eaglercraft.profile.EaglerProfile;
+import net.lax1dude.eaglercraft.profile.GuiScreenEditProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.AbstractGui;
-import net.minecraft.client.gui.AccessibilityScreen;
-import net.minecraft.client.gui.theme.LoadingBackground;
 import net.minecraft.client.gui.widget.Widget;
-import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.client.gui.widget.button.ImageButton;
 import net.minecraft.client.renderer.RenderSkybox;
 import net.minecraft.client.renderer.RenderSkyboxCube;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.resources.IResource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SharedConstants;
 import net.minecraft.util.StringUtils;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.ITextComponent;
@@ -39,127 +33,80 @@ import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-import java.io.BufferedReader;
-import java.io.Closeable;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.Executor;
 
+/**
+ * Updraft launcher-style main menu: a top navigation bar with Updraft branding,
+ * a holiday 3D panorama scene with the player's skin and advent calendar, a
+ * bottom-left media/social/profile dock, and a bottom-right play/server dock.
+ */
 @OnlyIn(Dist.CLIENT)
 public class MainMenuScreen extends Screen {
 
     // ---------------------------------------------------------------------
-    // Settings. Everything you're likely to want to change is here.
+    // Settings & assets
     // ---------------------------------------------------------------------
 
-    /** Link cards in the top-left. Leave WEBSITE_URL empty ("") to hide the website card. */
     private static final String DISCORD_URL = "https://dsc.gg/updraft";
     private static final String DISCORD_TEXT = "dsc.gg/updraft";
-    private static final String WEBSITE_URL = "";
-    private static final String WEBSITE_TEXT = "";
+    private static final String UPDRAFT_URL = "https://github.com/theupdraftdevs/UpdraftClient";
 
-    /**
-     * Background. For the blurred look: blur your image in an image editor, put it at the
-     * CUSTOM_BACKGROUND path, set its size below, and turn USE_CUSTOM_BACKGROUND on.
-     * Otherwise the panorama is used (it can't be blurred or shifted from here).
-     */
-    private static final boolean USE_CUSTOM_BACKGROUND = false;
-    private static final ResourceLocation CUSTOM_BACKGROUND = new ResourceLocation("textures/gui/title/background/custom.png");
-    private static final int BG_W = 1920;
-    private static final int BG_H = 1080;
-    private static final boolean USE_PANORAMA = true;
-
-    /** Whole-screen parallax in pixels. 0 turns it off. */
-    private static final float UI_PARALLAX = 5.0F;
-    private static final float BACKGROUND_PARALLAX_X = 18.0F;
-    private static final float BACKGROUND_PARALLAX_Y = 12.0F;
-
-    /** Extras. All off or low by default for a clean look. */
-    private static final int PARTICLE_COUNT = 24;
-    private static final boolean MOUSE_SPOTLIGHT = false;
-    private static final boolean EDGE_VIGNETTE = false;
-
-    /** Logo image (your replaced minecraft.png): set to its real pixel size. */
+    private static final ResourceLocation UPDRAFT_EMBLEM = new ResourceLocation("textures/gui/title/updraft_emblem.png");
     private static final ResourceLocation MINECRAFT_TITLE_TEXTURES = new ResourceLocation("textures/gui/title/minecraft.png");
-    private static final int LOGO_W = 256;
-    private static final int LOGO_H = 64;
+    private static final ResourceLocation MINECRAFT_TITLE_EDITION = new ResourceLocation("textures/gui/title/edition.png");
+    public static final RenderSkyboxCube PANORAMA_RESOURCES = new RenderSkyboxCube(new ResourceLocation("textures/gui/title/background/panorama"));
 
-    /** Rotating splash lines shown above the logo. */
+    /** Updraft accent kept alongside the launcher's blue selection accent. */
+    private static final int BLUE = 0x2C4BFF;
+    private static final int BLUE_DEEP = 0x3B4F98;
+    private static final int MINT = 0x35EFCB;
+    private static final int PANEL = 0x0D1420;
+    private static final int PANEL_LIGHT = 0x162131;
+    private static final int BORDER = 0x3A4A63;
+    private static final int TEXT = 0xFFFFFF;
+    private static final int TEXT_DIM = 0x9BA9BC;
+
+    private static final String[] TABS = new String[] { "Play", "Wardrobe", "Marketplace", "Social", "Stats", "News" };
+
     private static final String[] SPLASHES = new String[] {
-            "Now with mods!",
-            "Powered by Updraft!",
-            "100% more updraft!",
-            "Made by Updraft Studios!",
-            "Say hi on Discord!",
-            "Fabric, but in your browser!",
-            "Zero installs required!",
-            "Runs on a Chromebook!",
-            "Pixels included!",
-            "Now in 3D!",
-            "Awesomely aerodynamic!",
-            "Contains 0% lava!",
-            "Ender pearls not included!",
-            "Ask your doctor about Updraft!",
-            "Ceci n'est pas un client!",
-            "Also try the Nether!",
-            "Safe for creepers!",
-            "Built different!"
+            "Now with mods!", "Powered by Updraft!", "Made by Updraft Studios!",
+            "Fabric, but in your browser!", "Zero installs required!", "Built different!"
     };
     private final String splashText;
 
     // ---------------------------------------------------------------------
 
-    public static final RenderSkyboxCube PANORAMA_RESOURCES = new RenderSkyboxCube(new ResourceLocation("textures/gui/title/background/panorama"));
-    private static final ResourceLocation ACCESSIBILITY_TEXTURES = new ResourceLocation("textures/gui/friends.png");
-    private static final ResourceLocation ACCESSIBILITY_TEXTURES1 = new ResourceLocation("textures/gui/accessibility.png");
-    private static final ResourceLocation MINECRAFT_TITLE_EDITION = new ResourceLocation("textures/gui/title/edition.png");
-    private final boolean showTitleWronglySpelled;
-    private Button buttonResetDemo;
-
     private final RenderSkybox panorama = new RenderSkybox(PANORAMA_RESOURCES);
-
-    private MainMenuScreen.WarningDisplay openGLWarning1;
-    private boolean hasCheckedForRealmsNotification;
+    private final boolean showTitleWronglySpelled;
     private final boolean showFadeInAnimation;
+    private final long animStart = net.minecraft.util.Util.milliTime();
     private long firstRenderTime;
 
-    private boolean updateAvailable = false;
-    private String updateDownloadUrl = null;
+    private MainMenuScreen.WarningDisplay openGLWarning1;
+    private Button buttonResetDemo;
     private UpdateOverlay updateOverlay;
     private boolean updateCheckRequested = false;
+    private boolean updateAvailable = false;
+    private String updateDownloadUrl = null;
 
     // Layout ---------------------------------------------------------------
 
-    private static final int BTN_H = 22;
-    private static final int BTN_GAP = 6;
-    private static final int LOGO_BOX_H = 46;
-    private static final int CARD_W = 124;
-    private static final int CARD_H = 24;
-    private static final int MIN_WIDTH_FOR_CORNERS = 380;
+    private float s = 1.0F;
+    private int pad;
+    private int topBarH;
+    private int bottomH;
+    private String activeTab = "Play";
+    private boolean multiplayerMode = true;
+    private boolean muted = false;
+    private boolean mediaPlaying = false;
+    private int notificationCount = 1;
+    private String toast = null;
+    private long toastUntil = 0L;
 
-    private int btnW;
-    private int groupTop;
-    private int stackTop;
-
-    // Animation state ------------------------------------------------------
-
-    private final long animStart = net.minecraft.util.Util.milliTime();
-    /** Set when the first button is drawn; the staggered entrance is measured from here. 0 = not started. */
-    private static long entranceStart = 0L;
-    private float parX = 0.0F;
-    private float parY = 0.0F;
-    /** Pixels the whole UI layer is shifted this frame. Mouse input is corrected by this. */
-    private int uiShiftX = 0;
-    private int uiShiftY = 0;
-    private float spotX = -1.0F;
-    private float spotY = -1.0F;
-
-    // Server status pill ---------------------------------------------------
-    // Hidden until your ping code calls setServerStatus(...) or setServerOffline().
-
-    private static int serverState = 0; // 0 = unknown (hidden), 1 = online, 2 = offline
+    private static int serverState = 0; // 0 unknown, 1 online, 2 offline
     private static int serverOnline = 0;
     private static int serverMax = 0;
     private static int serverPing = -1;
@@ -172,26 +119,43 @@ public class MainMenuScreen extends Screen {
         serverPing = pingMs;
     }
 
-    /** Call this when the ping fails or times out. */
     public static void setServerOffline() {
         serverState = 2;
     }
 
-    private int serverPillY() {
-        return 8 + (WEBSITE_URL.isEmpty() ? 1 : 2) * (CARD_H + 4);
-    }
+    private final List<HitBox> hits = new ArrayList<HitBox>();
+    private int lastMouseX = -1;
+    private int lastMouseY = -1;
 
-    private boolean isOverServerPill(double mouseX, double mouseY) {
-        if (this.width < MIN_WIDTH_FOR_CORNERS || serverState == 0) {
-            return false;
+    private static final class HitBox {
+        final int x, y, w, h;
+        final Runnable action;
+        final String tooltip;
+        HitBox(int x, int y, int w, int h, Runnable action, String tooltip) {
+            this.x = x; this.y = y; this.w = w; this.h = h;
+            this.action = action; this.tooltip = tooltip;
         }
-        int y = this.serverPillY();
-        return mouseX >= 8 && mouseX < 8 + CARD_W && mouseY >= y && mouseY < y + 14;
+        boolean contains(int mx, int my) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
+        }
     }
 
-    private boolean isOverCredits(double mouseX, double mouseY) {
-        int w = this.font.getStringWidth("CREDITS.txt") * 3 / 4;
-        return mouseX >= this.width - w - 6 && mouseX <= this.width && mouseY >= this.height - 10 && mouseY <= this.height;
+    private void hit(int x, int y, int w, int h, Runnable action, String tooltip) {
+        hits.add(new HitBox(x, y, w, h, action, tooltip));
+    }
+
+    private HitBox hoveredHit(int mx, int my) {
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            if (hits.get(i).contains(mx, my)) {
+                return hits.get(i);
+            }
+        }
+        return null;
+    }
+
+    private void showToast(String message) {
+        this.toast = message;
+        this.toastUntil = net.minecraft.util.Util.milliTime() + 3200L;
     }
 
     public MainMenuScreen() {
@@ -202,18 +166,17 @@ public class MainMenuScreen extends Screen {
         super(new TranslationTextComponent("narrator.screen.title"));
         this.showFadeInAnimation = fadeIn;
         this.showTitleWronglySpelled = (double) (new Random()).nextFloat() < 1.0E-4D;
-        Random splashRandom = new Random();
-        this.splashText = SPLASHES[splashRandom.nextInt(SPLASHES.length)];
-        entranceStart = 0L;
+        this.splashText = SPLASHES[new Random().nextInt(SPLASHES.length)];
         if (!GLX.supportsOpenGL2()) {
-            this.openGLWarning1 = new MainMenuScreen.WarningDisplay((new TranslationTextComponent("title.oldgl.eol.line1")).applyTextStyle(TextFormatting.RED).applyTextStyle(TextFormatting.BOLD), (new TranslationTextComponent("title.oldgl.eol.line2")).applyTextStyle(TextFormatting.RED).applyTextStyle(TextFormatting.BOLD), "https://help.mojang.com/customer/portal/articles/325948?ref=game");
+            this.openGLWarning1 = new MainMenuScreen.WarningDisplay(
+                    (new TranslationTextComponent("title.oldgl.eol.line1")).applyTextStyle(TextFormatting.RED).applyTextStyle(TextFormatting.BOLD),
+                    (new TranslationTextComponent("title.oldgl.eol.line2")).applyTextStyle(TextFormatting.RED).applyTextStyle(TextFormatting.BOLD),
+                    "https://help.mojang.com/customer/portal/articles/325948?ref=game");
         }
-
     }
 
     public void tick() {
         NetworkHandler.tick();
-
         if (!updateCheckRequested) {
             if (NetworkHandler.isConnected()) {
                 NetworkHandler.requestVersionCheck();
@@ -222,7 +185,6 @@ public class MainMenuScreen extends Screen {
                 NetworkHandler.connect();
             }
         }
-
         if (NetworkHandler.versionCheckDone) {
             boolean hasUpdate = Util.checkForUpdates();
             updateAvailable = hasUpdate;
@@ -234,7 +196,11 @@ public class MainMenuScreen extends Screen {
     }
 
     public static CompletableFuture<Void> loadAsync(TextureManager texMngr, Executor backgroundExecutor) {
-        return CompletableFuture.allOf(texMngr.loadAsync(MINECRAFT_TITLE_TEXTURES, backgroundExecutor), texMngr.loadAsync(MINECRAFT_TITLE_EDITION, backgroundExecutor), PANORAMA_RESOURCES.loadAsync(texMngr, backgroundExecutor));
+        return CompletableFuture.allOf(
+                texMngr.loadAsync(UPDRAFT_EMBLEM, backgroundExecutor),
+                texMngr.loadAsync(MINECRAFT_TITLE_TEXTURES, backgroundExecutor),
+                texMngr.loadAsync(MINECRAFT_TITLE_EDITION, backgroundExecutor),
+                PANORAMA_RESOURCES.loadAsync(texMngr, backgroundExecutor));
     }
 
     public boolean isPauseScreen() {
@@ -246,68 +212,15 @@ public class MainMenuScreen extends Screen {
     }
 
     protected void init() {
-        // Centered stack: logo on top, four buttons below.
-        this.btnW = Math.max(130, Math.min(200, this.width / 4 + 30));
-        int groupH = LOGO_BOX_H + 8 + 4 * BTN_H + 3 * BTN_GAP;
-        this.groupTop = Math.max(36, (this.height - groupH) / 2 - 6);
-        this.stackTop = this.groupTop + LOGO_BOX_H + 8;
-        int bx = (this.width - this.btnW) / 2;
-        int step = BTN_H + BTN_GAP;
-
-        if (this.mc.isDemo()) {
-            this.addButton(new MenuButton(bx, this.stackTop, this.btnW, BTN_H, I18n.format("menu.playdemo"), MenuIcon.PLAY, button -> {
-                this.mc.launchIntegratedServer("Demo_World", "Demo_World", MinecraftServer.DEMO_WORLD_SETTINGS);
-            }).enter(0, 0, 10));
-            this.buttonResetDemo = this.addButton(new MenuButton(bx, this.stackTop + step, this.btnW, BTN_H, I18n.format("menu.resetdemo"), MenuIcon.TRASH, button -> {
-                SaveFormat saveformat1 = this.mc.getSaveLoader();
-                WorldInfo worldinfo1 = saveformat1.getWorldInfo("Demo_World");
-                if (worldinfo1 != null) {
-                    this.mc.displayGuiScreen(new ConfirmScreen(this::deleteDemoWorld, new TranslationTextComponent("selectWorld.deleteQuestion"), new TranslationTextComponent("selectWorld.deleteWarning", worldinfo1.getWorldName()), I18n.format("selectWorld.deleteButton"), I18n.format("gui.cancel")));
-                }
-            }).enter(1, 0, 10));
-            SaveFormat saveformat = this.mc.getSaveLoader();
-            if (saveformat.getWorldInfo("Demo_World") == null) {
-                this.buttonResetDemo.active = false;
-            }
-        } else {
-            this.addButton(new MenuButton(bx, this.stackTop, this.btnW, BTN_H,
-                    I18n.format("menu.singleplayer"), MenuIcon.SINGLEPLAYER, button -> {
-                this.mc.displayGuiScreen(new WorldSelectionScreen(this));
-            }).enter(0, 0, 10));
-            this.addButton(new MenuButton(bx, this.stackTop + step, this.btnW, BTN_H,
-                    I18n.format("menu.multiplayer"), MenuIcon.MULTIPLAYER, button -> {
-                this.mc.displayGuiScreen(new MultiplayerScreen(this));
-            }).enter(1, 0, 10));
-        }
-        this.addButton(new MenuButton(bx, this.stackTop + step * 2, this.btnW, BTN_H,
-                "Mods", MenuIcon.MODS, button -> {
-            this.mc.displayGuiScreen(new ModsScreen(this));
-        }).enter(2, 0, 10));
-        this.addButton(new MenuButton(bx, this.stackTop + step * 3, this.btnW, BTN_H,
-                I18n.format("menu.options"), MenuIcon.OPTIONS, button -> {
-            this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings));
-        }).enter(3, 0, 10));
-
-        if (this.width >= MIN_WIDTH_FOR_CORNERS) {
-            // Top-left link cards.
-            this.addButton(new LinkCard(8, 8, CARD_W, CARD_H, "Join our Discord", DISCORD_TEXT, MenuIcon.DISCORD,
-                    button -> this.joindiscord()).enter(4, -14, 0));
-            if (!WEBSITE_URL.isEmpty()) {
-                this.addButton(new LinkCard(8, 8 + CARD_H + 4, CARD_W, CARD_H, "Our website", WEBSITE_TEXT, MenuIcon.HOME,
-                        button -> EagRuntime.openLink(WEBSITE_URL)).enter(5, -14, 0));
-            }
-
-            // Top-right: profile chip and a quit button.
-            int quitX = this.width - 8 - CARD_H;
-            this.addButton(new IconButton(quitX, 8, CARD_H, CARD_H, MenuIcon.QUIT,
-                    button -> this.mc.shutdown()).enter(4, 14, 0));
-            int chipW = 96;
-            this.addButton(new ProfileChip(quitX - 4 - chipW, 8, chipW, CARD_H,
-                    button -> this.mc.displayGuiScreen(new GuiScreenEditProfile(this))).enter(5, 14, 0));
-        }
+        float guiScale = (float) this.mc.mainWindow.getGuiScaleFactor();
+        float containFit = Math.min(this.width / 1240.0F, this.height / 720.0F);
+        this.s = Math.max(0.42F, Math.min(guiScale / 2.0F * 0.88F, containFit));
+        this.pad = Math.max(8, (int) (20 * (guiScale / 2.0F)));
+        this.topBarH = Math.max(32, (int) (52 * s));
+        this.bottomH = Math.max(140, (int) (280 * s));
 
         if (this.openGLWarning1 != null) {
-            this.openGLWarning1.init(this.stackTop);
+            this.openGLWarning1.init(this.topBarH + (int) (40 * s));
         }
         if (this.updateOverlay == null) {
             this.updateOverlay = new UpdateOverlay();
@@ -316,15 +229,10 @@ public class MainMenuScreen extends Screen {
         this.updateCheckRequested = false;
     }
 
-    private void joindiscord() {
-        EagRuntime.openLink(DISCORD_URL);
-    }
-
     // ---------------------------------------------------------------------
-    // Drawing helpers
+    // Drawing primitives
     // ---------------------------------------------------------------------
 
-    /** Blends two 0xRRGGBB colors. t = 0 gives from, t = 1 gives to. */
     private static int lerpColor(int from, int to, float t) {
         int r = (int) (((from >> 16) & 0xFF) + (((to >> 16) & 0xFF) - ((from >> 16) & 0xFF)) * t);
         int g = (int) (((from >> 8) & 0xFF) + (((to >> 8) & 0xFF) - ((from >> 8) & 0xFF)) * t);
@@ -332,44 +240,33 @@ public class MainMenuScreen extends Screen {
         return (r << 16) | (g << 8) | b;
     }
 
-    /** 0xRRGGBB plus a 0..1 alpha, as an ARGB int. Alpha stays at 8 or above so the font renderer doesn't treat it as opaque. */
     private static int withAlpha(int rgb, float alpha) {
         int a = MathHelper.clamp((int) (alpha * 255.0F), 8, 255);
         return (a << 24) | (rgb & 0xFFFFFF);
     }
 
-    /** Filled rectangle with 2px stepped corners. Strips don't overlap, so translucent colors stay even. */
-    private static void fillRounded(int x, int y, int w, int h, int color) {
-        AbstractGui.fill(x + 2, y, x + w - 2, y + 1, color);
-        AbstractGui.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        AbstractGui.fill(x, y + 2, x + w, y + h - 2, color);
-        AbstractGui.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        AbstractGui.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
+    private static void fillRounded(int x, int y, int w, int h, int r, int color) {
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        for (int row = 0; row < h; row++) {
+            int d = Math.min(row, h - 1 - row);
+            int inset = 0;
+            if (d < r) {
+                float v = r - d - 0.5F;
+                inset = (int) (r - MathHelper.sqrt(Math.max(0.0F, r * r - v * v)));
+            }
+            AbstractGui.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
     }
 
-    /** 1px outline that follows the stepped corners of fillRounded. */
-    private static void outlineRounded(int x, int y, int w, int h, int topLeft, int bottomRight) {
-        AbstractGui.fill(x + 2, y, x + w - 2, y + 1, topLeft);
-        AbstractGui.fill(x + 1, y + 1, x + 2, y + 2, topLeft);
-        AbstractGui.fill(x, y + 2, x + 1, y + h - 2, topLeft);
-        AbstractGui.fill(x + w - 2, y + 1, x + w - 1, y + 2, bottomRight);
-        AbstractGui.fill(x + w - 1, y + 2, x + w, y + h - 2, bottomRight);
-        AbstractGui.fill(x + 1, y + h - 2, x + 2, y + h - 1, bottomRight);
-        AbstractGui.fill(x + 2, y + h - 1, x + w - 2, y + h, bottomRight);
-    }
-
-    /** Soft elliptical glow: stacked ellipses that get smaller toward the center, so it is brightest in the middle. */
     private static void renderSoftGlow(int cx, int cy, int rx, int ry, int rgb, int peakAlpha, int rowStep) {
         final int layers = 6;
         int a = Math.max(1, peakAlpha / layers);
         int color = (a << 24) | (rgb & 0xFFFFFF);
         for (int layer = 0; layer < layers; layer++) {
-            float s = 1.0F - layer / (float) layers;
-            int lrx = (int) (rx * s);
-            int lry = (int) (ry * s);
-            if (lry < rowStep) {
-                continue;
-            }
+            float scale = 1.0F - layer / (float) layers;
+            int lrx = (int) (rx * scale);
+            int lry = (int) (ry * scale);
+            if (lry < rowStep) continue;
             for (int dy = -lry; dy < lry; dy += rowStep) {
                 float t = dy / (float) lry;
                 int hw = (int) (lrx * MathHelper.sqrt(Math.max(0.0F, 1.0F - t * t)));
@@ -380,368 +277,600 @@ public class MainMenuScreen extends Screen {
         }
     }
 
-    /**
-     * Dark pill used by every button. hover is a 0..1 blend: the border lights up to the accent color,
-     * a soft glow appears, and an accent line grows out from the center along the bottom edge.
-     */
-    private static void renderPill(int x, int y, int w, int h, float hover, boolean active, float alpha) {
+    /** Dark glass surface with subtle border and hover highlight. */
+    private static void renderPanel(int x, int y, int w, int h, int r, float hover, float alpha, boolean accent) {
         int a = MathHelper.ceil(alpha * 255.0F);
-        int fill = !active ? 0x0A0F0D : lerpColor(0x0E1412, 0x1B2723, hover);
-        int border = !active ? 0x1C2622 : lerpColor(0x26332E, 0x8FCBB6, hover);
-        if (active && hover > 0.01F) {
-            int glow = (int) (Math.min(60, a / 4) * hover);
-            fillRounded(x - 2, y - 2, w + 4, h + 4, (glow << 24) | 0x008FCBB6);
-        }
-        fillRounded(x, y, w, h, (Math.min(a, 0xEA) << 24) | fill);
-        outlineRounded(x, y, w, h, (a << 24) | border, (a << 24) | border);
-        if (active && hover > 0.01F) {
-            int lineW = (int) ((w - 8) * hover);
-            int lineX = x + (w - lineW) / 2;
-            AbstractGui.fill(lineX, y + h - 2, lineX + lineW, y + h - 1, (((int) (a * hover)) << 24) | 0x8FCBB6);
-        }
+        if (a <= 0) return;
+        fillRounded(x, y + 2, w, h, r, withAlpha(0x05080D, alpha * 0.35F));
+        fillRounded(x, y, w, h, r, withAlpha(accent && hover > 0.01F ? BLUE : BORDER, alpha * (0.24F + hover * 0.45F)));
+        fillRounded(x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1),
+                withAlpha(lerpColor(PANEL, PANEL_LIGHT, hover * 0.6F), alpha * 0.90F));
     }
 
-    // ---------------------------------------------------------------------
-    // Background layers
-    // ---------------------------------------------------------------------
+    private void drawScaledString(String text, int x, int y, float scale, int color, boolean shadow, boolean bold) {
+        String s2 = bold ? "§l" + text : text;
+        GlStateManager.pushMatrix();
+        GlStateManager.translatef((float) x, (float) y, 0.0F);
+        GlStateManager.scalef(scale, scale, scale);
+        if (shadow) {
+            this.font.drawStringWithShadow(s2, 1.0F, 1.0F, color);
+        } else {
+            this.font.drawString(s2, 0.0F, 0.0F, color);
+        }
+        GlStateManager.popMatrix();
+    }
 
-    /** Flat background image, slightly oversized so it can slide with the mouse without showing edges. */
-    private void renderCustomBackground(float fade) {
-        float scale = Math.max(this.width / (float) BG_W, this.height / (float) BG_H) * 1.10F;
-        int drawW = Math.max(1, (int) (BG_W * scale));
-        int drawH = Math.max(1, (int) (BG_H * scale));
-        int drawX = (this.width - drawW) / 2 + (int) (-this.parX * BACKGROUND_PARALLAX_X);
-        int drawY = (this.height - drawH) / 2 + (int) (-this.parY * BACKGROUND_PARALLAX_Y);
-        this.mc.getTextureManager().bindTexture(CUSTOM_BACKGROUND);
+    private int stringW(String text, float scale, boolean bold) {
+        return (int) (this.font.getStringWidth(bold ? "§l" + text : text) * scale);
+    }
+
+    private void drawCenteredScaled(String text, int cx, int y, float scale, int color, boolean bold) {
+        drawScaledString(text, cx - stringW(text, scale, bold) / 2, y, scale, color, false, bold);
+    }
+
+    private void drawEmblem(int x, int y, int size, float alpha) {
+        this.mc.getTextureManager().bindTexture(UPDRAFT_EMBLEM);
         GlStateManager.enableBlend();
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, fade);
-        blit(drawX, drawY, drawW, drawH, 0.0F, 0.0F, BG_W, BG_H, BG_W, BG_H);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, alpha);
+        blit(x, y, size, size, 0.0F, 0.0F, 128, 128, 128, 128);
         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    /** Darkens the screen edges so the eye lands on the middle. */
-    private void renderVignette(float fade) {
-        final int steps = 10;
-        final int size = 6;
-        for (int s = 0; s < steps; s++) {
-            float k = 1.0F - s / (float) steps;
-            int a = (int) (90.0F * k * k * fade);
-            if (a <= 0) {
-                continue;
-            }
-            int color = (a << 24) | 0x020504;
-            int off = s * size;
-            fill(off, 0, off + size, this.height, color);
-            fill(this.width - off - size, 0, this.width - off, this.height, color);
-            fill(0, off, this.width, off + size, color);
-            fill(0, this.height - off - size, this.width, this.height - off, color);
+    /** Draws the active skin's head + torso as a textured 2.5D figure, with a Santa hat. */
+    private void drawSkinFigure(int cx, int baseY, int height, float alpha, String nametag) {
+        int unit = Math.max(2, height / 20);
+        int head = unit * 8;
+        int bodyW = unit * 8;
+        int bodyH = unit * 12;
+        int left = cx - bodyW / 2 - unit * 4;
+        int top = baseY - height;
+
+        GlStateManager.enableBlend();
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, alpha);
+        this.mc.getTextureManager().bindTexture(EaglerProfile.getActiveSkinResourceLocation());
+
+        // Head (front + hat layer), arms, torso, legs from a 64x64 skin.
+        blit(cx - head / 2, top, head, head, 8.0F, 8.0F, 8, 8, 64, 64);
+        blit(cx - head / 2 - 1, top - 1, head + 2, head + 2, 40.0F, 8.0F, 8, 8, 64, 64);
+        blit(left, top + head, unit * 4, bodyH - unit * 2, 44.0F, 20.0F, 4, 12, 64, 64);
+        blit(left + unit * 12, top + head, unit * 4, bodyH - unit * 2, 44.0F, 20.0F, 4, 12, 64, 64);
+        blit(cx - bodyW / 2, top + head, bodyW, bodyH - unit * 2, 20.0F, 20.0F, 8, 12, 64, 64);
+        blit(cx - bodyW / 2, baseY - unit * 6, unit * 4, unit * 6, 4.0F, 20.0F, 4, 12, 64, 64);
+        blit(cx + 0, baseY - unit * 6, unit * 4, unit * 6, 4.0F, 20.0F, 4, 12, 64, 64);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+        // Santa hat: red cone + white brim + white pom.
+        int hatBase = top + unit;
+        AbstractGui.fill(cx - head / 2 - unit / 2, hatBase - unit, cx + head / 2 + unit / 2, hatBase, withAlpha(0xF5F7FA, alpha));
+        for (int i = 0; i < 5; i++) {
+            int w = (head + unit) - i * (unit * 3 / 2);
+            AbstractGui.fill(cx - w / 2, hatBase - unit - (i + 1) * unit, cx + w / 2, hatBase - unit - i * unit, withAlpha(0xD83232, alpha));
+        }
+        int pom = Math.max(2, unit * 2);
+        AbstractGui.fill(cx + head / 4, hatBase - unit * 6 - pom, cx + head / 4 + pom, hatBase - unit * 6, withAlpha(0xFFFFFF, alpha));
+
+        if (nametag != null && !nametag.isEmpty()) {
+            int tw = this.font.getStringWidth(nametag) + 8;
+            int ty = top - 14;
+            fillRounded(cx - tw / 2, ty, tw, 12, 3, withAlpha(0x0A0F18, alpha * 0.78F));
+            drawCenteredScaled(nametag, cx, ty + 2, 1.0F, withAlpha(TEXT, alpha), false);
         }
     }
 
-    /**
-     * Mint motes that drift upward and sway, like warm air rising. Nearer motes are bigger,
-     * brighter and faster, and shift against the mouse for a little parallax. Everything is
-     * computed from the clock, so there is no per-particle state.
-     */
-    private void renderUpdraft(int mouseX, int mouseY, float fade) {
-        if (PARTICLE_COUNT <= 0) {
-            return;
-        }
-        double time = (double) (net.minecraft.util.Util.milliTime() - this.animStart);
-        float px = (mouseX - this.width * 0.5F) / Math.max(1, this.width);
-        float py = (mouseY - this.height * 0.5F) / Math.max(1, this.height);
-        double travel = this.height + 40.0D;
+    // ---------------------------------------------------------------------
+    // Background: rotating 3D panorama + holiday scene props
+    // ---------------------------------------------------------------------
 
-        for (int i = 0; i < PARTICLE_COUNT; ++i) {
+    private void renderBackground(float partialTicks, float fade, int mx, int my) {
+        GlStateManager.disableAlphaTest();
+        GlStateManager.enableBlend();
+        this.panorama.render(partialTicks, fade);
+        GlStateManager.enableAlphaTest();
+
+        // Orange dusk sky tint + snowy blue lower wash.
+        fillGradient(0, 0, this.width, this.height, withAlpha(0x9B461C, 0.20F * fade), withAlpha(0x101B33, 0.48F * fade));
+        fillGradient(0, this.height * 2 / 3, this.width, this.height, 0x00000000, withAlpha(0x1A2A45, 0.35F * fade));
+        renderSoftGlow((int) (this.width * 0.20F), (int) (this.height * 0.16F), (int) (this.width * 0.36F), (int) (this.width * 0.20F), 0xFF8A30, (int) (34 * fade), 4);
+        renderSoftGlow((int) (this.width * 0.82F), (int) (this.height * 0.80F), (int) (this.width * 0.30F), (int) (this.width * 0.18F), BLUE, (int) (28 * fade), 4);
+
+        // Snow specks drifting across the scene.
+        long time = net.minecraft.util.Util.milliTime() - this.animStart;
+        for (int i = 0; i < 46; i++) {
             int h = i * 374761393 + 668265263;
             h = (h ^ (h >>> 13)) * 1274126177;
             h ^= h >>> 16;
             float r1 = (h & 0xFF) / 255.0F;
             float r2 = ((h >>> 8) & 0xFF) / 255.0F;
             float r3 = ((h >>> 16) & 0xFF) / 255.0F;
-
             float depth = 0.35F + r3 * 0.65F;
-            double speed = 0.012D + 0.030D * depth;
-            double t = (time * speed + r2 * travel) % travel;
-            float life = (float) (t / travel);
-            float envelope = MathHelper.sin(life * (float) Math.PI);
+            double travel = this.height + 30.0D;
+            double t = (time * (0.008D + 0.014D * depth) + r2 * travel) % travel;
+            int x = (int) (r1 * this.width + Math.sin(time * 0.0006D + i) * 12.0D);
+            int y = (int) t;
+            int a = (int) ((55 + 85 * depth) * fade);
+            AbstractGui.fill(x, y, x + (depth > 0.75F ? 2 : 1), y + (depth > 0.75F ? 2 : 1), withAlpha(0xE6F2FF, a / 255.0F));
+        }
 
-            float sway = (float) Math.sin(time * 0.0007D * (0.6D + r1) + i) * (6.0F + 10.0F * depth);
-            int x = (int) (r1 * this.width + sway - px * 40.0F * depth);
-            int y = (int) (this.height + 20.0D - t) - (int) (py * 20.0F * depth);
-
-            int a = (int) (envelope * (40.0F + 90.0F * depth) * fade);
-            if (a <= 2) {
-                continue;
-            }
-            int rgb = (i % 3 == 0) ? 0xB8E8D8 : ((i % 3 == 1) ? 0x8FCBB6 : 0x6B9C88);
-            int size = depth > 0.7F ? 2 : 1;
-            if (depth > 0.6F) {
-                fill(x - 1, y - 1, x + size + 1, y + size + 1, ((a / 4) << 24) | rgb);
-            }
-            fill(x, y, x + size, y + size, (a << 24) | rgb);
+        // Snowy ground silhouette along the bottom + warm torches.
+        int groundY = this.height - (int) (54 * s);
+        fillGradient(0, groundY - (int) (22 * s), this.width, this.height, 0x00000000, withAlpha(0xCBDCEF, 0.20F * fade));
+        for (int tx : new int[] { (int) (this.width * 0.14F), (int) (this.width * 0.86F) }) {
+            int ty = groundY - (int) (16 * s);
+            renderSoftGlow(tx, ty - (int) (8 * s), (int) (36 * s), (int) (28 * s), 0xFF9B36, (int) (75 * fade), 2);
+            AbstractGui.fill(tx - 1, ty, tx + 1, ty + (int) (16 * s), withAlpha(0x53341C, fade));
+            AbstractGui.fill(tx - 2, ty - (int) (6 * s), tx + 2, ty, withAlpha(0xFFC24A, fade));
         }
     }
 
-    /** A faint light that eases toward the mouse. */
-    private void renderSpotlight(int mouseX, int mouseY, float fade) {
-        if (!MOUSE_SPOTLIGHT) {
-            return;
-        }
-        if (this.spotX < 0.0F) {
-            this.spotX = mouseX;
-            this.spotY = mouseY;
-        }
-        this.spotX += (mouseX - this.spotX) * 0.12F;
-        this.spotY += (mouseY - this.spotY) * 0.12F;
-        renderSoftGlow((int) this.spotX, (int) this.spotY, 90, 90, 0x8FCBB6, (int) (20.0F * fade), 4);
-    }
-
-    // ---------------------------------------------------------------------
-    // Foreground pieces
-    // ---------------------------------------------------------------------
-
-    private void renderLogo(float f1) {
+    /** Holiday center scene: advent calendar, Santa-hat player, tree and blue presents. */
+    private void renderCenterScene(float alpha, int mx, int my) {
         int cx = this.width / 2;
-        float bob = MathHelper.sin((float) ((net.minecraft.util.Util.milliTime() - this.animStart) % 4000L) / 4000.0F * ((float) Math.PI * 2.0F)) * 2.0F;
-        int boxTop = this.groupTop + (int) bob;
+        int midY = (this.topBarH + (this.height - bottomH())) / 2;
+        int unit = Math.max(2, (int) (3 * s));
 
-        // Soft pulsing glow behind the logo.
-        float glowPulse = (MathHelper.sin((float) ((net.minecraft.util.Util.milliTime() - this.animStart) % 2600L) / 2600.0F * ((float) Math.PI * 2.0F)) + 1.0F) * 0.5F;
-        renderSoftGlow(cx, boxTop + LOGO_BOX_H / 2, this.btnW / 2 + 60, 38, 0x8FCBB6, (int) ((34 + glowPulse * 22.0F) * f1), 2);
+        // Holiday tree to the right of the character.
+        int treeX = cx + (int) (196 * s);
+        int treeBase = (int) (this.height - (int) (bottomH() * 0.42F));
+        int treeH = (int) (150 * s);
+        AbstractGui.fill(treeX - unit, treeBase, treeX + unit, treeBase + (int) (16 * s), withAlpha(0x4A321C, alpha));
+        for (int layer = 0; layer < 4; layer++) {
+            int ly = treeBase - treeH + layer * (treeH / 4);
+            int half = (int) ((18 + layer * 16) * s);
+            for (int row = 0; row < treeH / 4 + (int) (12 * s); row++) {
+                int w = (int) (half * (row + 1) / (float) (treeH / 4 + 12 * s));
+                AbstractGui.fill(treeX - w, ly + row, treeX + w, ly + row + 1, withAlpha(0x20583B, alpha));
+            }
+            AbstractGui.fill(treeX - half, ly, treeX + half, ly + Math.max(1, unit / 2), withAlpha(0xE8F4FF, alpha * 0.9F));
+        }
+        for (int i = 0; i < 7; i++) {
+            int ox = treeX + (int) (Math.sin(i * 2.3D) * 34 * s);
+            int oy = treeBase - treeH + (int) ((24 + i * 17) * s);
+            int o = Math.max(2, unit);
+            AbstractGui.fill(ox, oy, ox + o, oy + o, withAlpha(i % 2 == 0 ? 0x35EFCB : 0xFFD45B, alpha));
+        }
 
-        // Fit the logo inside its box, never larger than its own pixels.
-        float scale = Math.min(1.0F, Math.min((this.btnW + 30) / (float) LOGO_W, LOGO_BOX_H / (float) LOGO_H));
-        int drawW = Math.max(1, (int) (LOGO_W * scale));
-        int drawH = Math.max(1, (int) (LOGO_H * scale));
-        this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_TEXTURES);
+        // Blue presents at the tree's base.
+        drawPresent(treeX - (int) (46 * s), treeBase - (int) (20 * s), (int) (30 * s), (int) (20 * s), alpha);
+        drawPresent(treeX + (int) (10 * s), treeBase - (int) (26 * s), (int) (36 * s), (int) (26 * s), alpha);
+
+        // Advent calendar board to the left of the character.
+        int boardW = (int) (172 * s);
+        int boardH = (int) (124 * s);
+        int boardX = cx - (int) (340 * s);
+        int boardY = midY - boardH / 2;
+        renderPanel(boardX, boardY, boardW, boardH, (int) (8 * s), 0.0F, alpha * 0.95F, false);
+        drawScaledString("ADVENT CALENDAR", boardX + (int) (10 * s), boardY + (int) (8 * s), 1.15F * s, withAlpha(TEXT, alpha), false, true);
+        int cell = (int) (22 * s);
+        int gap = (int) (3 * s);
+        int gx = boardX + (int) (12 * s);
+        int gy = boardY + (int) (24 * s);
+        for (int i = 0; i < 24; i++) {
+            int col = i % 6;
+            int row = i / 6;
+            int x = gx + col * (cell + gap);
+            int y = gy + row * (cell + gap);
+            boolean ready = (i + 1) == 15;
+            fillRounded(x, y, cell, cell, (int) (2 * s), withAlpha(ready ? BLUE : PANEL_LIGHT, alpha * (ready ? 0.95F : 0.85F)));
+            String label = String.valueOf(i + 1);
+            drawCenteredScaled(label, x + cell / 2, y + (cell - (int) (8 * s)) / 2, 0.9F * s, withAlpha(ready ? TEXT : TEXT_DIM, alpha), false);
+        }
+        String doorLabel = "Door 15 is ready \u2192";
+        int btnY = boardY + boardH + (int) (8 * s);
+        int btnH = (int) (24 * s);
+        boolean doorHover = mx >= boardX && mx < boardX + boardW && my >= btnY && my < btnY + btnH;
+        fillRounded(boardX, btnY, boardW, btnH, (int) (5 * s), withAlpha(doorHover ? 0x3C60FF : BLUE, alpha));
+        drawCenteredScaled(doorLabel, boardX + boardW / 2, btnY + (btnH - (int) (8 * s)) / 2, 1.05F * s, withAlpha(TEXT, alpha), false);
+        hit(boardX, btnY, boardW, btnH, () -> showToast("Door 15 is ready! Check the Updraft Discord for holiday drops."), "Open Door 15");
+
+        // Player character with Santa hat and nametag.
+        int figH = (int) (132 * s);
+        int figY = (int) (this.height - bottomH() - (int) (10 * s));
+        String name = EaglerProfile.getName();
+        drawSkinFigure(cx, figY, figH, alpha, name + ", You");
+        hit(cx - (int) (48 * s), figY - figH, (int) (96 * s), figH,
+                () -> this.mc.displayGuiScreen(new GuiScreenEditProfile(this)), "Edit profile");
+
+        // Updraft wordmark + splash above the character.
+        drawScaledString("UPDRAFT", cx - stringW("UPDRAFT", 2.4F * s, true) / 2,
+                midY - (int) (118 * s), 2.4F * s, withAlpha(0x0A0F18, alpha * 0.45F), false, true);
+        drawScaledString("UPDRAFT", cx - stringW("UPDRAFT", 2.4F * s, true) / 2 - 1,
+                midY - (int) (118 * s) - 1, 2.4F * s, withAlpha(MINT, alpha), false, true);
+        drawCenteredScaled(this.splashText, cx, midY - (int) (92 * s), 0.95F * s, withAlpha(TEXT_DIM, alpha * 0.9F), false);
+    }
+
+    private void drawPresent(int x, int y, int w, int h, float alpha) {
+        fillRounded(x, y, w, h, 2, withAlpha(0x2B64D8, alpha));
+        fillRounded(x, y, w, Math.max(3, h / 5), 2, withAlpha(0x1B49B0, alpha));
+        AbstractGui.fill(x + w / 2 - 2, y, x + w / 2 + 2, y + h, withAlpha(0xDCE8FF, alpha));
+    }
+
+    private int bottomH() {
+        return Math.min(this.height - this.topBarH - 20, this.bottomH);
+    }
+
+    // ---------------------------------------------------------------------
+    // Top bar
+    // ---------------------------------------------------------------------
+
+    private void renderTopBar(float alpha, int mx, int my) {
+        int h = this.topBarH;
+        fill(0, 0, this.width, h, withAlpha(0x0A111C, alpha * 0.88F));
+        fill(0, h - 1, this.width, h, withAlpha(BLUE, alpha * 0.45F));
+
+        // Left: Updraft logo + wordmark.
+        int logo = Math.max(16, h - (int) (18 * s));
+        int logoX = this.pad;
+        int logoY = (h - logo) / 2;
+        drawEmblem(logoX, logoY, logo, alpha);
+        drawScaledString("UPDRAFT", logoX + logo + (int) (8 * s), (h - (int) (12 * s)) / 2 - 1,
+                1.4F * s, withAlpha(TEXT, alpha), false, true);
+        hit(logoX, logoY, logo + stringW("UPDRAFT", 1.4F * s, true) + (int) (12 * s), h,
+                () -> showToast("Updraft Client  |  " + EaglercraftVersion.projectForkVersion), "Updraft Client");
+
+        // Center: navigation tabs.
+        int tabW = (int) (86 * s);
+        int totalW = tabW * TABS.length;
+        int startX = (this.width - totalW) / 2;
+        for (int i = 0; i < TABS.length; i++) {
+            final String tab = TABS[i];
+            int x = startX + i * tabW;
+            boolean selected = tab.equals(this.activeTab);
+            boolean hover = mx >= x && mx < x + tabW && my >= 0 && my < h;
+            int color = selected ? TEXT : (hover ? 0xD4DFEE : TEXT_DIM);
+            drawCenteredScaled(tab, x + tabW / 2, (h - (int) (9 * s)) / 2 - 1,
+                    1.1F * s, withAlpha(color, alpha), selected);
+            if (selected) {
+                AbstractGui.fill(x + (int) (10 * s), h - 3, x + tabW - (int) (10 * s), h, withAlpha(BLUE, alpha));
+            }
+            hit(x, 0, tabW, h, () -> onTab(tab), tab);
+        }
+
+        // Right: icon controls + profile + window buttons.
+        int size = Math.max(20, h - (int) (14 * s));
+        int y = (h - size) / 2;
+        int right = this.width - this.pad;
+        int gap = Math.max(2, (int) (4 * s));
+
+        right -= size;
+        drawTopIcon(right, y, size, alpha, Glyph.CLOSE, "Quit Game", () -> this.mc.shutdown());
+        right -= gap + size;
+        drawTopIcon(right, y, size, alpha, Glyph.FULLSCREEN, "Fullscreen", () -> this.mc.mainWindow.toggleFullscreen());
+
+        int profileW = (int) (104 * s);
+        right -= gap + profileW;
+        renderPanel(right, y, profileW, size, (int) (5 * s), 0.0F, alpha * 0.8F, false);
+        int head = size - 4;
         GlStateManager.enableBlend();
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, f1);
-        blit(cx - drawW / 2, boxTop + (LOGO_BOX_H - drawH) / 2, drawW, drawH,
-                0.0F, 0.0F, LOGO_W, LOGO_H, LOGO_W, LOGO_H);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, alpha);
+        this.mc.getTextureManager().bindTexture(EaglerProfile.getActiveSkinResourceLocation());
+        blit(right + 2, y + 2, head, head, 8.0F, 8.0F, 8, 8, 64, 64);
+        blit(right + 2, y + 2, head, head, 40.0F, 8.0F, 8, 8, 64, 64);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        String pname = this.font.trimStringToWidth(EaglerProfile.getName(), profileW - head - 10);
+        drawScaledString(pname, right + head + 7, y + (size - 8) / 2, 1.0F, withAlpha(TEXT, alpha), false, false);
+        hit(right, y, profileW, size, () -> this.mc.displayGuiScreen(new GuiScreenEditProfile(this)), "Edit profile");
+        right -= gap;
+
+        right -= size;
+        drawTopIcon(right, y, size, alpha, Glyph.MORE, "More", () -> this.mc.displayGuiScreen(new CreditsScreen()));
+        right -= gap + size;
+        drawTopIcon(right, y, size, alpha, Glyph.GEAR, "Settings", () -> this.mc.displayGuiScreen(new OptionsScreen(this, this.mc.gameSettings)));
+        right -= gap + size;
+        drawTopIcon(right, y, size, alpha, Glyph.SLIDERS, "Mods & Options", () -> this.mc.displayGuiScreen(new ModsScreen(this)));
+        right -= gap + size;
+        drawTopIcon(right, y, size, alpha, Glyph.BELL, "Notifications", () -> showToast(updateAvailable ? "Update available! See the update panel." : "No new notifications."));
+        right -= gap + size;
+        drawTopIcon(right, y, size, alpha, Glyph.DISCORD, "Join Discord: " + DISCORD_TEXT, () -> EagRuntime.openLink(DISCORD_URL));
     }
 
-    /** Modern splash badge floating above the logo, with a soft pulse and glow. */
-    private void renderSplash(float alpha) {
-        if (this.splashText == null || this.splashText.isEmpty() || alpha <= 0.01F) {
-            return;
-        }
-        long t = net.minecraft.util.Util.milliTime() - this.animStart;
-        int cx = this.width / 2;
-        int textW = this.font.getStringWidth(this.splashText);
-        int w = textW + 24;
-        int h = 16;
-        int x = cx - w / 2;
-        int y = this.groupTop - 22 + (int) (MathHelper.sin(t * 0.002F) * 1.5F);
-        if (y < 4) {
-            y = 4;
-        }
-
-        float pulse = 0.5F + 0.5F * MathHelper.sin(t * 0.004F);
-        renderSoftGlow(cx, y + h / 2, w / 2 + 12, 11, 0x8FCBB6,
-                (int) ((20.0F + 14.0F * pulse) * alpha), 2);
-
-        fillRounded(x, y, w, h, withAlpha(0x0E1412, alpha * 0.86F));
-        outlineRounded(x, y, w, h, withAlpha(0x8FCBB6, alpha * 0.72F), withAlpha(0x26332E, alpha * 0.72F));
-
-        int ax = x + 9;
-        int ay = y + h / 2;
-        int accent = withAlpha(0x8FCBB6, alpha);
-        fill(ax - 1, ay - 1, ax + 2, ay + 2, accent);
-        fill(ax, ay - 2, ax + 1, ay + 3, accent);
-        fill(ax - 2, ay, ax + 3, ay + 1, accent);
-
-        this.font.drawStringWithShadow(this.splashText, (float) (x + 16), (float) (y + (h - 8) / 2),
-                withAlpha(0xDCE8E2, alpha));
+    private void drawTopIcon(int x, int y, int size, float alpha, Glyph glyph, String tooltip, Runnable action) {
+        boolean hovered = lastMouseX >= x && lastMouseX < x + size && lastMouseY >= y && lastMouseY < y + size;
+        fillRounded(x, y, size, size, (int) (5 * s), withAlpha(hovered ? PANEL_LIGHT : 0x101824, alpha * (hovered ? 0.95F : 0.55F)));
+        glyph.draw(x, y, size, withAlpha(hovered ? TEXT : TEXT_DIM, alpha));
+        hit(x, y, size, size, action, tooltip);
     }
 
-    /** Small status pill under the link cards. Only drawn once setServerStatus / setServerOffline has been called. */
-    private void renderServerPill(int mouseX, int mouseY, float alpha) {
-        if (this.width < MIN_WIDTH_FOR_CORNERS || serverState == 0) {
-            return;
+    private void onTab(String tab) {
+        net.minecraft.client.mod.ModSounds.click(this.mc);
+        if ("Play".equals(tab)) {
+            this.activeTab = "Play";
+        } else if ("Wardrobe".equals(tab)) {
+            this.activeTab = "Play";
+            this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
+        } else if ("Social".equals(tab)) {
+            this.activeTab = "Play";
+            this.mc.displayGuiScreen(new GuiSocialInfoScreen("Updraft Social",
+                    "Chat with friends on " + DISCORD_TEXT + "\nPress Enter on the main menu for social shortcuts.", this));
+        } else {
+            this.activeTab = tab;
         }
-        int x = 8;
-        int y = this.serverPillY();
-        boolean hovered = this.isOverServerPill(mouseX, mouseY);
-        boolean online = serverState == 1;
+    }
 
-        fillRounded(x, y, CARD_W, 14, withAlpha(hovered ? 0x1B2723 : 0x0E1412, alpha * 0.9F));
-        outlineRounded(x, y, CARD_W, 14, withAlpha(hovered ? 0x8FCBB6 : 0x26332E, alpha), withAlpha(0x26332E, alpha));
+    private void renderTabOverlay(float alpha) {
+        int w = (int) (460 * s);
+        int h = (int) (220 * s);
+        int x = (this.width - w) / 2;
+        int y = (this.topBarH + this.height - bottomH()) / 2 - h / 2;
+        renderPanel(x, y, w, h, (int) (10 * s), 0.0F, alpha * 0.96F, false);
+        drawScaledString(this.activeTab.toUpperCase(), x + (int) (20 * s), y + (int) (18 * s), 1.8F * s, withAlpha(MINT, alpha), false, true);
 
-        float pulse = online ? 0.65F + 0.35F * MathHelper.sin((float) ((net.minecraft.util.Util.milliTime() - this.animStart) % 2000L) / 2000.0F * ((float) Math.PI * 2.0F)) : 1.0F;
-        fill(x + 6, y + 5, x + 10, y + 9, withAlpha(online ? 0x5BE38C : 0xE35B5B, alpha * pulse));
-        String text = online
-                ? serverOnline + " / " + serverMax + (serverPing >= 0 ? "  \u2022  " + serverPing + " ms" : "")
-                : "Server offline";
-        this.drawString(this.font, text, x + 14, y + 3, withAlpha(online ? 0xDCE8E2 : 0xF0B4B4, alpha));
-        if (hovered) {
-            Mouse.showCursor(EnumCursorType.HAND);
+        String line1;
+        String line2;
+        if ("Marketplace".equals(this.activeTab)) {
+            line1 = "Updraft Marketplace";
+            line2 = "Community content and cosmetic drops are coming soon.";
+        } else if ("Stats".equals(this.activeTab)) {
+            line1 = serverState == 1 ? ("Updraft Network: " + serverOnline + " / " + serverMax + " online") : "Updraft Statistics";
+            line2 = "Join " + DISCORD_TEXT + " for events, stats and announcements.";
+        } else {
+            line1 = updateAvailable ? "An Updraft update is available!" : "Updraft " + EaglercraftVersion.projectForkVersion;
+            line2 = "Follow " + DISCORD_TEXT + " for the latest news and release notes.";
         }
+        drawScaledString(line1, x + (int) (20 * s), y + (int) (62 * s), 1.3F * s, withAlpha(TEXT, alpha), false, false);
+        drawScaledString(line2, x + (int) (20 * s), y + (int) (86 * s), 1.0F * s, withAlpha(TEXT_DIM, alpha), false, false);
+
+        int bw = (int) (150 * s);
+        int bh = (int) (30 * s);
+        int bx = x + (int) (20 * s);
+        int by = y + h - bh - (int) (20 * s);
+        fillRounded(bx, by, bw, bh, (int) (6 * s), withAlpha(BLUE, alpha));
+        drawCenteredScaled("Back to Play", bx + bw / 2, by + (bh - (int) (8 * s)) / 2, 1.1F * s, withAlpha(TEXT, alpha), false);
+        hit(bx, by, bw, bh, () -> onTab("Play"), "Play");
     }
 
     // ---------------------------------------------------------------------
-    // Main render
+    // Bottom-left dock
     // ---------------------------------------------------------------------
 
-    public void render(int rawMouseX, int rawMouseY, float partialTicks) {
+    private void renderBottomLeft(float alpha, int mx, int my) {
+        int x = this.pad;
+        int w = Math.min((int) (300 * s), this.width * 2 / 5 - this.pad);
+        if (w < 140) return;
+        int y = this.height - this.pad;
+        int gap = Math.max(3, (int) (6 * s));
+
+        // Small buttons row: notification badge, background/gallery, mute.
+        int smallH = (int) (26 * s);
+        y -= smallH;
+        int smallW = (int) (40 * s);
+        for (int i = 0; i < 3; i++) {
+            int bx = x + i * (smallW + gap);
+            boolean hover = mx >= bx && mx < bx + smallW && my >= y && my < y + smallH;
+            fillRounded(bx, y, smallW, smallH, (int) (5 * s), withAlpha(hover ? PANEL_LIGHT : PANEL, alpha * 0.88F));
+            Glyph g = i == 0 ? Glyph.BELL : (i == 1 ? Glyph.IMAGE : (muted ? Glyph.MUTED : Glyph.SOUND));
+            g.draw(bx + (smallW - 10) / 2, y + (smallH - 10) / 2, 10, withAlpha(hover ? TEXT : TEXT_DIM, alpha));
+            if (i == 0 && notificationCount > 0) {
+                fillRounded(bx + smallW - 12, y - 3, 12, 12, 6, withAlpha(BLUE, alpha));
+                drawCenteredScaled(String.valueOf(notificationCount), bx + smallW - 6, y - 1, 0.85F, withAlpha(TEXT, alpha), false);
+            }
+            final int idx = i;
+            hit(bx, y, smallW, smallH, () -> {
+                if (idx == 0) { notificationCount = 0; showToast("No pending notifications."); }
+                else if (idx == 1) { this.mc.displayGuiScreen(new ModsScreen(this)); }
+                else { muted = !muted; showToast(muted ? "Audio muted" : "Audio unmuted"); }
+            }, i == 0 ? "Notifications" : (i == 1 ? "Backgrounds & Mods" : (muted ? "Unmute" : "Mute")));
+        }
+
+        // Profile card: head, name, add-friend icon.
+        y -= gap;
+        int cardH = (int) (44 * s);
+        int cardY = y - cardH;
+        renderPanel(x, cardY, w, cardH, (int) (7 * s), 0.0F, alpha * 0.9F, false);
+        int head = cardH - 10;
+        GlStateManager.enableBlend();
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, alpha);
+        this.mc.getTextureManager().bindTexture(EaglerProfile.getActiveSkinResourceLocation());
+        blit(x + 5, cardY + 5, head, head, 8.0F, 8.0F, 8, 8, 64, 64);
+        blit(x + 5, cardY + 5, head, head, 40.0F, 8.0F, 8, 8, 64, 64);
+        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        drawScaledString(EaglerProfile.getName(), x + head + 12, cardY + (cardH - (int) (9 * s)) / 2 - 1,
+                1.1F * s, withAlpha(TEXT, alpha), false, true);
+        int addX = x + w - smallH + 2;
+        int addY = cardY + (cardH - (smallH - 4)) / 2;
+        fillRounded(addX, addY, smallH - 4, smallH - 4, 4, withAlpha(PANEL_LIGHT, alpha));
+        AbstractGui.fill(addX + (smallH - 4) / 2 - 1, addY + 4, addX + (smallH - 4) / 2 + 1, addY + smallH - 8, withAlpha(TEXT, alpha));
+        AbstractGui.fill(addX + 4, addY + (smallH - 4) / 2 - 1, addX + smallH - 8, addY + (smallH - 4) / 2 + 1, withAlpha(TEXT, alpha));
+        hit(addX, addY, smallH - 4, smallH - 4, () -> EagRuntime.openLink(DISCORD_URL), "Add friend on Discord");
+        hit(x, cardY, w - smallH, cardH, () -> this.mc.displayGuiScreen(new GuiScreenEditProfile(this)), "Edit profile");
+        y = cardY;
+
+        // Social shortcut line.
+        y -= gap;
+        int shortcutH = (int) (20 * s);
+        int shortcutY = y - shortcutH;
+        drawScaledString("Press Enter to open Social", x + (int) (4 * s), shortcutY + (shortcutH - (int) (8 * s)) / 2,
+                        0.95F * s, withAlpha(TEXT_DIM, alpha), false, false);
+        hit(x, shortcutY, w, shortcutH, () -> onTab("Social"), "Open Social");
+        y = shortcutY;
+
+        // Media player card.
+        y -= gap;
+        int mediaH = (int) (50 * s);
+        int mediaY = y - mediaH;
+        renderPanel(x, mediaY, w, mediaH, (int) (7 * s), 0.0F, alpha * 0.9F, false);
+        String title = mediaPlaying ? "Playing ambience" : "Nothing playing";
+        String sub = mediaPlaying ? "Updraft Radio" : "Play something in another app";
+        drawScaledString(title, x + (int) (10 * s), mediaY + (int) (7 * s), 1.1F * s, withAlpha(TEXT, alpha), false, true);
+        drawScaledString(sub, x + (int) (10 * s), mediaY + (int) (21 * s), 0.9F * s, withAlpha(TEXT_DIM, alpha), false, false);
+        int barY = mediaY + mediaH - (int) (8 * s);
+        AbstractGui.fill(x + (int) (10 * s), barY, x + w - (int) (10 * s), barY + 2, withAlpha(0x334155, alpha));
+        AbstractGui.fill(x + (int) (10 * s), barY, x + (int) (10 * s) + (int) ((w - 20 * s) * (mediaPlaying ? 0.35F : 0.0F)), barY + 2, withAlpha(MINT, alpha));
+        int ctrlX = x + w - (int) (62 * s);
+        Glyph.PREV.draw(ctrlX, mediaY + (int) (14 * s), 12, withAlpha(TEXT_DIM, alpha));
+        Glyph.PLAY.draw(ctrlX + (int) (16 * s), mediaY + (int) (14 * s), 12, withAlpha(TEXT, alpha));
+        Glyph.NEXT.draw(ctrlX + (int) (32 * s), mediaY + (int) (14 * s), 12, withAlpha(TEXT_DIM, alpha));
+        hit(ctrlX, mediaY + (int) (10 * s), (int) (48 * s), (int) (24 * s),
+                () -> { mediaPlaying = !mediaPlaying; showToast(mediaPlaying ? "Now playing ambience" : "Playback paused"); }, "Media controls");
+    }
+
+    // ---------------------------------------------------------------------
+    // Bottom-right dock
+    // ---------------------------------------------------------------------
+
+    private void renderBottomRight(float alpha, int mx, int my) {
+        int w = Math.min((int) (300 * s), this.width * 2 / 5 - this.pad);
+        if (w < 140) return;
+        int x = this.width - this.pad - w;
+        int y = this.height - this.pad;
+        int gap = Math.max(3, (int) (6 * s));
+
+        // Footer: "0 saved" + "All servers →".
+        int footH = (int) (16 * s);
+        y -= footH;
+        drawScaledString("0 saved", x + (int) (2 * s), y, 0.9F * s, withAlpha(TEXT_DIM, alpha), false, false);
+        String all = "All servers \u2192";
+        int allW = stringW(all, 0.9F * s, false);
+        int allX = x + w - allW - (int) (2 * s);
+        drawScaledString(all, allX, y, 0.9F * s, withAlpha(MINT, alpha), false, false);
+        hit(allX - 4, y - 2, allW + 8, footH + 4, () -> this.mc.displayGuiScreen(new MultiplayerScreen(this)), "All servers");
+        y -= gap;
+
+        // Large blue action button.
+        int actionH = (int) (38 * s);
+        int actionY = y - actionH;
+        boolean aHover = mx >= x && mx < x + w && my >= actionY && my < actionY + actionH;
+        fillRounded(x, actionY, w, actionH, (int) (7 * s), withAlpha(aHover ? 0x4260FF : BLUE, alpha));
+        drawCenteredScaled(multiplayerMode ? "Choose a server" : "Play Singleplayer",
+                x + w / 2, actionY + (actionH - (int) (9 * s)) / 2, 1.35F * s, withAlpha(TEXT, alpha), true);
+        hit(x, actionY, w, actionH, () -> {
+            if (multiplayerMode) this.mc.displayGuiScreen(new MultiplayerScreen(this));
+            else this.mc.displayGuiScreen(new WorldSelectionScreen(this));
+        }, multiplayerMode ? "Choose a server" : "Play Singleplayer");
+        y = actionY;
+
+        // Server card.
+        y -= gap;
+        int cardH = (int) (78 * s);
+        int cardY = y - cardH;
+        renderPanel(x, cardY, w, cardH, (int) (7 * s), 0.0F, alpha * 0.9F, false);
+        drawScaledString("Updraft Network", x + (int) (12 * s), cardY + (int) (10 * s), 1.15F * s, withAlpha(TEXT, alpha), false, true);
+        String status = serverState == 1 ? (serverOnline + " / " + serverMax + " online" + (serverPing >= 0 ? " \u2022 " + serverPing + " ms" : ""))
+                : (serverState == 2 ? "Server offline" : "You have no servers yet");
+        drawScaledString(status, x + (int) (12 * s), cardY + (int) (28 * s), 0.95F * s,
+                withAlpha(serverState == 2 ? 0xF0A0A0 : TEXT_DIM, alpha), false, false);
+        int addW = (int) (100 * s);
+        int addH = (int) (22 * s);
+        int addX = x + w - addW - (int) (10 * s);
+        int addY = cardY + cardH - addH - (int) (10 * s);
+        fillRounded(addX, addY, addW, addH, (int) (4 * s), withAlpha(PANEL_LIGHT, alpha));
+        drawCenteredScaled("Add server", addX + addW / 2, addY + (addH - (int) (8 * s)) / 2, 1.0F * s, withAlpha(TEXT, alpha), false);
+        hit(addX, addY, addW, addH, () -> this.mc.displayGuiScreen(new MultiplayerScreen(this)), "Add server");
+        y = cardY;
+
+        // Singleplayer / Multiplayer switch.
+        y -= gap;
+        int swH = (int) (26 * s);
+        int swY = y - swH;
+        renderPanel(x, swY, w, swH, (int) (6 * s), 0.0F, alpha * 0.85F, false);
+        int half = w / 2;
+        if (multiplayerMode) {
+            fillRounded(x + half, swY + 2, half - 2, swH - 4, (int) (4 * s), withAlpha(BLUE, alpha * 0.85F));
+        } else {
+            fillRounded(x + 2, swY + 2, half - 2, swH - 4, (int) (4 * s), withAlpha(BLUE, alpha * 0.85F));
+        }
+        drawCenteredScaled("Singleplayer", x + half / 2, swY + (swH - (int) (8 * s)) / 2, 1.0F * s,
+                withAlpha(TEXT, alpha), multiplayerMode);
+        drawCenteredScaled("Multiplayer", x + half + half / 2, swY + (swH - (int) (8 * s)) / 2, 1.0F * s,
+                withAlpha(TEXT, alpha), !multiplayerMode);
+        hit(x, swY, half, swH, () -> multiplayerMode = false, "Singleplayer");
+        hit(x + half, swY, half, swH, () -> multiplayerMode = true, "Multiplayer");
+    }
+
+    // ---------------------------------------------------------------------
+    // Main render & input
+    // ---------------------------------------------------------------------
+
+    public void render(int mx, int my, float partialTicks) {
+        this.lastMouseX = mx;
+        this.lastMouseY = my;
+        this.hits.clear();
         GlStateManager.enableAlphaTest();
         GlStateManager.enableBlend();
-
-        // Parallax: ease toward the mouse, then shift the whole UI layer a few pixels the
-        // opposite way. Mouse coordinates are corrected by the shift so hover and clicks line up.
-        float targetX = MathHelper.clamp((rawMouseX - this.width * 0.5F) / Math.max(1.0F, this.width * 0.5F), -1.0F, 1.0F);
-        float targetY = MathHelper.clamp((rawMouseY - this.height * 0.5F) / Math.max(1.0F, this.height * 0.5F), -1.0F, 1.0F);
-        this.parX += (targetX - this.parX) * 0.08F;
-        this.parY += (targetY - this.parY) * 0.08F;
-        this.uiShiftX = (int) (-this.parX * UI_PARALLAX);
-        this.uiShiftY = (int) (-this.parY * UI_PARALLAX);
-        int mouseX = rawMouseX - this.uiShiftX;
-        int mouseY = rawMouseY - this.uiShiftY;
 
         if (this.firstRenderTime == 0L && this.showFadeInAnimation) {
             this.firstRenderTime = net.minecraft.util.Util.milliTime();
         }
         float f = this.showFadeInAnimation ? (float) (net.minecraft.util.Util.milliTime() - this.firstRenderTime) / 1000.0F : 1.0F;
         float bgFade = MathHelper.clamp(f, 0.0F, 1.0F);
-
-        // Background: the same full-screen artwork used by the loading screen.
-        fill(0, 0, this.width, this.height, 0xFF000000);
-        LoadingBackground.renderCover(this.width, this.height, bgFade);
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-        if (EDGE_VIGNETTE) {
-            this.renderVignette(bgFade);
-        }
-        this.renderUpdraft(rawMouseX, rawMouseY, bgFade);
-        this.renderSpotlight(rawMouseX, rawMouseY, bgFade);
+        this.renderBackground(partialTicks, bgFade, mx, my);
 
         float f1 = this.showFadeInAnimation ? MathHelper.clamp(f - 1.0F, 0.0F, 1.0F) : 1.0F;
         int l = MathHelper.ceil(f1 * 255.0F) << 24;
         if ((l & -67108864) != 0) {
-            // Everything from here on is the UI layer, shifted by the parallax offset.
-            GlStateManager.pushMatrix();
-            GlStateManager.translatef((float) this.uiShiftX, (float) this.uiShiftY, 0.0F);
-            GlStateManager.color4f(1.0F, 1.0F, 1.0F, f1);
-
-            this.renderLogo(f1);
-            this.renderSplash(f1);
-
-            // Footer: version centered at the bottom, credit link bottom-right, studio line bottom-left.
-            String version = EaglercraftVersion.projectForkName + " (" + EaglercraftVersion.projectForkVersion + ")"
-                    + (this.mc.isDemo() ? " Demo" : "");
-            this.drawCenteredString(this.font, version, this.width / 2, this.height - 10, withAlpha(0x8A9A93, f1));
-            this.drawString(this.font, "CRAFTED BY UPDRAFT STUDIOS", 4, this.height - 10, withAlpha(0x5E6C66, f1));
-
-            String lbl = "CREDITS.txt";
-            int w = this.font.getStringWidth(lbl) * 3 / 4;
-            boolean creditsHover = this.isOverCredits(mouseX, mouseY);
-            if (creditsHover) {
-                Mouse.showCursor(EnumCursorType.HAND);
+            if ("Play".equals(this.activeTab)) {
+                this.renderCenterScene(f1, mx, my);
+                this.renderBottomLeft(f1, mx, my);
+                this.renderBottomRight(f1, mx, my);
+            } else {
+                this.renderTabOverlay(f1);
             }
-            GlStateManager.pushMatrix();
-            GlStateManager.translated((double) (this.width - w - 4), (double) (this.height - 8), 0.0D);
-            GlStateManager.scalef(0.75F, 0.75F, 0.75F);
-            this.drawString(this.font, lbl, 0, 0, withAlpha(creditsHover ? 0xFFFFFF : 0x7C8A84, f1));
-            GlStateManager.popMatrix();
-
-            this.renderServerPill(mouseX, mouseY, f1);
+            this.renderTopBar(f1, mx, my);
 
             if (this.openGLWarning1 != null) {
                 this.openGLWarning1.render(l);
             }
-
             for (Widget widget : this.buttons) {
                 widget.setAlpha(f1);
             }
-
             if (this.updateOverlay != null) {
-                this.updateOverlay.render(mouseX, mouseY, partialTicks);
+                this.updateOverlay.render(mx, my, partialTicks);
             }
+            super.render(mx, my, partialTicks);
 
-            super.render(mouseX, mouseY, partialTicks);
-
-            GlStateManager.popMatrix();
+            HitBox hover = hoveredHit(mx, my);
+            if (hover != null) {
+                Mouse.showCursor(EnumCursorType.HAND);
+                if (hover.tooltip != null) {
+                    int tw = this.font.getStringWidth(hover.tooltip) + 12;
+                    int tx = MathHelper.clamp(mx + 10, 2, this.width - tw - 2);
+                    int ty = MathHelper.clamp(my - 20, 2, this.height - 18);
+                    fillRounded(tx, ty, tw, 16, 2, withAlpha(0x0A111C, f1 * 0.94F));
+                    drawScaledString(hover.tooltip, tx + 6, ty + 4, 1.0F, withAlpha(TEXT, f1), false, false);
+                }
+            }
+            if (this.toast != null && net.minecraft.util.Util.milliTime() < this.toastUntil) {
+                int tw = this.font.getStringWidth(this.toast) + 24;
+                int tx = (this.width - tw) / 2;
+                int ty = this.topBarH + (int) (12 * s);
+                fillRounded(tx, ty, tw, 24, (int) (5 * s), withAlpha(0x0A111C, f1 * 0.94F));
+                fillRounded(tx, ty, 3, 24, 1, withAlpha(MINT, f1));
+                drawCenteredScaled(this.toast, this.width / 2, ty + 8, 1.0F, withAlpha(TEXT, f1), false);
+            }
         }
     }
 
-    public boolean mouseClicked(double rawClickX, double rawClickY, int button) {
-        // The UI is drawn shifted by the parallax offset, so move the click into the same space.
-        double clickX = rawClickX - this.uiShiftX;
-        double clickY = rawClickY - this.uiShiftY;
-
-        if (this.isOverCredits(clickX, clickY)) {
-            String resStr = EagRuntime.getResourceString("/assets/eagler/CREDITS.txt");
-            if (resStr != null) {
-                this.mc.displayGuiScreen(new CreditsScreen());
+    public boolean mouseClicked(double clickX, double clickY, int button) {
+        if (button == 0) {
+            HitBox hit = hoveredHit((int) clickX, (int) clickY);
+            if (hit != null && hit.action != null) {
+                net.minecraft.client.mod.ModSounds.click(this.mc);
+                hit.action.run();
                 return true;
             }
         }
-        if (button == 0 && this.isOverServerPill(clickX, clickY)) {
-            net.minecraft.client.mod.ModSounds.click(this.mc);
-            this.mc.displayGuiScreen(new MultiplayerScreen(this));
-            return true;
-        }
         if (super.mouseClicked(clickX, clickY, button)) {
             return true;
-        } else if (this.openGLWarning1 != null && this.openGLWarning1.mouseClicked(clickX, clickY)) {
+        }
+        return this.openGLWarning1 != null && this.openGLWarning1.mouseClicked(clickX, clickY);
+    }
+
+    public boolean keyTyped(char typedChar, int keyCode) {
+        if (keyCode == 28 && "Play".equals(this.activeTab)) { // Enter
+            onTab("Social");
             return true;
         }
-        return false;
+        return super.keyTyped(typedChar, keyCode);
     }
 
     public void removed() {
 
     }
 
-    private void deleteDemoWorld(boolean p_213087_1_) {
-        if (p_213087_1_) {
-            SaveFormat saveformat = this.mc.getSaveLoader();
-            saveformat.deleteWorldDirectory("Demo_World");
-        }
+    // ---------------------------------------------------------------------
+    // Pixel glyphs for the top bar and dock icons (16x16)
+    // ---------------------------------------------------------------------
 
-        this.mc.displayGuiScreen(this);
-    }
-
-    /**
-     * 16x16 pixel-art glyphs used on the buttons, so every action has a
-     * recognisable icon without needing extra textures.
-     */
-    enum MenuIcon {
-        SINGLEPLAYER(
-                "................",
-                ".....######.....",
-                "....########....",
-                "....########....",
-                "....########....",
-                ".....######.....",
-                "................",
-                "...##########...",
-                "..############..",
-                ".##############.",
-                ".##############.",
-                ".##############.",
-                "..############..",
-                "...##########...",
-                "................",
-                "................"),
-        MULTIPLAYER(
-                "................",
-                "....###...###...",
-                "...#####.#####..",
-                "...#####.#####..",
-                "....###...###...",
-                "................",
-                "...####..####...",
-                "..######.######.",
-                "..######.######.",
-                "..#####..#####..",
-                "..####....####..",
-                "..###......###..",
-                "................",
-                "................",
-                "................",
-                "................"),
+    enum Glyph {
         DISCORD(
                 "................",
                 "...##########...",
@@ -759,7 +888,41 @@ public class MainMenuScreen extends Screen {
                 ".###............",
                 "................",
                 "................"),
-        OPTIONS(
+        BELL(
+                "................",
+                ".......##.......",
+                "......####......",
+                ".....######.....",
+                "....########....",
+                "....########....",
+                "...##########...",
+                "...##########...",
+                "...##########...",
+                "..############..",
+                "..############..",
+                "................",
+                ".......##.......",
+                "......####......",
+                "................",
+                "................"),
+        SLIDERS(
+                "................",
+                "..##............",
+                "..##............",
+                "..##........##..",
+                "..##........##..",
+                "............##..",
+                "....####....##..",
+                "....####........",
+                "................",
+                "........####....",
+                "........####....",
+                "..##....####....",
+                "..##............",
+                "..##............",
+                "................",
+                "................"),
+        GEAR(
                 "................",
                 ".....##..##.....",
                 ".....##..##.....",
@@ -775,6 +938,57 @@ public class MainMenuScreen extends Screen {
                 "...############.",
                 ".....##..##.....",
                 ".....##..##.....",
+                "................"),
+        MORE(
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "..##..##..##....",
+                "..##..##..##....",
+                "..##..##..##....",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................"),
+        FULLSCREEN(
+                "................",
+                "..############..",
+                "..##........##..",
+                "..##.######.##..",
+                "..##.#....#.##..",
+                "..##.#....#.##..",
+                "..##.#....#.##..",
+                "..##.#....#.##..",
+                "..##.#....#.##..",
+                "..##.######.##..",
+                "..##........##..",
+                "..############..",
+                "................",
+                "................",
+                "................",
+                "................"),
+        CLOSE(
+                "................",
+                "................",
+                "..##........##..",
+                "...##......##...",
+                "....##....##....",
+                ".....##..##.....",
+                "......####......",
+                ".......##.......",
+                "......####......",
+                ".....##..##.....",
+                "....##....##....",
+                "...##......##...",
+                "..##........##..",
+                "................",
+                "................",
                 "................"),
         PLAY(
                 "................",
@@ -793,279 +1007,107 @@ public class MainMenuScreen extends Screen {
                 "................",
                 "................",
                 "................"),
-        MODS(
+        PREV(
                 "................",
                 "................",
-                "..######..######",
-                "..######..######",
-                "..######..######",
-                "..######..######",
-                "..######..######",
-                "................",
-                "..######..######",
-                "..######..######",
-                "..######..######",
-                "..######..######",
-                "..######..######",
-                "................",
-                "................",
-                "................"),
-        HOME(
-                "................",
-                ".......##.......",
-                "......####......",
-                ".....######.....",
-                "....########....",
-                "...##########...",
+                "..##............",
+                "..####..........",
+                "..######........",
+                "..########......",
+                "..##########....",
                 "..############..",
-                ".##############.",
-                ".##############.",
-                ".##############.",
-                ".##..##..##..##.",
-                ".##..##..##..##.",
-                ".##..##..##..##.",
-                ".##############.",
-                ".##############.",
-                "................"),
-        TRASH(
+                "..##########....",
+                "..########......",
+                "..######........",
+                "..####..........",
+                "..##............",
                 "................",
-                "...##########...",
+                "................",
+                "................"),
+        NEXT(
+                "................",
+                "................",
+                "............##..",
+                "..........####..",
+                "........######..",
+                "......########..",
+                "....##########..",
                 "..############..",
-                ".....######.....",
-                "....########....",
-                "....########....",
-                "....########....",
-                "....########....",
-                "....########....",
-                "....########....",
-                "....########....",
-                ".....######.....",
-                "................",
+                "....##########..",
+                "......########..",
+                "........######..",
+                "..........####..",
+                "............##..",
                 "................",
                 "................",
                 "................"),
-        QUIT(
+        IMAGE(
+                "................",
+                ".##############.",
+                ".##..........##.",
+                ".##...####...##.",
+                ".##..######..##.",
+                ".##..######..##.",
+                ".##...####...##.",
+                ".##..........##.",
+                ".##..##...##..##",
+                ".##.####.####.##",
+                ".##..##...##..##",
+                ".##..........##.",
+                ".##############.",
+                "................",
+                "................",
+                "................"),
+        SOUND(
                 "................",
                 ".......##.......",
+                "......###.......",
+                ".....####...##..",
+                "..#######..###..",
+                "..########.####.",
+                "..#############.",
+                "..#############.",
+                "..########.####.",
+                "..#######..###..",
+                ".....####...##..",
+                "......###.......",
                 ".......##.......",
-                "....##.##.##....",
-                "...##..##..##...",
-                "..##...##...##..",
-                "..##........##..",
-                ".##..........##.",
-                ".##..........##.",
-                ".##..........##.",
-                "..##........##..",
-                "..##........##..",
-                "...##......##...",
-                "....########....",
+                "................",
+                "................",
+                "................"),
+        MUTED(
+                "................",
+                ".......##.......",
+                "......###.......",
+                ".....####...##..",
+                "..#######....##.",
+                "..########...##.",
+                "..##############",
+                "..##############",
+                "..########...##.",
+                "..#######....##.",
+                ".....####...##..",
+                "......###.......",
+                ".......##.......",
+                "................",
                 "................",
                 "................");
 
         private final String[] rows;
+        Glyph(String... rows) { this.rows = rows; }
 
-        MenuIcon(String... rows) {
-            this.rows = rows;
-        }
-
-        int width() {
-            return this.rows[0].length();
-        }
-
-        int height() {
-            return this.rows.length;
-        }
-
-        void draw(int x, int y, int color) {
-            for (int row = 0; row < this.rows.length; row++) {
-                String line = this.rows[row];
+        void draw(int x, int y, int size, int color) {
+            int step = Math.max(1, size / 16);
+            int off = (size - step * 16) / 2;
+            for (int row = 0; row < rows.length; row++) {
+                String line = rows[row];
                 for (int col = 0; col < line.length(); col++) {
                     if (line.charAt(col) == '#') {
-                        AbstractGui.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+                        AbstractGui.fill(x + off + col * step, y + off + row * step,
+                                x + off + (col + 1) * step, y + off + (row + 1) * step, color);
                     }
                 }
             }
-        }
-    }
-
-    /**
-     * Base for every button on this screen. Handles the staggered entrance (a short slide plus
-     * fade when the menu opens) and the smooth hover blend that the pill renderer uses.
-     */
-    abstract static class AnimButton extends Button {
-        private float hoverProgress = 0.0F;
-        private long lastFrameTime = 0L;
-        private int order = 0;
-        private int fromX = 0;
-        private int fromY = 0;
-        /** Results of updateAnim() for the current frame. */
-        float hoverEased = 0.0F;
-        float entranceEased = 1.0F;
-        int offX = 0;
-        int offY = 0;
-
-        AnimButton(int x, int y, int width, int height, String text, Button.IPressable onPress) {
-            super(x, y, width, height, text, onPress);
-        }
-
-        /** Sets the entrance: stagger order (70 ms apart) and the pixel offset it slides in from. */
-        AnimButton enter(int order, int fromX, int fromY) {
-            this.order = order;
-            this.fromX = fromX;
-            this.fromY = fromY;
-            return this;
-        }
-
-        void updateAnim() {
-            long now = net.minecraft.util.Util.milliTime();
-
-            if (MainMenuScreen.entranceStart == 0L) {
-                MainMenuScreen.entranceStart = now;
-            }
-            float p = MathHelper.clamp((now - MainMenuScreen.entranceStart - this.order * 70L) / 380.0F, 0.0F, 1.0F);
-            this.entranceEased = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
-            this.offX = (int) ((1.0F - this.entranceEased) * this.fromX);
-            this.offY = (int) ((1.0F - this.entranceEased) * this.fromY);
-
-            // Hover blend: about 150 ms to fully fade in or out.
-            float dt = this.lastFrameTime == 0L ? 0.0F : Math.min(0.1F, (now - this.lastFrameTime) / 1000.0F);
-            this.lastFrameTime = now;
-            float target = (this.isHovered() && this.active) ? 1.0F : 0.0F;
-            float step = dt / 0.15F;
-            this.hoverProgress += MathHelper.clamp(target - this.hoverProgress, -step, step);
-            this.hoverEased = this.hoverProgress * this.hoverProgress * (3.0F - 2.0F * this.hoverProgress);
-        }
-
-        int textColor() {
-            int base = net.minecraft.client.gui.theme.ClientTheme.buttonTextColor(this.isHovered(), this.active);
-            return base & 0xFFFFFF;
-        }
-    }
-
-    /** Main stack button: icon and label centered together, like a pill. */
-    static class MenuButton extends AnimButton {
-        private final MenuIcon icon;
-
-        MenuButton(int x, int y, int width, int height, String text, MenuIcon icon, Button.IPressable onPress) {
-            super(x, y, width, height, text, onPress);
-            this.icon = icon;
-        }
-
-        @Override
-        public void renderButton(int mouseX, int mouseY, float partialTicks) {
-            Minecraft minecraft = Minecraft.getInstance();
-            this.updateAnim();
-            int dx = this.x + this.offX;
-            int dy = this.y + this.offY;
-            float drawAlpha = this.alpha * this.entranceEased;
-
-            GlStateManager.disableDepthTest();
-            renderPill(dx, dy, this.width, this.height, this.hoverEased, this.active, drawAlpha);
-
-            int argb = withAlpha(this.textColor(), drawAlpha);
-            String text = this.getMessage();
-            int textW = minecraft.fontRenderer.getStringWidth(text);
-            int iconW = this.icon != null ? this.icon.width() : 0;
-            int iconH = this.icon != null ? this.icon.height() : 0;
-            int gap = this.icon != null ? 6 : 0;
-            int groupW = iconW + gap + textW;
-            int startX = dx + (this.width - groupW) / 2;
-            int textY = dy + (this.height - 8) / 2;
-            if (this.icon != null) {
-                this.icon.draw(startX, dy + (this.height - iconH) / 2, argb);
-                startX += iconW + gap;
-            }
-            this.drawString(minecraft.fontRenderer, text, startX, textY, argb);
-        }
-    }
-
-    /** Top-left card: icon, a title line, and a smaller subtitle (e.g. the address). */
-    static class LinkCard extends AnimButton {
-        private final MenuIcon icon;
-        private final String title;
-        private final String subtitle;
-
-        LinkCard(int x, int y, int width, int height, String title, String subtitle, MenuIcon icon, Button.IPressable onPress) {
-            super(x, y, width, height, "", onPress);
-            this.icon = icon;
-            this.title = title;
-            this.subtitle = subtitle;
-        }
-
-        @Override
-        public void renderButton(int mouseX, int mouseY, float partialTicks) {
-            Minecraft minecraft = Minecraft.getInstance();
-            this.updateAnim();
-            int dx = this.x + this.offX;
-            int dy = this.y + this.offY;
-            float drawAlpha = this.alpha * this.entranceEased;
-
-            GlStateManager.disableDepthTest();
-            renderPill(dx, dy, this.width, this.height, this.hoverEased, this.active, drawAlpha);
-
-            int main = withAlpha(this.textColor(), drawAlpha);
-            int dim = withAlpha(0x8A9A93, drawAlpha);
-            this.icon.draw(dx + 8, dy + (this.height - this.icon.height()) / 2, main);
-            int textX = dx + 8 + this.icon.width() + 6;
-            int maxW = this.width - 30;
-            this.drawString(minecraft.fontRenderer, minecraft.fontRenderer.trimStringToWidth(this.title, maxW), textX, dy + 4, main);
-            this.drawString(minecraft.fontRenderer, minecraft.fontRenderer.trimStringToWidth(this.subtitle, maxW), textX, dy + 13, dim);
-        }
-    }
-
-    /** Square button with just an icon. */
-    static class IconButton extends AnimButton {
-        private final MenuIcon icon;
-
-        IconButton(int x, int y, int width, int height, MenuIcon icon, Button.IPressable onPress) {
-            super(x, y, width, height, "", onPress);
-            this.icon = icon;
-        }
-
-        @Override
-        public void renderButton(int mouseX, int mouseY, float partialTicks) {
-            this.updateAnim();
-            int dx = this.x + this.offX;
-            int dy = this.y + this.offY;
-            float drawAlpha = this.alpha * this.entranceEased;
-
-            GlStateManager.disableDepthTest();
-            renderPill(dx, dy, this.width, this.height, this.hoverEased, this.active, drawAlpha);
-            this.icon.draw(dx + (this.width - this.icon.width()) / 2, dy + (this.height - this.icon.height()) / 2,
-                    withAlpha(this.textColor(), drawAlpha));
-        }
-    }
-
-    /** Top-right chip: your skin's face and your username. Click to edit your profile. */
-    static class ProfileChip extends AnimButton {
-        ProfileChip(int x, int y, int width, int height, Button.IPressable onPress) {
-            super(x, y, width, height, "", onPress);
-        }
-
-        @Override
-        public void renderButton(int mouseX, int mouseY, float partialTicks) {
-            Minecraft minecraft = Minecraft.getInstance();
-            this.updateAnim();
-            int dx = this.x + this.offX;
-            int dy = this.y + this.offY;
-            float drawAlpha = this.alpha * this.entranceEased;
-
-            GlStateManager.disableDepthTest();
-            renderPill(dx, dy, this.width, this.height, this.hoverEased, this.active, drawAlpha);
-
-            int head = this.height - 8;
-            int headX = dx + 4;
-            int headY = dy + 4;
-            GlStateManager.enableBlend();
-            GlStateManager.color4f(1.0F, 1.0F, 1.0F, drawAlpha);
-            minecraft.getTextureManager().bindTexture(EaglerProfile.getActiveSkinResourceLocation());
-            blit(headX, headY, head, head, 8.0F, 8.0F, 8, 8, 64, 64);
-            blit(headX, headY, head, head, 40.0F, 8.0F, 8, 8, 64, 64);
-            GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-
-            String name = minecraft.fontRenderer.trimStringToWidth(EaglerProfile.getName(), this.width - head - 14);
-            this.drawString(minecraft.fontRenderer, name, headX + head + 5, dy + (this.height - 8) / 2,
-                    withAlpha(this.textColor(), drawAlpha));
         }
     }
 
@@ -1102,19 +1144,17 @@ public class MainMenuScreen extends Screen {
             MainMenuScreen.this.drawString(MainMenuScreen.this.font, this.secondLine.getFormattedText(), (MainMenuScreen.this.width - this.secondLineWidth) / 2, this.top + 12, 16777215 | alpha);
         }
 
-        public boolean mouseClicked(double mouseX, double p_223418_3_) {
-            if (!StringUtils.isNullOrEmpty(this.onClickURL) && mouseX >= (double) this.left && mouseX <= (double) this.right && p_223418_3_ >= (double) this.top && p_223418_3_ <= (double) this.bottom) {
+        public boolean mouseClicked(double mouseX, double mouseY) {
+            if (!StringUtils.isNullOrEmpty(this.onClickURL) && mouseX >= (double) this.left && mouseX <= (double) this.right && mouseY >= (double) this.top && mouseY <= (double) this.bottom) {
                 MainMenuScreen.this.mc.displayGuiScreen(new ConfirmOpenLinkScreen((p_223421_1_) -> {
                     if (p_223421_1_) {
                         net.minecraft.util.Util.getOSType().openURI(this.onClickURL);
                     }
-
                     MainMenuScreen.this.mc.displayGuiScreen(MainMenuScreen.this);
                 }, this.onClickURL, true));
                 return true;
-            } else {
-                return false;
             }
+            return false;
         }
     }
 }
