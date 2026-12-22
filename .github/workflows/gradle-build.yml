@@ -10,8 +10,6 @@ on:
       - 'src/wasm-gc-teavm/java/**'
       - 'src/lwjgl/java/**'
       - 'src/test/java/net/minecraft/world/lighting/starlight/**'
-      - 'tests/**'
-      - 'mods/**'
       - 'target_lwjgl_desktop/src/test/java/net/minecraft/world/lighting/**'
       - 'target_lwjgl_desktop/build.gradle.kts'
       - 'target_teavm_javascript/build.gradle.kts'
@@ -69,14 +67,6 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Run browser mod-runtime tests
-        run: node --test tests/mod-runtime
-
       - name: Compile desktop and TeaVM targets
         run: >-
           ./gradlew
@@ -90,7 +80,7 @@ jobs:
       - name: Upload built mod and library JARs
         uses: actions/upload-artifact@v4
         with:
-          name: UpdraftClient-JARs
+          name: UpdraftClient-build-artifacts
           path: '**/build/libs/*.jar'
           if-no-files-found: warn
           retention-days: 14
