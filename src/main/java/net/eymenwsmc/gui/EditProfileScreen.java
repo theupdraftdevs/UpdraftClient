@@ -36,7 +36,7 @@ public class EditProfileScreen extends Screen {
     private int capeScrollOffset = 0;
 
     public EditProfileScreen(Screen parentScreen) {
-        super(new TranslationTextComponent("Edit Profile"));
+        super(new TranslationTextComponent("Customize your profile"));
         this.parentScreen = parentScreen;
         this.currentPresetId = EaglerProfile.presetSkinId;
         this.currentCapeId = EaglerProfile.presetCapeId;

@@ -41,9 +41,6 @@ public class ModsScreen extends Screen {
         this.panelTop = Math.max(8, this.height / 2 - PANEL_HEIGHT / 2);
         this.panelBottom = this.panelTop + PANEL_HEIGHT;
 
-        this.addButton(new Button(centerX - 120, this.panelTop + 92, 116, 26,
-                "HUD Layout", button -> this.mc.displayGuiScreen(new HudLayoutScreen(this))));
-
         this.addButton(new Button(centerX + 4, this.panelTop + 92, 116, 26,
                 "Theme: " + ClientTheme.currentTheme, button -> this.cycleTheme(button)));
 
@@ -53,14 +50,18 @@ public class ModsScreen extends Screen {
 
     private void cycleTheme(Button button) {
         String[] themes = ClientTheme.themeNames();
-        int index = this.mc.gameSettings.modMenuThemeIndex;
-        if (index < 0 || index >= themes.length) {
-            index = 0;
+        int index = 0;
+
+        for (int i = 0; i < themes.length; i++) {
+            if (themes[i].equalsIgnoreCase(ClientTheme.currentTheme)) {
+                index = i;
+                break;
+            }
         }
+
         index = (index + 1) % themes.length;
-        this.mc.gameSettings.modMenuThemeIndex = index;
+
         ClientTheme.applyTheme(themes[index]);
-        this.mc.gameSettings.saveOptions();
         button.setMessage("Theme: " + themes[index]);
     }
 
@@ -75,7 +76,7 @@ public class ModsScreen extends Screen {
         this.fill(this.panelLeft + 1, this.panelTop + 1, this.panelLeft + 4, headerBottom, ClientTheme.ACCENT);
 
         int textX = this.panelLeft + 20;
-        this.font.drawStringWithShadow("UPDRAFT SETTINGS", (float) textX, (float) (this.panelTop + 14), 0xFFFFFFFF);
+        this.font.drawStringWithShadow("Updraft Settings", (float) textX, (float) (this.panelTop + 14), 0xFFFFFFFF);
         this.font.drawStringWithShadow("Client appearance and layout", (float) textX, (float) (this.panelTop + 28), 0xFF8CE6D2);
         this.drawCenteredString(this.font, "Customize your HUD layout and client theme.",
                 this.width / 2, this.panelTop + 66, 0xFFB9C8D2);

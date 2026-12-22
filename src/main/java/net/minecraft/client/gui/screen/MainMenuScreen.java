@@ -84,8 +84,6 @@ public class MainMenuScreen extends Screen {
         // Tertiary row
         this.addButton(new IconButton(left, top + row * 3, half, Glyph.IMAGE, "Profile",
                 b -> this.mc.displayGuiScreen(new GuiScreenEditProfile(this))));
-        this.addButton(new IconButton(right, top + row * 3, half, Glyph.CLOSE, "Quit",
-                b -> this.mc.shutdown()));
 
         // Discord – top-right icon button
         this.addButton(new IconOnlyButton(this.width - 32, 8, Glyph.DISCORD,
